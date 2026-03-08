@@ -42,4 +42,26 @@ impl Individual {
     pub fn dataset_accuracy(&self, dataset_id: usize) -> f32 {
         self.fitness.dataset_accuracy(dataset_id)
     }
+
+    /// Evaluate accuracy on a batch of examples (forward only, no training).
+    /// `label_offset` is added to raw labels to match output node indices.
+    pub fn evaluate(&mut self, images: &[Vec<f32>], labels: &[u8], label_offset: usize) -> f32 {
+        if images.is_empty() {
+            return 0.0;
+        }
+        let mut correct = 0usize;
+        for (img, &lbl) in images.iter().zip(labels.iter()) {
+            let output = self.network.forward(img);
+            let prediction = output
+                .iter()
+                .enumerate()
+                .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+                .unwrap()
+                .0;
+            if prediction == lbl as usize + label_offset {
+                correct += 1;
+            }
+        }
+        correct as f32 / images.len() as f32
+    }
 }

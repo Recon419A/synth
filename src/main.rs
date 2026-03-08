@@ -140,6 +140,7 @@ fn main() {
         ("80/20", vec![0.8, 0.2]),
         ("50/50", vec![0.5, 0.5]),
         ("20/80", vec![0.2, 0.8]),
+        ("0/100", vec![0.0, 1.0]),
     ];
 
     let label_offsets = vec![0, 10]; // MNIST: 0-9, Fashion: 10-19
@@ -227,6 +228,42 @@ fn main() {
             best.network.connection_count,
             best.genome.nodes.len(),
             niche.population.generation,
+        );
+    }
+
+    // ===== Cross-evaluation =====
+    println!("\n=== Cross-Evaluation (best individual from each niche on full datasets) ===");
+    let mnist_images = &datasets[0].images;
+    let mnist_labels = &datasets[0].labels;
+    let fashion_images = &datasets[1].images;
+    let fashion_labels = &datasets[1].labels;
+
+    for niche in &mut niches {
+        // Find the best individual's index, then evaluate it mutably
+        let best_idx = niche
+            .population
+            .individuals
+            .iter()
+            .enumerate()
+            .max_by(|a, b| a.1.fitness_score().partial_cmp(&b.1.fitness_score()).unwrap())
+            .unwrap()
+            .0;
+
+        let best = &mut niche.population.individuals[best_idx];
+        let mnist_acc = best.evaluate(mnist_images, mnist_labels, 0);
+        let fashion_acc = best.evaluate(fashion_images, fashion_labels, 10);
+        println!(
+            "  {:>5} (id={:>4}): MNIST={:.4} ({}/{})  Fashion={:.4} ({}/{})  connections={} nodes={}",
+            niche.name,
+            best.id,
+            mnist_acc,
+            (mnist_acc * mnist_images.len() as f32) as usize,
+            mnist_images.len(),
+            fashion_acc,
+            (fashion_acc * fashion_images.len() as f32) as usize,
+            fashion_images.len(),
+            best.network.connection_count,
+            best.genome.nodes.len(),
         );
     }
 }

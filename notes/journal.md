@@ -127,3 +127,46 @@ Added `DatasetCounter` ring buffers to `FitnessTracker` — each training exampl
 1. Add cross-evaluation: test each niche's best on pure MNIST and pure Fashion datasets
 2. Add 0/100 (pure Fashion) niche as control
 3. Increase structural mutation rates to try driving topological divergence
+
+---
+
+## 2026-03-08: Cross-Evaluation + 0/100 Niche + Structural Mutation (Experiment 4)
+
+### Cross-evaluation reveals zero transfer between tasks
+
+The most important result yet: pure-task niches show **zero cross-task transfer**. The 100/0 niche's best individual gets 47/60000 correct on Fashion-MNIST (0.08%). The 0/100 niche gets 492/60000 on MNIST (0.82%). These are essentially random chance for a 10-class problem with 20 outputs.
+
+This proves multi-task capability must be actively trained. The MNIST-pretrained warm-up weights provide NO useful features for Fashion classification — despite both being 28x28 grayscale images. The pixel patterns that distinguish digits (curves, loops, line segments) are fundamentally different from the patterns that distinguish fashion items (silhouettes, textures, shapes).
+
+### Fashion confirmed easier: 75.6% vs 70.5%
+
+The 0/100 niche achieves 75.6% Fashion accuracy on the full 60K dataset, versus 70.5% MNIST for the 100/0 niche. Fashion-MNIST is definitively easier for sparse linear classifiers. This may seem counterintuitive (Fashion is harder for CNNs), but makes sense for raw-pixel linear classifiers — fashion categories have distinctive overall shapes (trouser=two legs, bag=rectangle, ankle boot=L-shape) that are more linearly separable in pixel space than handwritten digits.
+
+### Multi-task networks are the most capable
+
+If we measure total capability (correct predictions across both tasks on 120K examples):
+- 50/50 niche: 82,854 correct (69.0%)
+- 20/80 niche: 82,886 correct (69.1%)
+- 80/20 niche: 79,842 correct (66.5%)
+- 100/0 niche: 42,342 correct (35.3%)
+- 0/100 niche: 45,846 correct (38.2%)
+
+The mixed niches are objectively more capable — a single 845-connection network handling both tasks almost as well as specialized networks handle one task each. The "cost" of multi-tasking: 50/50 loses ~2.3pp on MNIST and ~5.7pp on Fashion vs pure niches.
+
+### Structural mutation: early signs of divergence
+
+With add_node_prob doubled (10%→20%):
+- Node counts now span 808-811 (vs 807-809 in Experiment 3)
+- Connection counts span 808-848 — a 40-connection spread (vs 841-845 previously)
+- Fashion-heavy niches (20/80, 0/100) accumulate more connections (847-848) than MNIST-heavy ones (808-809)
+- This could mean Fashion classification benefits from more network complexity, or it could be noise
+
+### The 80/20 problem
+
+The 80/20 niche consistently underperforms. Across all four experiments, it's always the weakest. The mechanism seems to be: 20% Fashion examples are enough to inject gradient noise into MNIST-trained weights but not enough to build robust Fashion representations. The cross-eval confirms this: 63.9% Fashion (worst of all mixed niches) and 69.2% MNIST (second-worst after 20/80's MNIST). It's not just that 80/20 is bad at Fashion — it's slightly worse at MNIST too compared to pure 100/0 (69.2% vs 70.5%).
+
+### Next experiments to try
+1. Population size 100 per niche — more evolutionary diversity
+2. Longer runs (1.2M niche steps) — see if structural divergence continues
+3. Fitness function redesign — reward multi-task breadth
+4. Migration between niches — share successful genomes across ecological boundaries

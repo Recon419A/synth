@@ -25,7 +25,7 @@ impl Default for MutationConfig {
     fn default() -> Self {
         MutationConfig {
             add_connection_prob: 0.15,
-            add_node_prob: 0.10,
+            add_node_prob: 0.20,
             mutate_weight_prob: 0.8,
             per_weight_perturb_prob: 0.10,
             weight_perturb_stddev: 0.1,
