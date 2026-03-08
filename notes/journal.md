@@ -96,3 +96,34 @@ The 20/80 niche's strong performance is unexpected if we assume Fashion-MNIST is
 7. **Learning rate schedule**: Currently fixed at 0.01. A warm-up → decay schedule might help convergence.
 
 8. **Track the innovation tracker**: How many innovations are being generated per generation? If niches share the innovation tracker but never produce the same structural mutations, the shared tracker is wasted. Could track innovation reuse as a metric of evolutionary convergence.
+
+---
+
+## 2026-03-08: Per-Dataset Accuracy Tracking (Experiment 3)
+
+### The big answer: Multi-task learning IS happening
+
+Added `DatasetCounter` ring buffers to `FitnessTracker` — each training example records which dataset it came from, so we can track MNIST and Fashion accuracy independently per individual.
+
+**Key finding**: All mixed niches genuinely learn both tasks. The 50/50 niche achieves ~70% on MNIST AND ~71% on Fashion simultaneously — within 1 percentage point of the pure-MNIST niche's 70.6%. A single evolved sparse network can classify both handwritten digits and fashion items.
+
+### Detailed observations
+
+**The cost of multi-tasking is surprisingly low.** The 80/20 niche only loses 2.3 percentage points of MNIST accuracy (68.3% vs 70.6%) while gaining 66.7% Fashion accuracy. That's an extraordinary trade-off — you get a new task nearly for free.
+
+**Fashion-MNIST is definitively easier for these networks.** The 20/80 niche's Fashion accuracy (72.0%) exceeds the 100/0 niche's MNIST accuracy (70.6%). For sparse linear classifiers operating on raw pixels, Fashion categories (trousers, bags, sneakers) apparently have more distinctive pixel patterns than handwritten digits. This resolves the open question from Experiment 2.
+
+**MNIST saturates faster than Fashion.** In the 50/50 niche, MNIST accuracy barely improves over training (+0.8 percentage points early→late), while Fashion improves steadily (+4.5 percentage points). The networks reach near-maximum MNIST performance early and then mostly improve on Fashion. This makes sense — the MNIST-pretrained warm-up weights already encode digit features; Fashion must be learned from scratch.
+
+**Per-dataset accuracies are nearly independent.** Pearson r between MNIST and Fashion accuracy within mixed niches is only 0.08-0.20. The two tasks don't interfere with each other. This is a positive finding about the network's capacity — 20 outputs with ~844 connections is enough to hold both task mappings without catastrophic interference.
+
+### Implementation notes
+
+- `DatasetCounter` uses same ring-buffer design as the main `FitnessTracker`
+- Each counter has its own `seen` bitmap — when a dataset isn't sampled, its counter's current slot is marked unseen and the slot advances. This means the effective window for per-dataset accuracy is smaller than `fitness_window` in proportion to the dataset's ratio. For 80/20 niche, Fashion counter sees only ~200 of the 1000-slot window filled.
+- The `Example` struct already had `dataset_id` from the DataStream refactor — just needed to thread it through `train_on_example → fitness.record`.
+
+### Next steps
+1. Add cross-evaluation: test each niche's best on pure MNIST and pure Fashion datasets
+2. Add 0/100 (pure Fashion) niche as control
+3. Increase structural mutation rates to try driving topological divergence

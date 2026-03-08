@@ -25,7 +25,7 @@ impl Niche {
     pub fn train_step(&mut self, learning_rate: f32, rng: &mut impl Rng) {
         let example = self.stream.next_example(rng);
         self.population
-            .train_step(&example.input, example.label, learning_rate);
+            .train_step(&example.input, example.label, learning_rate, example.dataset_id);
     }
 
     /// Run one evolutionary cycle on this niche's population.
@@ -65,6 +65,7 @@ impl Niche {
 pub fn clone_population(
     source: &Population,
     fitness_window: usize,
+    num_datasets: usize,
     next_id_start: &mut u32,
 ) -> Population {
     let individuals: Vec<Individual> = source
@@ -73,7 +74,7 @@ pub fn clone_population(
         .map(|ind| {
             let id = *next_id_start;
             *next_id_start += 1;
-            Individual::from_genome(ind.genome.clone(), id, fitness_window)
+            Individual::from_genome(ind.genome.clone(), id, fitness_window, num_datasets)
         })
         .collect();
 

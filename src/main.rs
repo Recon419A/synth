@@ -39,12 +39,14 @@ fn main() {
 
     let mut tracker = InnovationTracker::new(config.input_count + 1 + config.output_count);
 
+    let num_datasets = datasets.len();
     let population = Population::new(
         config.evolution.population_size,
         config.input_count,
         config.output_count,
         config.initial_connection_fraction,
         config.evolution.fitness_window,
+        num_datasets,
         &mut tracker,
         &mut rng,
     );
@@ -149,6 +151,7 @@ fn main() {
             let pop = clone_population(
                 &warmup_niche.population,
                 config.evolution.fitness_window,
+                num_datasets,
                 &mut next_id,
             );
             let stream = DataStream::new(
@@ -184,10 +187,12 @@ fn main() {
             for niche in &niches {
                 let best = niche.best_individual();
                 println!(
-                    "  {:>5} | best_fit={:.4} avg_fit={:.4} | conn={} avg_conn={:.0} | nodes={}",
+                    "  {:>5} | best_fit={:.4} avg_fit={:.4} | mnist={:.4} fashion={:.4} | conn={} avg_conn={:.0} | nodes={}",
                     niche.name,
                     niche.best_fitness(),
                     niche.avg_fitness(),
+                    best.dataset_accuracy(0),
+                    best.dataset_accuracy(1),
                     best.network.connection_count,
                     niche.avg_connections(),
                     best.genome.nodes.len(),
@@ -213,10 +218,12 @@ fn main() {
     for niche in &niches {
         let best = niche.best_individual();
         println!(
-            "Niche {:>5}: id={} fitness={:.4} connections={} nodes={} gen={}",
+            "Niche {:>5}: id={} fitness={:.4} mnist_acc={:.4} fashion_acc={:.4} connections={} nodes={} gen={}",
             niche.name,
             best.id,
             best.fitness_score(),
+            best.dataset_accuracy(0),
+            best.dataset_accuracy(1),
             best.network.connection_count,
             best.genome.nodes.len(),
             niche.population.generation,

@@ -10,18 +10,18 @@ pub struct Individual {
 }
 
 impl Individual {
-    pub fn from_genome(genome: Genome, id: u32, fitness_window: usize) -> Self {
+    pub fn from_genome(genome: Genome, id: u32, fitness_window: usize, num_datasets: usize) -> Self {
         let network = Network::from_genome(&genome);
         Individual {
             genome,
             network,
-            fitness: FitnessTracker::new(fitness_window),
+            fitness: FitnessTracker::new(fitness_window, num_datasets),
             id,
         }
     }
 
     /// Process one training example: forward, check prediction, backward, record fitness.
-    pub fn train_on_example(&mut self, input: &[f32], label: usize, learning_rate: f32) {
+    pub fn train_on_example(&mut self, input: &[f32], label: usize, learning_rate: f32, dataset_id: usize) {
         let output = self.network.forward(input);
         let prediction = output
             .iter()
@@ -31,10 +31,15 @@ impl Individual {
             .0;
         let correct = prediction == label;
         self.network.backward(label, learning_rate);
-        self.fitness.record(correct);
+        self.fitness.record(correct, dataset_id);
     }
 
     pub fn fitness_score(&self) -> f32 {
         self.fitness.score(self.network.connection_count)
+    }
+
+    /// Per-dataset accuracy over the rolling window.
+    pub fn dataset_accuracy(&self, dataset_id: usize) -> f32 {
+        self.fitness.dataset_accuracy(dataset_id)
     }
 }

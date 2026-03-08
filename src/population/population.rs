@@ -40,6 +40,7 @@ impl Population {
         output_count: u32,
         initial_connection_fraction: f32,
         fitness_window: usize,
+        num_datasets: usize,
         tracker: &mut InnovationTracker,
         rng: &mut impl Rng,
     ) -> Self {
@@ -52,7 +53,7 @@ impl Population {
                 tracker,
                 rng,
             );
-            individuals.push(Individual::from_genome(genome, i as u32, fitness_window));
+            individuals.push(Individual::from_genome(genome, i as u32, fitness_window, num_datasets));
         }
 
         Population {
@@ -63,9 +64,9 @@ impl Population {
     }
 
     /// Train all individuals on one example.
-    pub fn train_step(&mut self, input: &[f32], label: usize, learning_rate: f32) {
+    pub fn train_step(&mut self, input: &[f32], label: usize, learning_rate: f32, dataset_id: usize) {
         for individual in &mut self.individuals {
-            individual.train_on_example(input, label, learning_rate);
+            individual.train_on_example(input, label, learning_rate, dataset_id);
         }
     }
 
@@ -125,10 +126,12 @@ impl Population {
             let mut child_genome = crossover(fitter, lesser, rng);
             mutate(&mut child_genome, tracker, &config.mutation, rng);
 
+            let num_datasets = new_pop[0].fitness.num_datasets();
             let child = Individual::from_genome(
                 child_genome,
                 self.next_individual_id,
                 config.fitness_window,
+                num_datasets,
             );
             self.next_individual_id += 1;
             new_pop.push(child);
