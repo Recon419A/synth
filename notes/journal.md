@@ -228,3 +228,41 @@ The 0.01→0.001 decay did produce slightly lower late-phase fitness variance (n
 This experiment changed TWO things simultaneously (LR decay + stabilization method), making it impossible to isolate causation. The performance drop is clearly from shorter warm-up (the stabilization change), not from LR decay (the intended change). Should have changed one thing at a time — but sometimes you learn more from mistakes than from successes. Adding `min_warmup_steps` and rerunning.
 
 ### Next: add min_warmup_steps and rerun with LR decay
+
+---
+
+## 2026-03-08: LR Decay Retest with Warm-Up Floor (Experiment 7)
+
+### Structural divergence: the breakthrough
+
+With min_warmup_steps=200K, the LR decay experiment produced the most structural divergence ever seen across niches:
+- 80/20 niche: **878 avg connections** (highest ever)
+- 0/100 niche: **852 avg connections** (lightest)
+- Spread: **26 connections** (vs ~4-5 in previous experiments)
+
+The 80/20 niche (which historically struggled most) accumulates the most network complexity. This makes intuitive sense — handling the difficult 80% MNIST / 20% Fashion confusion pattern requires more representational capacity than pure single-task training.
+
+Fashion-heavy niches are leaner: the pure Fashion niche (0/100) and Fashion-dominant niche (20/80) are the lightest, consistent with Fashion being an "easier" task for these networks.
+
+### Why LR decay might help structural evolution
+
+The hypothesis: when LR is high (0.01), SGD can quickly adapt weights to compensate for any structural change, making structural mutations nearly neutral. When LR is low (0.003-0.005 in late training), SGD adapts weights more slowly, so structural mutations (adding connections/nodes) have more persistent impact on fitness. This makes topology matter more, enabling niches to diverge structurally.
+
+If this hypothesis is correct, we should see MORE structural divergence with MORE aggressive LR decay (e.g., 0.01→0.0001). But we need adequate warm-up first.
+
+### Accuracy: still slightly behind Experiment 5
+
+All cross-eval metrics are 0.5-2pp below Experiment 5 (constant lr=0.01). The primary suspect is still warm-up duration: 270K steps (Exp 7) vs 600K (Exp 5), giving 2700 vs 6000 examples per individual. A clean comparison would use the same warm-up duration for both.
+
+### Design consideration: decouple warm-up LR from niche LR
+
+The current LR decay runs across the entire training duration. A better design might be:
+- Warm-up: constant lr=0.01 (maximizes MNIST learning speed)
+- Niche phase: decay from 0.01 to 0.001 (enables structural divergence)
+
+This would give each niche the benefit of a fully-trained warm-up while still allowing late-phase structural differentiation.
+
+### Next steps
+1. Decouple warm-up LR from decay schedule
+2. Increase min_warmup_steps to match Experiment 5's effective warm-up
+3. Test more aggressive LR decay (0.01→0.0001) to amplify structural divergence

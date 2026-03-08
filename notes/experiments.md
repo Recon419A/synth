@@ -339,3 +339,60 @@ Sparse linear classifier baseline works. The system evolves topology and trains 
 **Key insight**: Stabilization detection must be tuned to ensure adequate minimum warm-up time. The avg-fitness approach is correct (less noisy), but needs either a higher patience value or a minimum warm-up step count to prevent premature splitting.
 
 **Recommendation**: Add a `min_warmup_steps` parameter (e.g., 200K) so that stabilization detection only begins after a minimum training period. Rerun with this floor to properly test LR decay.
+
+---
+
+## Experiment 7: LR Decay with min_warmup_steps Floor
+
+**Date**: 2026-03-08
+**Goal**: Retest learning rate decay with proper minimum warm-up (200K steps) to isolate the effect of LR decay from the confounding warm-up duration issue in Experiment 6.
+
+**Changes from Experiment 6**:
+- Added `min_warmup_steps = 200_000` — stabilization detection doesn't begin until this many steps
+
+**Parameters**: Same as Experiments 5-6 (pop 100, 1.2M niche steps, add_node_prob=0.20, 5 niches) with LR decay 0.01→0.001.
+
+**Results** (1.47M total steps: 270K warmup + 1.2M niche, 145 generations):
+
+**Cross-evaluation (full dataset accuracy)**:
+| Niche | MNIST (60K) | Fashion (60K) | Total / 120K |
+|-------|------------|--------------|-------------|
+| 100/0 | 74.20% (44523) | 0.00% (0) | 37.1% |
+| 80/20 | 71.75% (43047) | 66.49% (39896) | 69.1% |
+| 50/50 | 71.31% (42786) | 70.89% (42537) | 71.1% |
+| 20/80 | 65.95% (39569) | 75.70% (45418) | 70.8% |
+| 0/100 | 0.62% (374) | 75.39% (45233) | 37.9% |
+
+**Comparison with Experiment 5 (constant lr=0.01, 600K warmup)**:
+| Niche | MNIST Δ | Fashion Δ | Total Δ |
+|-------|---------|-----------|---------|
+| 100/0 | -1.09pp | — | -0.5pp |
+| 80/20 | -3.59pp | -0.38pp | -2.0pp |
+| 50/50 | -1.52pp | -1.26pp | -1.4pp |
+| 20/80 | -2.52pp | +0.06pp | -1.3pp |
+| 0/100 | — | -1.35pp | -4.3pp |
+
+**Structural divergence — the biggest finding**:
+| Niche | Final avg conn | Final nodes | Conn spread vs 100/0 |
+|-------|---------------|-------------|---------------------|
+| 100/0 | 864 | 818 | baseline |
+| 80/20 | 878 | 819 | +14 |
+| 50/50 | 861 | 817 | -3 |
+| 20/80 | 854 | 813 | -10 |
+| 0/100 | 852 | 816 | -12 |
+
+**Analysis**:
+
+1. **LR decay still slightly hurts accuracy**: Cross-eval accuracies are 0.5-2pp lower than Experiment 5 across most metrics. The gap is much smaller than Experiment 6 (which had the premature warm-up problem), but still consistently negative. The warm-up at 270K steps (vs 600K) means ~30 fewer warm-up generations, and 145 total generations vs 179.
+
+2. **THE MOST STRUCTURAL DIVERGENCE YET**: The 80/20 niche reached 878 avg connections — 26 more than 0/100 (852) and 14 more than 100/0 (864). This is the largest structural spread across niches in all experiments. The LR decay may be enabling structural evolution to matter more — with slower weight learning in later stages, structural changes become relatively more impactful.
+
+3. **Asymmetric complexity**: The 80/20 niche (mostly MNIST with some Fashion) is the MOST complex (878 conn, 819 nodes), while 20/80 (mostly Fashion) is among the LEAST complex (854 conn, 813 nodes). This is surprising — the "harder" niche (80/20, which historically struggles most) accumulates more network capacity. Perhaps networks need more connections to handle the difficult MNIST+Fashion confusion pattern in 80/20.
+
+4. **Fashion-heavy niches are leaner**: 20/80 (854 conn) and 0/100 (852 conn) are the lightest. Fashion-MNIST being easier for sparse linear classifiers means less network capacity is needed. This is the first clear structural specialization driven by ecological pressure.
+
+5. **The warm-up is still too short**: At 270K steps, each of 100 individuals sees only 2700 examples. In Experiment 5 at 600K steps, they see 6000 each. The ~2x difference in warm-up duration likely accounts for most of the accuracy gap. The LR decay itself may be neutral or mildly beneficial — hard to tell when confounded with warm-up duration.
+
+**Key insight**: LR decay appears to unlock structural divergence, even if it slightly hurts accuracy. The mechanism may be that reduced learning rate in later training makes SGD less dominant, giving structural mutations more relative influence on fitness. This is exactly what we want for ecological speciation — different niches should evolve different topologies. The trade-off is 1-2pp accuracy for significantly more structural differentiation.
+
+**Recommendation**: Keep LR decay for structural divergence benefits, but increase min_warmup_steps to 400K or even match Experiment 5's effective 600K warmup. Alternatively, decouple warm-up from the decay schedule — use constant lr=0.01 for warm-up, then start decay from niche split.
