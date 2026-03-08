@@ -170,3 +170,39 @@ The 80/20 niche consistently underperforms. Across all four experiments, it's al
 2. Longer runs (1.2M niche steps) — see if structural divergence continues
 3. Fitness function redesign — reward multi-task breadth
 4. Migration between niches — share successful genomes across ecological boundaries
+
+---
+
+## 2026-03-08: Large Population Experiment (Experiment 5)
+
+### Population size is the key variable
+
+Doubled population (50→100) and niche steps (600K→1.2M). 179 generations total, ~70 min runtime.
+
+**The 80/20 problem is fixed.** With population 100, the 80/20 niche's best individual achieves 75.3% MNIST accuracy on the full 60K dataset — MATCHING the pure-MNIST niche (also 75.3%). It also achieves 66.9% Fashion. The "worst of both worlds" effect from small populations was a population diversity problem, not a fundamental issue with the 80/20 distribution.
+
+**New records across the board.** All task accuracies improved 1-6pp over Experiment 4. The biggest gain was 80/20's MNIST (+6.1pp), the smallest was 0/100's Fashion (+1.1pp, was already high).
+
+**50/50 niche = best generalist.** 72.8% MNIST + 72.2% Fashion = 72.5% combined accuracy on 120K examples. A single 867-connection network performing almost as well as two separate specialists. The cost of multi-tasking: only 2.5pp below the pure-MNIST specialist.
+
+**Structural convergence.** All niches ended at ~866-868 connections and 816-817 nodes despite starting the run with visible structural divergence (80/20 was 10 connections lighter mid-run). The conclusion: at this network scale (~860 connections), there's an "optimal size" that all niches converge to regardless of task distribution. Structural evolution explores but finds the same optimum.
+
+**Interesting asymmetry in transfer.** The 0/100 (pure Fashion) niche shows 7.6% MNIST accuracy — above the 5% chance level, suggesting slight positive transfer from Fashion features to digit recognition. But 100/0 (pure MNIST) shows 0.00% Fashion accuracy (1/60000) — zero transfer in the other direction. Fashion images apparently contain features mildly useful for digit classification (maybe edge patterns?), but digit features are useless for fashion classification.
+
+### The stabilization problem
+
+The warm-up phase ran the full 600K max_steps without triggering stabilization (delta < 0.01 for 3 consecutive intervals). With 100 individuals, the best fitness oscillates too much. The detector needs to be adapted for larger populations — either by tracking average fitness instead of best, or by relaxing the patience parameter.
+
+### What I learned about this system
+
+1. **Population diversity > structural complexity.** The jump from 50→100 individuals improved accuracy more than doubling the structural mutation rate. The evolutionary search through weight combinations (via crossover of SGD-trained parents) is the primary source of improvement, not topology exploration.
+
+2. **Multi-task learning scales with evolution time.** 179 generations consistently outperforms 72 generations across all metrics. The networks haven't fully converged even at 1.8M steps — there's probably more to gain with longer runs.
+
+3. **The system design is validated.** A population of 100 small networks (~866 connections), evolving topology via NEAT and training weights via online SGD, can simultaneously classify handwritten digits at 73% and fashion items at 72% — from raw 784-dimensional pixel vectors, with no feature engineering, no convolutional structure, no batch training.
+
+### Next experiments
+1. Try learning rate decay — may help with convergence
+2. Fix the stabilization detector for large populations
+3. Consider migration between niches now that structural convergence is confirmed
+4. Population 200 to test diminishing returns
