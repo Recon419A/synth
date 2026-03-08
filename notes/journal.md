@@ -56,8 +56,43 @@ Weight mutation is almost always harmful in this system because SGD has already 
 - Node counts barely changed (805-806). Node addition mutations are rarer (10% prob) and many may get culled.
 - **No clear divergence yet** — all niches performing similarly. Need longer runs to see if ecological pressure creates measurable specialization.
 
-### Open questions
-1. Will niches actually diverge in topology, or just in weights?
-2. Is 50/50 the hardest niche? It has to maintain two tasks simultaneously.
-3. Would cross-niche migration help or hurt specialization?
-4. Should we track per-dataset accuracy separately to measure multi-task capability?
+### Full run results (commit 21c4be1)
+
+The full run completed: 110K warmup + 600K niche = 710K total steps, ~12 min in release.
+
+**The big surprise: U-shaped fitness across niches.** The extreme niches (100/0 pure MNIST and 20/80 mostly Fashion) significantly outperform the mixed niches (80/20 and 50/50). The 20/80 niche is actually the strongest late-game performer (mean 0.7153 in last 100 samples), surpassing even pure MNIST (0.7100).
+
+**Answering the open questions**:
+1. **Topology**: No meaningful divergence. All niches ended at ~842-845 connections, 807-810 nodes. Structural evolution is too slow relative to SGD weight adaptation. The genomes are essentially converging to similar topologies across all niches.
+2. **50/50 difficulty**: 80/20 is actually harder than 50/50 (mean 0.6818 vs 0.6876). The small 20% Fashion contamination in 80/20 may be just enough to confuse MNIST-trained weights without being enough to actually learn from. The 50/50 niche at least gets enough Fashion examples to start adapting.
+3. **Migration**: Not yet tested. Given the lack of structural divergence, migration might just homogenize further. Need topological specialization first.
+4. **Per-dataset accuracy**: YES — this is the critical missing metric. The composite fitness metric hides what's actually happening. We can't tell if the 20/80 niche is learning Fashion or just exploiting its inherent simplicity.
+
+**Structural observations**:
+- Connections grew from ~785 (warm-up start) → ~833 (niche split) → ~844 (end). About 1 new connection per generation.
+- Nodes grew from 805 → 807-810. Barely any new hidden nodes across 59 niche generations.
+- The energy penalty (connections * 1e-6) is negligible at this scale (~0.0008). It's not providing meaningful pressure toward smaller networks.
+
+**New insight: Fashion-MNIST might be inherently easier for sparse linear classifiers.**
+The 20/80 niche's strong performance is unexpected if we assume Fashion-MNIST is harder (it's generally considered harder for CNNs). But for sparse linear classifiers connecting raw pixels to output classes, Fashion-MNIST's categories (T-shirt, trouser, pullover, etc.) might have more distinctive pixel patterns than handwritten digits. The visual structure of a trouser (two legs) vs a bag (rectangular blob) may be more linearly separable than a 3 vs an 8.
+
+### Suggested improvements (priority order)
+
+1. **Per-dataset accuracy tracking**: Most important — track MNIST and Fashion accuracy separately for each individual, both on training data and on held-out test sets. This reveals whether multi-task learning is actually happening.
+
+2. **Cross-evaluation**: After training, evaluate each niche's best individual on pure MNIST and pure Fashion test sets. This directly measures transfer and specialization.
+
+3. **Increase structural mutation pressure**: The lack of topological divergence suggests structural mutations aren't frequent enough or impactful enough. Options:
+   - Increase add_node_prob further (10% → 20%)
+   - Decrease energy penalty threshold or increase the coefficient
+   - Add a structural diversity bonus to fitness
+
+4. **Add a 0/100 niche**: Pure Fashion-MNIST control to establish Fashion baseline.
+
+5. **Fitness function redesign**: Consider task-weighted fitness where accuracy on different datasets is tracked separately and combined with niche-specific weights.
+
+6. **Larger population per niche**: 50 individuals per niche may not be enough for meaningful evolutionary exploration. Try 100+, or reduce the number of niches to concentrate population.
+
+7. **Learning rate schedule**: Currently fixed at 0.01. A warm-up → decay schedule might help convergence.
+
+8. **Track the innovation tracker**: How many innovations are being generated per generation? If niches share the innovation tracker but never produce the same structural mutations, the shared tracker is wasted. Could track innovation reuse as a metric of evolutionary convergence.
