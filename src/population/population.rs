@@ -1,0 +1,160 @@
+use rand::Rng;
+
+use super::individual::Individual;
+use super::selection::{cull, tournament_select};
+use crate::genome::crossover::crossover;
+use crate::genome::genome::Genome;
+use crate::genome::innovation::InnovationTracker;
+use crate::genome::mutation::{mutate, MutationConfig};
+
+pub struct EvolutionConfig {
+    pub population_size: usize,
+    pub cull_fraction: f32,
+    pub tournament_size: usize,
+    pub mutation: MutationConfig,
+    pub fitness_window: usize,
+}
+
+impl Default for EvolutionConfig {
+    fn default() -> Self {
+        EvolutionConfig {
+            population_size: 50,
+            cull_fraction: 0.3,
+            tournament_size: 3,
+            mutation: MutationConfig::default(),
+            fitness_window: 1000,
+        }
+    }
+}
+
+pub struct Population {
+    pub individuals: Vec<Individual>,
+    pub generation: u32,
+    next_individual_id: u32,
+}
+
+impl Population {
+    pub fn new(
+        size: usize,
+        input_count: u32,
+        output_count: u32,
+        initial_connection_fraction: f32,
+        fitness_window: usize,
+        tracker: &mut InnovationTracker,
+        rng: &mut impl Rng,
+    ) -> Self {
+        let mut individuals = Vec::with_capacity(size);
+        for i in 0..size {
+            let genome = Genome::new_minimal(
+                input_count,
+                output_count,
+                initial_connection_fraction,
+                tracker,
+                rng,
+            );
+            individuals.push(Individual::from_genome(genome, i as u32, fitness_window));
+        }
+
+        Population {
+            individuals,
+            generation: 0,
+            next_individual_id: size as u32,
+        }
+    }
+
+    /// Train all individuals on one example.
+    pub fn train_step(&mut self, input: &[f32], label: usize, learning_rate: f32) {
+        for individual in &mut self.individuals {
+            individual.train_on_example(input, label, learning_rate);
+        }
+    }
+
+    /// Evolutionary step: cull bottom performers, breed replacements from top performers.
+    pub fn evolve(
+        &mut self,
+        tracker: &mut InnovationTracker,
+        config: &EvolutionConfig,
+        rng: &mut impl Rng,
+    ) {
+        // Write trained weights back to genomes
+        for ind in &mut self.individuals {
+            ind.network.write_weights_to_genome(&mut ind.genome);
+        }
+
+        // Cull bottom fraction
+        let survivor_indices = cull(&self.individuals, config.cull_fraction);
+        let mut survivors: Vec<Individual> = Vec::with_capacity(survivor_indices.len());
+        // Move survivors out (we need to take ownership)
+        let old_individuals = std::mem::take(&mut self.individuals);
+        // Sort survivor indices descending so we can swap_remove without invalidating
+        let mut sorted_survivor = survivor_indices.clone();
+        sorted_survivor.sort();
+        for &idx in &sorted_survivor {
+            // We'll clone genomes from old_individuals for survivors
+            let ind = &old_individuals[idx];
+            survivors.push(Individual::from_genome(
+                ind.genome.clone(),
+                ind.id,
+                config.fitness_window,
+            ));
+        }
+
+        // Breed new individuals to fill population
+        let target_size = config.population_size;
+        let mut new_pop = survivors;
+
+        while new_pop.len() < target_size {
+            let idx_a = tournament_select(&new_pop, config.tournament_size.min(new_pop.len()), rng);
+            let idx_b = tournament_select(&new_pop, config.tournament_size.min(new_pop.len()), rng);
+
+            let (fitter, lesser) = if new_pop[idx_a].fitness_score() >= new_pop[idx_b].fitness_score()
+            {
+                (&new_pop[idx_a].genome, &new_pop[idx_b].genome)
+            } else {
+                (&new_pop[idx_b].genome, &new_pop[idx_a].genome)
+            };
+
+            let mut child_genome = crossover(fitter, lesser, rng);
+            mutate(&mut child_genome, tracker, &config.mutation, rng);
+
+            let child = Individual::from_genome(
+                child_genome,
+                self.next_individual_id,
+                config.fitness_window,
+            );
+            self.next_individual_id += 1;
+            new_pop.push(child);
+        }
+
+        self.individuals = new_pop;
+        self.generation += 1;
+        tracker.new_generation();
+
+        // Drop old individuals
+        drop(old_individuals);
+    }
+
+    /// Best individual's fitness score.
+    pub fn best_fitness(&self) -> f32 {
+        self.individuals
+            .iter()
+            .map(|i| i.fitness_score())
+            .fold(f32::NEG_INFINITY, f32::max)
+    }
+
+    /// Average fitness across the population.
+    pub fn avg_fitness(&self) -> f32 {
+        let sum: f32 = self.individuals.iter().map(|i| i.fitness_score()).sum();
+        sum / self.individuals.len() as f32
+    }
+
+    /// Average number of connections across the population.
+    pub fn avg_connections(&self) -> f32 {
+        let sum: f32 = self
+            .individuals
+            .iter()
+            .map(|i| i.network.connection_count as f32)
+            .sum();
+        sum / self.individuals.len() as f32
+    }
+}

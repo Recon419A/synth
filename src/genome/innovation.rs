@@ -1,0 +1,55 @@
+use std::collections::HashMap;
+
+pub struct InnovationTracker {
+    next_innovation: u32,
+    next_node_id: u32,
+    connection_history: HashMap<(u32, u32), u32>,
+    node_history: HashMap<u32, u32>,
+}
+
+impl InnovationTracker {
+    /// Create a tracker with node IDs 0..reserved_node_ids already taken.
+    pub fn new(reserved_node_ids: u32) -> Self {
+        InnovationTracker {
+            next_innovation: 0,
+            next_node_id: reserved_node_ids,
+            connection_history: HashMap::new(),
+            node_history: HashMap::new(),
+        }
+    }
+
+    /// Get or assign an innovation number for a connection.
+    /// Same (from, to) pair within one generation reuses the same number.
+    pub fn get_connection_innovation(&mut self, from: u32, to: u32) -> u32 {
+        if let Some(&innov) = self.connection_history.get(&(from, to)) {
+            innov
+        } else {
+            let innov = self.next_innovation;
+            self.next_innovation += 1;
+            self.connection_history.insert((from, to), innov);
+            innov
+        }
+    }
+
+    /// Get or assign a node ID for splitting a connection.
+    pub fn get_node_id_for_split(&mut self, connection_innovation: u32) -> u32 {
+        if let Some(&id) = self.node_history.get(&connection_innovation) {
+            id
+        } else {
+            let id = self.next_node_id;
+            self.next_node_id += 1;
+            self.node_history.insert(connection_innovation, id);
+            id
+        }
+    }
+
+    /// Clear per-generation history. Call at start of each generation.
+    pub fn new_generation(&mut self) {
+        self.connection_history.clear();
+        self.node_history.clear();
+    }
+
+    pub fn current_innovation(&self) -> u32 {
+        self.next_innovation
+    }
+}
