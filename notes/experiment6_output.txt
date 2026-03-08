@@ -1,0 +1,1494 @@
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running `target/release/synth`
+Loading MNIST from data/train-images-idx3-ubyte...
+Loaded 60000 MNIST examples
+Loading Fashion-MNIST from data/fashion-train-images-idx3-ubyte...
+Loaded 60000 Fashion-MNIST examples
+Population: 100 individuals, 20 outputs, ~729 connections each
+
+=== Phase 1: Warm-up (MNIST only) ===
+Step    5000 | gen   0 | best_fit=0.5775 avg_fit=0.4935 | lr=0.00998 | best_conn=768 avg_conn=785 | nodes=805
+Step   10000 | gen   0 | best_fit=0.5950 avg_fit=0.5300 | lr=0.00995 | best_conn=768 avg_conn=785 | nodes=805
+Step   15000 | gen   1 | best_fit=0.6409 avg_fit=0.5935 | lr=0.00993 | best_conn=767 avg_conn=793 | nodes=805
+Step   20000 | gen   1 | best_fit=0.6627 avg_fit=0.6107 | lr=0.00990 | best_conn=803 avg_conn=793 | nodes=805
+Step   25000 | gen   2 | best_fit=0.6818 avg_fit=0.6460 | lr=0.00988 | best_conn=839 avg_conn=799 | nodes=806
+Step   30000 | gen   2 | best_fit=0.6703 avg_fit=0.6398 | lr=0.00985 | best_conn=834 avg_conn=799 | nodes=805
+Step   35000 | gen   3 | best_fit=0.6757 avg_fit=0.6414 | lr=0.00983 | best_conn=835 avg_conn=799 | nodes=806
+Step   40000 | gen   3 | best_fit=0.6759 avg_fit=0.6518 | lr=0.00980 | best_conn=781 avg_conn=799 | nodes=806
+Step   45000 | gen   4 | best_fit=0.6863 avg_fit=0.6576 | lr=0.00978 | best_conn=804 avg_conn=803 | nodes=805
+Step   50000 | gen   4 | best_fit=0.6915 avg_fit=0.6629 | lr=0.00975 | best_conn=797 avg_conn=803 | nodes=805
+Step   55000 | gen   5 | best_fit=0.7273 avg_fit=0.6790 | lr=0.00973 | best_conn=834 avg_conn=808 | nodes=805
+Step   60000 | gen   5 | best_fit=0.7128 avg_fit=0.6647 | lr=0.00970 | best_conn=834 avg_conn=808 | nodes=805
+  [stabilization] avg_delta=0.0019 < 0.0100, count=1/3
+Step   65000 | gen   6 | best_fit=0.6932 avg_fit=0.6811 | lr=0.00968 | best_conn=834 avg_conn=823 | nodes=805
+Step   70000 | gen   6 | best_fit=0.6923 avg_fit=0.6650 | lr=0.00965 | best_conn=834 avg_conn=823 | nodes=805
+  [stabilization] avg_delta=0.0002 < 0.0100, count=2/3
+Step   75000 | gen   7 | best_fit=0.6720 avg_fit=0.6360 | lr=0.00963 | best_conn=840 avg_conn=820 | nodes=807
+Step   80000 | gen   7 | best_fit=0.7025 avg_fit=0.6636 | lr=0.00960 | best_conn=840 avg_conn=820 | nodes=807
+  [stabilization] avg_delta=0.0013 < 0.0100, count=3/3
+
+  Fitness stabilized (avg=0.6636) after 80000 steps, 7 generations
+
+=== Phase 2: Niche Split ===
+  Niche '100/0': 100 individuals, ratios=[1.0, 0.0]
+  Niche '80/20': 100 individuals, ratios=[0.8, 0.2]
+  Niche '50/50': 100 individuals, ratios=[0.5, 0.5]
+  Niche '20/80': 100 individuals, ratios=[0.2, 0.8]
+  Niche '0/100': 100 individuals, ratios=[0.0, 1.0]
+
+=== Phase 2: Multi-Niche Training (1200000 steps) ===
+Step    5000 (total   85000) lr=0.00958
+  100/0 | best_fit=0.6786 avg_fit=0.6648 | mnist=0.6910 fashion=0.0000 | conn=837 avg_conn=820 | nodes=806
+  80/20 | best_fit=0.5951 avg_fit=0.5772 | mnist=0.6625 fashion=0.3010 | conn=836 avg_conn=820 | nodes=807
+  50/50 | best_fit=0.6048 avg_fit=0.5538 | mnist=0.6601 fashion=0.5142 | conn=837 avg_conn=820 | nodes=805
+  20/80 | best_fit=0.6276 avg_fit=0.5675 | mnist=0.6293 fashion=0.6239 | conn=837 avg_conn=820 | nodes=805
+  0/100 | best_fit=0.6537 avg_fit=0.6092 | mnist=0.0000 fashion=0.6400 | conn=840 avg_conn=820 | nodes=807
+Step   10000 (total   90000) lr=0.00955
+  100/0 | best_fit=0.7145 avg_fit=0.6955 | mnist=0.7100 fashion=0.0000 | conn=798 avg_conn=820 | nodes=805
+  80/20 | best_fit=0.6369 avg_fit=0.6211 | mnist=0.7026 fashion=0.3941 | conn=835 avg_conn=820 | nodes=806
+  50/50 | best_fit=0.6496 avg_fit=0.6073 | mnist=0.6823 fashion=0.6303 | conn=840 avg_conn=820 | nodes=807
+  20/80 | best_fit=0.6308 avg_fit=0.5958 | mnist=0.5980 fashion=0.6380 | conn=840 avg_conn=820 | nodes=807
+  0/100 | best_fit=0.6619 avg_fit=0.6374 | mnist=0.0000 fashion=0.6510 | conn=835 avg_conn=820 | nodes=806
+Step   15000 (total   95000) lr=0.00953
+  100/0 | best_fit=0.7044 avg_fit=0.6912 | mnist=0.7040 fashion=0.0000 | conn=837 avg_conn=809 | nodes=806
+  80/20 | best_fit=0.6662 avg_fit=0.6528 | mnist=0.6821 fashion=0.5672 | conn=835 avg_conn=832 | nodes=806
+  50/50 | best_fit=0.6636 avg_fit=0.6328 | mnist=0.6755 fashion=0.6036 | conn=837 avg_conn=818 | nodes=805
+  20/80 | best_fit=0.6546 avg_fit=0.6344 | mnist=0.6702 fashion=0.6539 | conn=840 avg_conn=809 | nodes=807
+  0/100 | best_fit=0.6794 avg_fit=0.6628 | mnist=0.0000 fashion=0.6750 | conn=835 avg_conn=822 | nodes=807
+Step   20000 (total  100000) lr=0.00950
+  100/0 | best_fit=0.7155 avg_fit=0.6947 | mnist=0.7090 fashion=0.0000 | conn=838 avg_conn=809 | nodes=807
+  80/20 | best_fit=0.6510 avg_fit=0.6397 | mnist=0.6709 fashion=0.5049 | conn=834 avg_conn=832 | nodes=805
+  50/50 | best_fit=0.6467 avg_fit=0.6296 | mnist=0.6730 fashion=0.5949 | conn=835 avg_conn=818 | nodes=806
+  20/80 | best_fit=0.6643 avg_fit=0.6296 | mnist=0.6555 fashion=0.6789 | conn=837 avg_conn=809 | nodes=805
+  0/100 | best_fit=0.6895 avg_fit=0.6759 | mnist=0.0000 fashion=0.6840 | conn=837 avg_conn=822 | nodes=806
+Step   25000 (total  105000) lr=0.00948
+  100/0 | best_fit=0.6896 avg_fit=0.6752 | mnist=0.6940 fashion=0.0000 | conn=835 avg_conn=827 | nodes=805
+  80/20 | best_fit=0.6676 avg_fit=0.6496 | mnist=0.6782 fashion=0.5450 | conn=783 avg_conn=829 | nodes=806
+  50/50 | best_fit=0.6642 avg_fit=0.6458 | mnist=0.6783 fashion=0.6529 | conn=834 avg_conn=832 | nodes=805
+  20/80 | best_fit=0.6712 avg_fit=0.6487 | mnist=0.6524 fashion=0.6734 | conn=762 avg_conn=814 | nodes=807
+  0/100 | best_fit=0.6989 avg_fit=0.6888 | mnist=0.0000 fashion=0.6900 | conn=837 avg_conn=835 | nodes=806
+Step   30000 (total  110000) lr=0.00945
+  100/0 | best_fit=0.7195 avg_fit=0.7011 | mnist=0.7010 fashion=0.0000 | conn=839 avg_conn=827 | nodes=807
+  80/20 | best_fit=0.6508 avg_fit=0.6351 | mnist=0.6886 fashion=0.5333 | conn=835 avg_conn=829 | nodes=806
+  50/50 | best_fit=0.7012 avg_fit=0.6863 | mnist=0.6827 fashion=0.6554 | conn=835 avg_conn=832 | nodes=806
+  20/80 | best_fit=0.6660 avg_fit=0.6502 | mnist=0.6685 fashion=0.6606 | conn=840 avg_conn=814 | nodes=807
+  0/100 | best_fit=0.6915 avg_fit=0.6788 | mnist=0.0000 fashion=0.6960 | conn=835 avg_conn=835 | nodes=807
+Step   35000 (total  115000) lr=0.00943
+  100/0 | best_fit=0.7119 avg_fit=0.6926 | mnist=0.6980 fashion=0.0000 | conn=782 avg_conn=835 | nodes=806
+  80/20 | best_fit=0.7043 avg_fit=0.6961 | mnist=0.6955 fashion=0.6250 | conn=835 avg_conn=836 | nodes=807
+  50/50 | best_fit=0.6940 avg_fit=0.6865 | mnist=0.6923 fashion=0.6937 | conn=835 avg_conn=835 | nodes=805
+  20/80 | best_fit=0.6765 avg_fit=0.6656 | mnist=0.6634 fashion=0.6742 | conn=836 avg_conn=827 | nodes=806
+  0/100 | best_fit=0.6682 avg_fit=0.6524 | mnist=0.0000 fashion=0.6810 | conn=836 avg_conn=835 | nodes=807
+Step   40000 (total  120000) lr=0.00940
+  100/0 | best_fit=0.7174 avg_fit=0.7087 | mnist=0.7030 fashion=0.0000 | conn=836 avg_conn=835 | nodes=806
+  80/20 | best_fit=0.6581 avg_fit=0.6462 | mnist=0.6756 fashion=0.5574 | conn=835 avg_conn=836 | nodes=806
+  50/50 | best_fit=0.6493 avg_fit=0.6391 | mnist=0.6692 fashion=0.6518 | conn=835 avg_conn=835 | nodes=806
+  20/80 | best_fit=0.6951 avg_fit=0.6771 | mnist=0.6085 fashion=0.7005 | conn=842 avg_conn=827 | nodes=808
+  0/100 | best_fit=0.7289 avg_fit=0.7204 | mnist=0.0000 fashion=0.7140 | conn=836 avg_conn=835 | nodes=807
+Step   45000 (total  125000) lr=0.00938
+  100/0 | best_fit=0.7169 avg_fit=0.7107 | mnist=0.7090 fashion=0.0000 | conn=838 avg_conn=837 | nodes=807
+  80/20 | best_fit=0.7029 avg_fit=0.6932 | mnist=0.6949 fashion=0.6048 | conn=837 avg_conn=836 | nodes=807
+  50/50 | best_fit=0.6747 avg_fit=0.6587 | mnist=0.6957 fashion=0.6433 | conn=836 avg_conn=836 | nodes=807
+  20/80 | best_fit=0.6693 avg_fit=0.6592 | mnist=0.6212 fashion=0.6771 | conn=841 avg_conn=840 | nodes=807
+  0/100 | best_fit=0.7206 avg_fit=0.7119 | mnist=0.0000 fashion=0.7120 | conn=835 avg_conn=835 | nodes=807
+Step   50000 (total  130000) lr=0.00935
+  100/0 | best_fit=0.6834 avg_fit=0.6776 | mnist=0.6850 fashion=0.0000 | conn=836 avg_conn=837 | nodes=805
+  80/20 | best_fit=0.6843 avg_fit=0.6769 | mnist=0.6933 fashion=0.5745 | conn=834 avg_conn=836 | nodes=805
+  50/50 | best_fit=0.6859 avg_fit=0.6780 | mnist=0.7004 fashion=0.6744 | conn=835 avg_conn=836 | nodes=806
+  20/80 | best_fit=0.7204 avg_fit=0.6939 | mnist=0.6195 fashion=0.7145 | conn=833 avg_conn=840 | nodes=805
+  0/100 | best_fit=0.7125 avg_fit=0.6966 | mnist=0.0000 fashion=0.7160 | conn=838 avg_conn=835 | nodes=807
+Step   55000 (total  135000) lr=0.00933
+  100/0 | best_fit=0.7150 avg_fit=0.7091 | mnist=0.7150 fashion=0.0000 | conn=836 avg_conn=837 | nodes=806
+  80/20 | best_fit=0.6524 avg_fit=0.6408 | mnist=0.6630 fashion=0.5761 | conn=839 avg_conn=836 | nodes=807
+  50/50 | best_fit=0.6602 avg_fit=0.6513 | mnist=0.6373 fashion=0.6960 | conn=836 avg_conn=836 | nodes=807
+  20/80 | best_fit=0.7072 avg_fit=0.6894 | mnist=0.6748 fashion=0.7015 | conn=834 avg_conn=838 | nodes=806
+  0/100 | best_fit=0.7197 avg_fit=0.7103 | mnist=0.0000 fashion=0.7220 | conn=837 avg_conn=835 | nodes=806
+Step   60000 (total  140000) lr=0.00930
+  100/0 | best_fit=0.7066 avg_fit=0.7029 | mnist=0.7030 fashion=0.0000 | conn=835 avg_conn=837 | nodes=806
+  80/20 | best_fit=0.6602 avg_fit=0.6542 | mnist=0.7033 fashion=0.6058 | conn=834 avg_conn=836 | nodes=805
+  50/50 | best_fit=0.7139 avg_fit=0.7062 | mnist=0.6647 fashion=0.7211 | conn=835 avg_conn=836 | nodes=806
+  20/80 | best_fit=0.6989 avg_fit=0.6835 | mnist=0.6650 fashion=0.6975 | conn=839 avg_conn=838 | nodes=807
+  0/100 | best_fit=0.7421 avg_fit=0.7285 | mnist=0.0000 fashion=0.7240 | conn=837 avg_conn=835 | nodes=807
+Step   65000 (total  145000) lr=0.00928
+  100/0 | best_fit=0.7112 avg_fit=0.7048 | mnist=0.7110 fashion=0.0000 | conn=838 avg_conn=837 | nodes=807
+  80/20 | best_fit=0.6831 avg_fit=0.6750 | mnist=0.7025 fashion=0.5684 | conn=834 avg_conn=836 | nodes=805
+  50/50 | best_fit=0.6674 avg_fit=0.6598 | mnist=0.6811 fashion=0.6728 | conn=838 avg_conn=836 | nodes=807
+  20/80 | best_fit=0.7374 avg_fit=0.7268 | mnist=0.7011 fashion=0.7365 | conn=837 avg_conn=837 | nodes=807
+  0/100 | best_fit=0.7338 avg_fit=0.7255 | mnist=0.0000 fashion=0.7290 | conn=837 avg_conn=836 | nodes=808
+Step   70000 (total  150000) lr=0.00925
+  100/0 | best_fit=0.7042 avg_fit=0.6943 | mnist=0.7010 fashion=0.0000 | conn=834 avg_conn=837 | nodes=805
+  80/20 | best_fit=0.6836 avg_fit=0.6758 | mnist=0.6890 fashion=0.6268 | conn=833 avg_conn=836 | nodes=805
+  50/50 | best_fit=0.6961 avg_fit=0.6874 | mnist=0.7221 fashion=0.6627 | conn=839 avg_conn=836 | nodes=807
+  20/80 | best_fit=0.7064 avg_fit=0.6926 | mnist=0.6313 fashion=0.7332 | conn=833 avg_conn=837 | nodes=806
+  0/100 | best_fit=0.7223 avg_fit=0.7140 | mnist=0.0000 fashion=0.7180 | conn=837 avg_conn=836 | nodes=807
+Step   75000 (total  155000) lr=0.00923
+  100/0 | best_fit=0.7056 avg_fit=0.7012 | mnist=0.7190 fashion=0.0000 | conn=834 avg_conn=837 | nodes=805
+  80/20 | best_fit=0.6862 avg_fit=0.6771 | mnist=0.7044 fashion=0.5805 | conn=835 avg_conn=836 | nodes=805
+  50/50 | best_fit=0.6798 avg_fit=0.6690 | mnist=0.7008 fashion=0.6892 | conn=834 avg_conn=837 | nodes=806
+  20/80 | best_fit=0.7104 avg_fit=0.6978 | mnist=0.6106 fashion=0.7361 | conn=837 avg_conn=836 | nodes=806
+  0/100 | best_fit=0.7560 avg_fit=0.7458 | mnist=0.0000 fashion=0.7470 | conn=837 avg_conn=836 | nodes=807
+Step   80000 (total  160000) lr=0.00920
+  100/0 | best_fit=0.7059 avg_fit=0.6950 | mnist=0.7010 fashion=0.0000 | conn=838 avg_conn=837 | nodes=807
+  80/20 | best_fit=0.7090 avg_fit=0.7014 | mnist=0.7000 fashion=0.6895 | conn=838 avg_conn=836 | nodes=806
+  50/50 | best_fit=0.6876 avg_fit=0.6797 | mnist=0.6819 fashion=0.6740 | conn=835 avg_conn=837 | nodes=806
+  20/80 | best_fit=0.6949 avg_fit=0.6896 | mnist=0.6802 fashion=0.7036 | conn=837 avg_conn=836 | nodes=807
+  0/100 | best_fit=0.7466 avg_fit=0.7382 | mnist=0.0000 fashion=0.7390 | conn=837 avg_conn=836 | nodes=806
+Step   85000 (total  165000) lr=0.00918
+  100/0 | best_fit=0.6980 avg_fit=0.6919 | mnist=0.7030 fashion=0.0000 | conn=838 avg_conn=837 | nodes=807
+  80/20 | best_fit=0.6886 avg_fit=0.6822 | mnist=0.7068 fashion=0.6051 | conn=835 avg_conn=836 | nodes=806
+  50/50 | best_fit=0.6928 avg_fit=0.6870 | mnist=0.6992 fashion=0.6673 | conn=838 avg_conn=837 | nodes=807
+  20/80 | best_fit=0.6732 avg_fit=0.6624 | mnist=0.6022 fashion=0.7002 | conn=837 avg_conn=836 | nodes=807
+  0/100 | best_fit=0.6969 avg_fit=0.6861 | mnist=0.0000 fashion=0.7210 | conn=834 avg_conn=835 | nodes=806
+Step   90000 (total  170000) lr=0.00915
+  100/0 | best_fit=0.7205 avg_fit=0.7132 | mnist=0.7330 fashion=0.0000 | conn=838 avg_conn=837 | nodes=806
+  80/20 | best_fit=0.6600 avg_fit=0.6508 | mnist=0.7031 fashion=0.5897 | conn=837 avg_conn=836 | nodes=806
+  50/50 | best_fit=0.6755 avg_fit=0.6678 | mnist=0.7104 fashion=0.6462 | conn=836 avg_conn=837 | nodes=806
+  20/80 | best_fit=0.6996 avg_fit=0.6905 | mnist=0.5924 fashion=0.7212 | conn=837 avg_conn=836 | nodes=806
+  0/100 | best_fit=0.7377 avg_fit=0.7303 | mnist=0.0000 fashion=0.7290 | conn=834 avg_conn=835 | nodes=805
+Step   95000 (total  175000) lr=0.00913
+  100/0 | best_fit=0.7042 avg_fit=0.6971 | mnist=0.7080 fashion=0.0000 | conn=836 avg_conn=837 | nodes=806
+  80/20 | best_fit=0.6923 avg_fit=0.6850 | mnist=0.6984 fashion=0.5920 | conn=834 avg_conn=836 | nodes=805
+  50/50 | best_fit=0.6684 avg_fit=0.6613 | mnist=0.6680 fashion=0.6969 | conn=837 avg_conn=837 | nodes=806
+  20/80 | best_fit=0.6580 avg_fit=0.6518 | mnist=0.6085 fashion=0.7005 | conn=831 avg_conn=836 | nodes=805
+  0/100 | best_fit=0.7283 avg_fit=0.7132 | mnist=0.0000 fashion=0.7280 | conn=837 avg_conn=835 | nodes=808
+Step  100000 (total  180000) lr=0.00910
+  100/0 | best_fit=0.7080 avg_fit=0.7022 | mnist=0.7070 fashion=0.0000 | conn=838 avg_conn=837 | nodes=807
+  80/20 | best_fit=0.7062 avg_fit=0.6943 | mnist=0.7054 fashion=0.6458 | conn=833 avg_conn=836 | nodes=806
+  50/50 | best_fit=0.6790 avg_fit=0.6701 | mnist=0.6854 fashion=0.6885 | conn=835 avg_conn=837 | nodes=806
+  20/80 | best_fit=0.7132 avg_fit=0.7041 | mnist=0.6480 fashion=0.7065 | conn=835 avg_conn=836 | nodes=807
+  0/100 | best_fit=0.6912 avg_fit=0.6831 | mnist=0.0000 fashion=0.7100 | conn=832 avg_conn=835 | nodes=805
+Step  105000 (total  185000) lr=0.00908
+  100/0 | best_fit=0.6821 avg_fit=0.6761 | mnist=0.6940 fashion=0.0000 | conn=839 avg_conn=837 | nodes=807
+  80/20 | best_fit=0.6843 avg_fit=0.6744 | mnist=0.6823 fashion=0.6244 | conn=838 avg_conn=836 | nodes=806
+  50/50 | best_fit=0.6973 avg_fit=0.6905 | mnist=0.6769 fashion=0.6979 | conn=836 avg_conn=837 | nodes=807
+  20/80 | best_fit=0.7197 avg_fit=0.7145 | mnist=0.6667 fashion=0.7299 | conn=836 avg_conn=836 | nodes=807
+  0/100 | best_fit=0.7599 avg_fit=0.7519 | mnist=0.0000 fashion=0.7520 | conn=837 avg_conn=835 | nodes=808
+Step  110000 (total  190000) lr=0.00905
+  100/0 | best_fit=0.7038 avg_fit=0.6973 | mnist=0.7050 fashion=0.0000 | conn=835 avg_conn=837 | nodes=806
+  80/20 | best_fit=0.7086 avg_fit=0.6925 | mnist=0.7082 fashion=0.6188 | conn=837 avg_conn=836 | nodes=807
+  50/50 | best_fit=0.6539 avg_fit=0.6431 | mnist=0.6701 fashion=0.6524 | conn=835 avg_conn=837 | nodes=806
+  20/80 | best_fit=0.6772 avg_fit=0.6690 | mnist=0.5808 fashion=0.6870 | conn=838 avg_conn=836 | nodes=807
+  0/100 | best_fit=0.7494 avg_fit=0.7357 | mnist=0.0000 fashion=0.7470 | conn=841 avg_conn=835 | nodes=808
+Step  115000 (total  195000) lr=0.00903
+  100/0 | best_fit=0.7064 avg_fit=0.6975 | mnist=0.7120 fashion=0.0000 | conn=841 avg_conn=837 | nodes=808
+  80/20 | best_fit=0.6880 avg_fit=0.6812 | mnist=0.6891 fashion=0.6684 | conn=838 avg_conn=836 | nodes=807
+  50/50 | best_fit=0.6832 avg_fit=0.6759 | mnist=0.6867 fashion=0.7039 | conn=837 avg_conn=837 | nodes=807
+  20/80 | best_fit=0.7043 avg_fit=0.6966 | mnist=0.6422 fashion=0.7286 | conn=838 avg_conn=836 | nodes=807
+  0/100 | best_fit=0.7314 avg_fit=0.7272 | mnist=0.0000 fashion=0.7360 | conn=840 avg_conn=836 | nodes=808
+Step  120000 (total  200000) lr=0.00900
+  100/0 | best_fit=0.7316 avg_fit=0.7226 | mnist=0.7230 fashion=0.0000 | conn=835 avg_conn=837 | nodes=805
+  80/20 | best_fit=0.6946 avg_fit=0.6861 | mnist=0.6950 fashion=0.6310 | conn=834 avg_conn=836 | nodes=805
+  50/50 | best_fit=0.6861 avg_fit=0.6781 | mnist=0.7021 fashion=0.6923 | conn=839 avg_conn=837 | nodes=808
+  20/80 | best_fit=0.6756 avg_fit=0.6678 | mnist=0.6636 fashion=0.6972 | conn=838 avg_conn=836 | nodes=808
+  0/100 | best_fit=0.7037 avg_fit=0.6980 | mnist=0.0000 fashion=0.6990 | conn=838 avg_conn=836 | nodes=808
+Step  125000 (total  205000) lr=0.00898
+  100/0 | best_fit=0.7270 avg_fit=0.7199 | mnist=0.7230 fashion=0.0000 | conn=837 avg_conn=837 | nodes=807
+  80/20 | best_fit=0.6639 avg_fit=0.6557 | mnist=0.6933 fashion=0.5784 | conn=838 avg_conn=837 | nodes=806
+  50/50 | best_fit=0.7078 avg_fit=0.7003 | mnist=0.6935 fashion=0.7047 | conn=841 avg_conn=837 | nodes=808
+  20/80 | best_fit=0.7000 avg_fit=0.6934 | mnist=0.6353 fashion=0.7120 | conn=836 avg_conn=836 | nodes=807
+  0/100 | best_fit=0.7147 avg_fit=0.7095 | mnist=0.0000 fashion=0.7130 | conn=840 avg_conn=836 | nodes=808
+Step  130000 (total  210000) lr=0.00895
+  100/0 | best_fit=0.6944 avg_fit=0.6836 | mnist=0.7080 fashion=0.0000 | conn=838 avg_conn=837 | nodes=807
+  80/20 | best_fit=0.6774 avg_fit=0.6729 | mnist=0.6739 fashion=0.6471 | conn=837 avg_conn=837 | nodes=806
+  50/50 | best_fit=0.6885 avg_fit=0.6804 | mnist=0.6746 fashion=0.6876 | conn=839 avg_conn=837 | nodes=808
+  20/80 | best_fit=0.7064 avg_fit=0.6971 | mnist=0.6636 fashion=0.7126 | conn=835 avg_conn=836 | nodes=808
+  0/100 | best_fit=0.7316 avg_fit=0.7218 | mnist=0.0000 fashion=0.7230 | conn=840 avg_conn=836 | nodes=808
+Step  135000 (total  215000) lr=0.00893
+  100/0 | best_fit=0.7307 avg_fit=0.7226 | mnist=0.7250 fashion=0.0000 | conn=840 avg_conn=838 | nodes=808
+  80/20 | best_fit=0.6984 avg_fit=0.6927 | mnist=0.7043 fashion=0.7028 | conn=840 avg_conn=837 | nodes=807
+  50/50 | best_fit=0.6996 avg_fit=0.6886 | mnist=0.6787 fashion=0.7072 | conn=842 avg_conn=838 | nodes=808
+  20/80 | best_fit=0.7093 avg_fit=0.7042 | mnist=0.5864 fashion=0.7281 | conn=836 avg_conn=836 | nodes=806
+  0/100 | best_fit=0.7617 avg_fit=0.7563 | mnist=0.0000 fashion=0.7520 | conn=838 avg_conn=837 | nodes=808
+Step  140000 (total  220000) lr=0.00890
+  100/0 | best_fit=0.7134 avg_fit=0.7067 | mnist=0.7030 fashion=0.0000 | conn=836 avg_conn=838 | nodes=806
+  80/20 | best_fit=0.6733 avg_fit=0.6666 | mnist=0.6890 fashion=0.6651 | conn=838 avg_conn=837 | nodes=807
+  50/50 | best_fit=0.6432 avg_fit=0.6347 | mnist=0.6358 fashion=0.6680 | conn=835 avg_conn=838 | nodes=806
+  20/80 | best_fit=0.6827 avg_fit=0.6762 | mnist=0.6455 fashion=0.6893 | conn=836 avg_conn=836 | nodes=807
+  0/100 | best_fit=0.7505 avg_fit=0.7445 | mnist=0.0000 fashion=0.7450 | conn=839 avg_conn=837 | nodes=806
+Step  145000 (total  225000) lr=0.00888
+  100/0 | best_fit=0.7045 avg_fit=0.6987 | mnist=0.7020 fashion=0.0000 | conn=834 avg_conn=839 | nodes=805
+  80/20 | best_fit=0.6711 avg_fit=0.6614 | mnist=0.6865 fashion=0.6889 | conn=837 avg_conn=837 | nodes=806
+  50/50 | best_fit=0.7213 avg_fit=0.7135 | mnist=0.7117 fashion=0.7044 | conn=841 avg_conn=838 | nodes=809
+  20/80 | best_fit=0.7442 avg_fit=0.7381 | mnist=0.7321 fashion=0.7320 | conn=836 avg_conn=836 | nodes=807
+  0/100 | best_fit=0.7579 avg_fit=0.7487 | mnist=0.0000 fashion=0.7500 | conn=835 avg_conn=837 | nodes=806
+Step  150000 (total  230000) lr=0.00885
+  100/0 | best_fit=0.7126 avg_fit=0.7064 | mnist=0.7140 fashion=0.0000 | conn=836 avg_conn=839 | nodes=806
+  80/20 | best_fit=0.6795 avg_fit=0.6712 | mnist=0.7081 fashion=0.6509 | conn=844 avg_conn=837 | nodes=809
+  50/50 | best_fit=0.7169 avg_fit=0.7058 | mnist=0.7157 fashion=0.7062 | conn=835 avg_conn=838 | nodes=806
+  20/80 | best_fit=0.7082 avg_fit=0.6982 | mnist=0.7039 fashion=0.7078 | conn=836 avg_conn=836 | nodes=807
+  0/100 | best_fit=0.7519 avg_fit=0.7459 | mnist=0.0000 fashion=0.7360 | conn=833 avg_conn=837 | nodes=805
+Step  155000 (total  235000) lr=0.00883
+  100/0 | best_fit=0.6937 avg_fit=0.6843 | mnist=0.7120 fashion=0.0000 | conn=840 avg_conn=839 | nodes=808
+  80/20 | best_fit=0.7150 avg_fit=0.7076 | mnist=0.7155 fashion=0.6923 | conn=839 avg_conn=838 | nodes=807
+  50/50 | best_fit=0.6896 avg_fit=0.6842 | mnist=0.7165 fashion=0.6632 | conn=839 avg_conn=837 | nodes=807
+  20/80 | best_fit=0.6947 avg_fit=0.6858 | mnist=0.6721 fashion=0.7062 | conn=838 avg_conn=836 | nodes=808
+  0/100 | best_fit=0.7267 avg_fit=0.7174 | mnist=0.0000 fashion=0.7340 | conn=840 avg_conn=836 | nodes=809
+Step  160000 (total  240000) lr=0.00880
+  100/0 | best_fit=0.7024 avg_fit=0.6942 | mnist=0.7070 fashion=0.0000 | conn=838 avg_conn=839 | nodes=807
+  80/20 | best_fit=0.6924 avg_fit=0.6824 | mnist=0.7182 fashion=0.6195 | conn=837 avg_conn=838 | nodes=807
+  50/50 | best_fit=0.6568 avg_fit=0.6473 | mnist=0.6580 fashion=0.6620 | conn=838 avg_conn=837 | nodes=807
+  20/80 | best_fit=0.7103 avg_fit=0.7009 | mnist=0.6806 fashion=0.7070 | conn=836 avg_conn=836 | nodes=807
+  0/100 | best_fit=0.7440 avg_fit=0.7359 | mnist=0.0000 fashion=0.7330 | conn=837 avg_conn=836 | nodes=807
+Step  165000 (total  245000) lr=0.00878
+  100/0 | best_fit=0.7238 avg_fit=0.7147 | mnist=0.7140 fashion=0.0000 | conn=841 avg_conn=839 | nodes=808
+  80/20 | best_fit=0.7171 avg_fit=0.7090 | mnist=0.7274 fashion=0.6995 | conn=837 avg_conn=838 | nodes=806
+  50/50 | best_fit=0.7232 avg_fit=0.7140 | mnist=0.7346 fashion=0.6900 | conn=835 avg_conn=837 | nodes=806
+  20/80 | best_fit=0.6958 avg_fit=0.6862 | mnist=0.6287 fashion=0.7080 | conn=835 avg_conn=836 | nodes=806
+  0/100 | best_fit=0.7162 avg_fit=0.7101 | mnist=0.0000 fashion=0.7240 | conn=842 avg_conn=837 | nodes=809
+Step  170000 (total  250000) lr=0.00875
+  100/0 | best_fit=0.7101 avg_fit=0.7008 | mnist=0.7160 fashion=0.0000 | conn=837 avg_conn=839 | nodes=806
+  80/20 | best_fit=0.7035 avg_fit=0.6958 | mnist=0.7134 fashion=0.6856 | conn=839 avg_conn=838 | nodes=807
+  50/50 | best_fit=0.6799 avg_fit=0.6681 | mnist=0.6776 fashion=0.6764 | conn=837 avg_conn=837 | nodes=807
+  20/80 | best_fit=0.7140 avg_fit=0.7055 | mnist=0.6667 fashion=0.7434 | conn=838 avg_conn=836 | nodes=807
+  0/100 | best_fit=0.7333 avg_fit=0.7224 | mnist=0.0000 fashion=0.7390 | conn=842 avg_conn=837 | nodes=810
+Step  175000 (total  255000) lr=0.00873
+  100/0 | best_fit=0.7201 avg_fit=0.7079 | mnist=0.7200 fashion=0.0000 | conn=840 avg_conn=839 | nodes=807
+  80/20 | best_fit=0.6809 avg_fit=0.6724 | mnist=0.6940 fashion=0.6408 | conn=841 avg_conn=838 | nodes=807
+  50/50 | best_fit=0.6852 avg_fit=0.6724 | mnist=0.6589 fashion=0.6895 | conn=840 avg_conn=837 | nodes=808
+  20/80 | best_fit=0.7126 avg_fit=0.7072 | mnist=0.6368 fashion=0.7233 | conn=836 avg_conn=837 | nodes=807
+  0/100 | best_fit=0.7716 avg_fit=0.7607 | mnist=0.0000 fashion=0.7510 | conn=840 avg_conn=839 | nodes=808
+Step  180000 (total  260000) lr=0.00870
+  100/0 | best_fit=0.6959 avg_fit=0.6875 | mnist=0.7010 fashion=0.0000 | conn=843 avg_conn=839 | nodes=809
+  80/20 | best_fit=0.6634 avg_fit=0.6524 | mnist=0.6771 fashion=0.6162 | conn=833 avg_conn=838 | nodes=806
+  50/50 | best_fit=0.6917 avg_fit=0.6816 | mnist=0.6751 fashion=0.6728 | conn=836 avg_conn=837 | nodes=807
+  20/80 | best_fit=0.7290 avg_fit=0.7237 | mnist=0.6387 fashion=0.7367 | conn=835 avg_conn=837 | nodes=807
+  0/100 | best_fit=0.7209 avg_fit=0.7105 | mnist=0.0000 fashion=0.7310 | conn=841 avg_conn=839 | nodes=810
+Step  185000 (total  265000) lr=0.00868
+  100/0 | best_fit=0.7106 avg_fit=0.7003 | mnist=0.7070 fashion=0.0000 | conn=844 avg_conn=840 | nodes=809
+  80/20 | best_fit=0.6773 avg_fit=0.6713 | mnist=0.6766 fashion=0.6531 | conn=841 avg_conn=839 | nodes=808
+  50/50 | best_fit=0.6664 avg_fit=0.6506 | mnist=0.6519 fashion=0.6740 | conn=835 avg_conn=837 | nodes=807
+  20/80 | best_fit=0.7089 avg_fit=0.7021 | mnist=0.6447 fashion=0.7223 | conn=838 avg_conn=837 | nodes=808
+  0/100 | best_fit=0.7535 avg_fit=0.7411 | mnist=0.0000 fashion=0.7650 | conn=842 avg_conn=840 | nodes=809
+Step  190000 (total  270000) lr=0.00865
+  100/0 | best_fit=0.7188 avg_fit=0.7100 | mnist=0.7050 fashion=0.0000 | conn=836 avg_conn=840 | nodes=806
+  80/20 | best_fit=0.6811 avg_fit=0.6695 | mnist=0.6929 fashion=0.6368 | conn=837 avg_conn=839 | nodes=807
+  50/50 | best_fit=0.7055 avg_fit=0.6941 | mnist=0.6922 fashion=0.6984 | conn=838 avg_conn=837 | nodes=807
+  20/80 | best_fit=0.7028 avg_fit=0.6923 | mnist=0.6814 fashion=0.7198 | conn=838 avg_conn=837 | nodes=807
+  0/100 | best_fit=0.7184 avg_fit=0.7103 | mnist=0.0000 fashion=0.7230 | conn=838 avg_conn=840 | nodes=809
+Step  195000 (total  275000) lr=0.00863
+  100/0 | best_fit=0.7522 avg_fit=0.7448 | mnist=0.7440 fashion=0.0000 | conn=839 avg_conn=839 | nodes=807
+  80/20 | best_fit=0.6811 avg_fit=0.6670 | mnist=0.6833 fashion=0.6717 | conn=839 avg_conn=839 | nodes=807
+  50/50 | best_fit=0.6840 avg_fit=0.6723 | mnist=0.6728 fashion=0.6887 | conn=841 avg_conn=837 | nodes=808
+  20/80 | best_fit=0.6997 avg_fit=0.6934 | mnist=0.6872 fashion=0.7060 | conn=833 avg_conn=837 | nodes=806
+  0/100 | best_fit=0.7263 avg_fit=0.7163 | mnist=0.0000 fashion=0.7280 | conn=845 avg_conn=841 | nodes=810
+Step  200000 (total  280000) lr=0.00860
+  100/0 | best_fit=0.6878 avg_fit=0.6795 | mnist=0.6870 fashion=0.0000 | conn=835 avg_conn=839 | nodes=806
+  80/20 | best_fit=0.6861 avg_fit=0.6792 | mnist=0.6957 fashion=0.6743 | conn=838 avg_conn=839 | nodes=806
+  50/50 | best_fit=0.6989 avg_fit=0.6876 | mnist=0.7032 fashion=0.6707 | conn=834 avg_conn=837 | nodes=807
+  20/80 | best_fit=0.6990 avg_fit=0.6887 | mnist=0.6559 fashion=0.7039 | conn=840 avg_conn=837 | nodes=807
+  0/100 | best_fit=0.7493 avg_fit=0.7425 | mnist=0.0000 fashion=0.7530 | conn=843 avg_conn=841 | nodes=810
+Step  205000 (total  285000) lr=0.00858
+  100/0 | best_fit=0.6938 avg_fit=0.6826 | mnist=0.7070 fashion=0.0000 | conn=839 avg_conn=839 | nodes=807
+  80/20 | best_fit=0.7093 avg_fit=0.6997 | mnist=0.7015 fashion=0.7527 | conn=843 avg_conn=839 | nodes=809
+  50/50 | best_fit=0.7147 avg_fit=0.7045 | mnist=0.6921 fashion=0.7248 | conn=838 avg_conn=837 | nodes=807
+  20/80 | best_fit=0.6856 avg_fit=0.6778 | mnist=0.5885 fashion=0.7129 | conn=837 avg_conn=837 | nodes=806
+  0/100 | best_fit=0.7306 avg_fit=0.7211 | mnist=0.0000 fashion=0.7250 | conn=843 avg_conn=841 | nodes=809
+Step  210000 (total  290000) lr=0.00855
+  100/0 | best_fit=0.6987 avg_fit=0.6899 | mnist=0.6960 fashion=0.0000 | conn=845 avg_conn=839 | nodes=810
+  80/20 | best_fit=0.7223 avg_fit=0.7141 | mnist=0.7314 fashion=0.6771 | conn=839 avg_conn=839 | nodes=806
+  50/50 | best_fit=0.6604 avg_fit=0.6515 | mnist=0.6545 fashion=0.6667 | conn=840 avg_conn=837 | nodes=808
+  20/80 | best_fit=0.6941 avg_fit=0.6867 | mnist=0.6039 fashion=0.7238 | conn=837 avg_conn=837 | nodes=807
+  0/100 | best_fit=0.7316 avg_fit=0.7247 | mnist=0.0000 fashion=0.7220 | conn=841 avg_conn=841 | nodes=808
+Step  215000 (total  295000) lr=0.00853
+  100/0 | best_fit=0.7265 avg_fit=0.7185 | mnist=0.7180 fashion=0.0000 | conn=838 avg_conn=840 | nodes=808
+  80/20 | best_fit=0.6867 avg_fit=0.6804 | mnist=0.6823 fashion=0.6911 | conn=840 avg_conn=840 | nodes=807
+  50/50 | best_fit=0.7019 avg_fit=0.6858 | mnist=0.6985 fashion=0.6744 | conn=841 avg_conn=837 | nodes=807
+  20/80 | best_fit=0.6938 avg_fit=0.6833 | mnist=0.6812 fashion=0.7049 | conn=840 avg_conn=837 | nodes=808
+  0/100 | best_fit=0.7202 avg_fit=0.7118 | mnist=0.0000 fashion=0.7100 | conn=841 avg_conn=841 | nodes=808
+Step  220000 (total  300000) lr=0.00850
+  100/0 | best_fit=0.7183 avg_fit=0.7080 | mnist=0.7040 fashion=0.0000 | conn=837 avg_conn=840 | nodes=807
+  80/20 | best_fit=0.7144 avg_fit=0.7061 | mnist=0.7376 fashion=0.6531 | conn=849 avg_conn=840 | nodes=811
+  50/50 | best_fit=0.6852 avg_fit=0.6785 | mnist=0.7002 fashion=0.6561 | conn=838 avg_conn=837 | nodes=807
+  20/80 | best_fit=0.7095 avg_fit=0.7030 | mnist=0.6890 fashion=0.7320 | conn=836 avg_conn=837 | nodes=807
+  0/100 | best_fit=0.7276 avg_fit=0.7210 | mnist=0.0000 fashion=0.7220 | conn=841 avg_conn=841 | nodes=811
+Step  225000 (total  305000) lr=0.00848
+  100/0 | best_fit=0.7305 avg_fit=0.7232 | mnist=0.7290 fashion=0.0000 | conn=836 avg_conn=840 | nodes=806
+  80/20 | best_fit=0.6890 avg_fit=0.6836 | mnist=0.7244 fashion=0.6515 | conn=837 avg_conn=840 | nodes=807
+  50/50 | best_fit=0.6875 avg_fit=0.6783 | mnist=0.6782 fashion=0.7053 | conn=839 avg_conn=837 | nodes=808
+  20/80 | best_fit=0.7098 avg_fit=0.7042 | mnist=0.6749 fashion=0.7014 | conn=843 avg_conn=837 | nodes=809
+  0/100 | best_fit=0.7578 avg_fit=0.7433 | mnist=0.0000 fashion=0.7460 | conn=837 avg_conn=842 | nodes=809
+Step  230000 (total  310000) lr=0.00845
+  100/0 | best_fit=0.7123 avg_fit=0.6989 | mnist=0.7190 fashion=0.0000 | conn=837 avg_conn=840 | nodes=806
+  80/20 | best_fit=0.7015 avg_fit=0.6942 | mnist=0.7217 fashion=0.6755 | conn=840 avg_conn=840 | nodes=807
+  50/50 | best_fit=0.6894 avg_fit=0.6832 | mnist=0.6680 fashion=0.7134 | conn=838 avg_conn=837 | nodes=808
+  20/80 | best_fit=0.6884 avg_fit=0.6784 | mnist=0.6734 fashion=0.7004 | conn=831 avg_conn=837 | nodes=807
+  0/100 | best_fit=0.7279 avg_fit=0.7230 | mnist=0.0000 fashion=0.7450 | conn=844 avg_conn=842 | nodes=810
+Step  235000 (total  315000) lr=0.00843
+  100/0 | best_fit=0.7283 avg_fit=0.7103 | mnist=0.7170 fashion=0.0000 | conn=843 avg_conn=839 | nodes=809
+  80/20 | best_fit=0.6784 avg_fit=0.6722 | mnist=0.7063 fashion=0.6300 | conn=837 avg_conn=840 | nodes=806
+  50/50 | best_fit=0.7051 avg_fit=0.6965 | mnist=0.7123 fashion=0.6918 | conn=836 avg_conn=838 | nodes=807
+  20/80 | best_fit=0.6869 avg_fit=0.6799 | mnist=0.6591 fashion=0.7160 | conn=836 avg_conn=837 | nodes=806
+  0/100 | best_fit=0.7649 avg_fit=0.7574 | mnist=0.0000 fashion=0.7460 | conn=841 avg_conn=842 | nodes=808
+Step  240000 (total  320000) lr=0.00840
+  100/0 | best_fit=0.6834 avg_fit=0.6742 | mnist=0.6950 fashion=0.0000 | conn=836 avg_conn=839 | nodes=806
+  80/20 | best_fit=0.7167 avg_fit=0.7089 | mnist=0.7135 fashion=0.7155 | conn=841 avg_conn=840 | nodes=808
+  50/50 | best_fit=0.7030 avg_fit=0.6939 | mnist=0.6536 fashion=0.7184 | conn=837 avg_conn=838 | nodes=807
+  20/80 | best_fit=0.7371 avg_fit=0.7288 | mnist=0.6881 fashion=0.7315 | conn=836 avg_conn=837 | nodes=806
+  0/100 | best_fit=0.7243 avg_fit=0.7146 | mnist=0.0000 fashion=0.7390 | conn=844 avg_conn=842 | nodes=811
+Step  245000 (total  325000) lr=0.00838
+  100/0 | best_fit=0.7428 avg_fit=0.7348 | mnist=0.7230 fashion=0.0000 | conn=841 avg_conn=838 | nodes=808
+  80/20 | best_fit=0.7287 avg_fit=0.7210 | mnist=0.7592 fashion=0.5814 | conn=838 avg_conn=840 | nodes=806
+  50/50 | best_fit=0.7030 avg_fit=0.6917 | mnist=0.7181 fashion=0.7199 | conn=838 avg_conn=838 | nodes=808
+  20/80 | best_fit=0.6947 avg_fit=0.6855 | mnist=0.6579 fashion=0.7025 | conn=837 avg_conn=837 | nodes=807
+  0/100 | best_fit=0.7441 avg_fit=0.7384 | mnist=0.0000 fashion=0.7380 | conn=844 avg_conn=842 | nodes=810
+Step  250000 (total  330000) lr=0.00835
+  100/0 | best_fit=0.7000 avg_fit=0.6912 | mnist=0.7130 fashion=0.0000 | conn=843 avg_conn=838 | nodes=809
+  80/20 | best_fit=0.6602 avg_fit=0.6430 | mnist=0.6800 fashion=0.6622 | conn=840 avg_conn=840 | nodes=808
+  50/50 | best_fit=0.7138 avg_fit=0.7051 | mnist=0.7228 fashion=0.6979 | conn=838 avg_conn=838 | nodes=807
+  20/80 | best_fit=0.6930 avg_fit=0.6831 | mnist=0.6535 fashion=0.7168 | conn=833 avg_conn=837 | nodes=807
+  0/100 | best_fit=0.7719 avg_fit=0.7637 | mnist=0.0000 fashion=0.7510 | conn=839 avg_conn=842 | nodes=808
+Step  255000 (total  335000) lr=0.00833
+  100/0 | best_fit=0.7016 avg_fit=0.6935 | mnist=0.7000 fashion=0.0000 | conn=837 avg_conn=839 | nodes=806
+  80/20 | best_fit=0.6852 avg_fit=0.6791 | mnist=0.7141 fashion=0.6834 | conn=839 avg_conn=839 | nodes=807
+  50/50 | best_fit=0.6849 avg_fit=0.6756 | mnist=0.6920 fashion=0.6982 | conn=837 avg_conn=838 | nodes=807
+  20/80 | best_fit=0.6932 avg_fit=0.6851 | mnist=0.6528 fashion=0.7224 | conn=833 avg_conn=837 | nodes=807
+  0/100 | best_fit=0.7229 avg_fit=0.7154 | mnist=0.0000 fashion=0.7300 | conn=843 avg_conn=842 | nodes=811
+Step  260000 (total  340000) lr=0.00830
+  100/0 | best_fit=0.7214 avg_fit=0.7098 | mnist=0.6980 fashion=0.0000 | conn=845 avg_conn=839 | nodes=810
+  80/20 | best_fit=0.6704 avg_fit=0.6635 | mnist=0.7000 fashion=0.6444 | conn=838 avg_conn=839 | nodes=806
+  50/50 | best_fit=0.7016 avg_fit=0.6938 | mnist=0.6633 fashion=0.7485 | conn=841 avg_conn=838 | nodes=808
+  20/80 | best_fit=0.7303 avg_fit=0.7231 | mnist=0.6833 fashion=0.7304 | conn=835 avg_conn=837 | nodes=806
+  0/100 | best_fit=0.7118 avg_fit=0.7043 | mnist=0.0000 fashion=0.7160 | conn=840 avg_conn=842 | nodes=808
+Step  265000 (total  345000) lr=0.00828
+  100/0 | best_fit=0.7204 avg_fit=0.7039 | mnist=0.7240 fashion=0.0000 | conn=844 avg_conn=840 | nodes=810
+  80/20 | best_fit=0.7088 avg_fit=0.7031 | mnist=0.7194 fashion=0.6250 | conn=839 avg_conn=839 | nodes=807
+  50/50 | best_fit=0.7260 avg_fit=0.7097 | mnist=0.6926 fashion=0.7315 | conn=840 avg_conn=839 | nodes=809
+  20/80 | best_fit=0.7074 avg_fit=0.6999 | mnist=0.6599 fashion=0.7310 | conn=838 avg_conn=837 | nodes=806
+  0/100 | best_fit=0.7503 avg_fit=0.7421 | mnist=0.0000 fashion=0.7400 | conn=847 avg_conn=842 | nodes=811
+Step  270000 (total  350000) lr=0.00825
+  100/0 | best_fit=0.6859 avg_fit=0.6780 | mnist=0.6830 fashion=0.0000 | conn=837 avg_conn=840 | nodes=807
+  80/20 | best_fit=0.7239 avg_fit=0.7155 | mnist=0.7256 fashion=0.6683 | conn=838 avg_conn=839 | nodes=807
+  50/50 | best_fit=0.6668 avg_fit=0.6565 | mnist=0.6765 fashion=0.6889 | conn=838 avg_conn=839 | nodes=807
+  20/80 | best_fit=0.7157 avg_fit=0.7088 | mnist=0.6417 fashion=0.7294 | conn=838 avg_conn=837 | nodes=808
+  0/100 | best_fit=0.7599 avg_fit=0.7541 | mnist=0.0000 fashion=0.7430 | conn=842 avg_conn=842 | nodes=809
+Step  275000 (total  355000) lr=0.00823
+  100/0 | best_fit=0.7340 avg_fit=0.7218 | mnist=0.7320 fashion=0.0000 | conn=844 avg_conn=839 | nodes=809
+  80/20 | best_fit=0.6968 avg_fit=0.6910 | mnist=0.7052 fashion=0.6103 | conn=839 avg_conn=839 | nodes=807
+  50/50 | best_fit=0.7274 avg_fit=0.7165 | mnist=0.7236 fashion=0.6764 | conn=838 avg_conn=838 | nodes=807
+  20/80 | best_fit=0.7021 avg_fit=0.6954 | mnist=0.6331 fashion=0.7160 | conn=838 avg_conn=837 | nodes=808
+  0/100 | best_fit=0.7363 avg_fit=0.7282 | mnist=0.0000 fashion=0.7280 | conn=843 avg_conn=841 | nodes=809
+Step  280000 (total  360000) lr=0.00820
+  100/0 | best_fit=0.7048 avg_fit=0.6922 | mnist=0.7070 fashion=0.0000 | conn=842 avg_conn=839 | nodes=808
+  80/20 | best_fit=0.7062 avg_fit=0.6958 | mnist=0.6943 fashion=0.7151 | conn=839 avg_conn=839 | nodes=807
+  50/50 | best_fit=0.6878 avg_fit=0.6783 | mnist=0.6486 fashion=0.6976 | conn=838 avg_conn=838 | nodes=807
+  20/80 | best_fit=0.7281 avg_fit=0.7229 | mnist=0.6409 fashion=0.7241 | conn=833 avg_conn=837 | nodes=806
+  0/100 | best_fit=0.7513 avg_fit=0.7461 | mnist=0.0000 fashion=0.7410 | conn=843 avg_conn=841 | nodes=809
+Step  285000 (total  365000) lr=0.00818
+  100/0 | best_fit=0.7092 avg_fit=0.6972 | mnist=0.6990 fashion=0.0000 | conn=842 avg_conn=840 | nodes=809
+  80/20 | best_fit=0.7148 avg_fit=0.7049 | mnist=0.7155 fashion=0.6718 | conn=841 avg_conn=840 | nodes=808
+  50/50 | best_fit=0.7161 avg_fit=0.7077 | mnist=0.7342 fashion=0.6784 | conn=841 avg_conn=839 | nodes=809
+  20/80 | best_fit=0.7375 avg_fit=0.7280 | mnist=0.6263 fashion=0.7543 | conn=838 avg_conn=837 | nodes=806
+  0/100 | best_fit=0.7331 avg_fit=0.7265 | mnist=0.0000 fashion=0.7250 | conn=843 avg_conn=841 | nodes=809
+Step  290000 (total  370000) lr=0.00815
+  100/0 | best_fit=0.7315 avg_fit=0.7252 | mnist=0.7160 fashion=0.0000 | conn=844 avg_conn=840 | nodes=810
+  80/20 | best_fit=0.7012 avg_fit=0.6900 | mnist=0.7091 fashion=0.6188 | conn=839 avg_conn=840 | nodes=806
+  50/50 | best_fit=0.7098 avg_fit=0.6971 | mnist=0.6946 fashion=0.7214 | conn=836 avg_conn=839 | nodes=807
+  20/80 | best_fit=0.7040 avg_fit=0.6977 | mnist=0.6477 fashion=0.7200 | conn=837 avg_conn=837 | nodes=806
+  0/100 | best_fit=0.7166 avg_fit=0.7043 | mnist=0.0000 fashion=0.7300 | conn=839 avg_conn=841 | nodes=809
+Step  295000 (total  375000) lr=0.00813
+  100/0 | best_fit=0.7365 avg_fit=0.7280 | mnist=0.7470 fashion=0.0000 | conn=846 avg_conn=841 | nodes=809
+  80/20 | best_fit=0.6842 avg_fit=0.6746 | mnist=0.6976 fashion=0.6143 | conn=843 avg_conn=840 | nodes=809
+  50/50 | best_fit=0.7093 avg_fit=0.6994 | mnist=0.7348 fashion=0.7097 | conn=838 avg_conn=838 | nodes=807
+  20/80 | best_fit=0.6858 avg_fit=0.6781 | mnist=0.6166 fashion=0.7051 | conn=840 avg_conn=838 | nodes=808
+  0/100 | best_fit=0.7433 avg_fit=0.7346 | mnist=0.0000 fashion=0.7350 | conn=839 avg_conn=841 | nodes=808
+Step  300000 (total  380000) lr=0.00810
+  100/0 | best_fit=0.7039 avg_fit=0.6950 | mnist=0.7030 fashion=0.0000 | conn=844 avg_conn=841 | nodes=809
+  80/20 | best_fit=0.7118 avg_fit=0.7007 | mnist=0.7220 fashion=0.6634 | conn=842 avg_conn=840 | nodes=808
+  50/50 | best_fit=0.7233 avg_fit=0.7117 | mnist=0.7098 fashion=0.7163 | conn=838 avg_conn=838 | nodes=808
+  20/80 | best_fit=0.7245 avg_fit=0.7176 | mnist=0.6682 fashion=0.7148 | conn=837 avg_conn=838 | nodes=807
+  0/100 | best_fit=0.7579 avg_fit=0.7522 | mnist=0.0000 fashion=0.7560 | conn=842 avg_conn=841 | nodes=810
+Step  305000 (total  385000) lr=0.00808
+  100/0 | best_fit=0.7246 avg_fit=0.7165 | mnist=0.7270 fashion=0.0000 | conn=840 avg_conn=843 | nodes=808
+  80/20 | best_fit=0.6722 avg_fit=0.6627 | mnist=0.6757 fashion=0.6667 | conn=840 avg_conn=840 | nodes=807
+  50/50 | best_fit=0.6955 avg_fit=0.6847 | mnist=0.7062 fashion=0.6819 | conn=841 avg_conn=839 | nodes=807
+  20/80 | best_fit=0.6802 avg_fit=0.6740 | mnist=0.6313 fashion=0.6945 | conn=838 avg_conn=838 | nodes=807
+  0/100 | best_fit=0.7127 avg_fit=0.7069 | mnist=0.0000 fashion=0.7380 | conn=845 avg_conn=841 | nodes=810
+Step  310000 (total  390000) lr=0.00805
+  100/0 | best_fit=0.7084 avg_fit=0.6999 | mnist=0.7100 fashion=0.0000 | conn=840 avg_conn=843 | nodes=808
+  80/20 | best_fit=0.6965 avg_fit=0.6872 | mnist=0.7098 fashion=0.6569 | conn=841 avg_conn=840 | nodes=808
+  50/50 | best_fit=0.6945 avg_fit=0.6859 | mnist=0.6851 fashion=0.7038 | conn=845 avg_conn=839 | nodes=808
+  20/80 | best_fit=0.7080 avg_fit=0.7035 | mnist=0.6257 fashion=0.7122 | conn=835 avg_conn=838 | nodes=807
+  0/100 | best_fit=0.7382 avg_fit=0.7314 | mnist=0.0000 fashion=0.7310 | conn=837 avg_conn=841 | nodes=808
+Step  315000 (total  395000) lr=0.00803
+  100/0 | best_fit=0.7249 avg_fit=0.7166 | mnist=0.7210 fashion=0.0000 | conn=841 avg_conn=843 | nodes=808
+  80/20 | best_fit=0.6994 avg_fit=0.6910 | mnist=0.7117 fashion=0.6216 | conn=842 avg_conn=841 | nodes=808
+  50/50 | best_fit=0.7187 avg_fit=0.7126 | mnist=0.6764 fashion=0.7310 | conn=840 avg_conn=839 | nodes=809
+  20/80 | best_fit=0.7327 avg_fit=0.7219 | mnist=0.6498 fashion=0.7471 | conn=839 avg_conn=838 | nodes=807
+  0/100 | best_fit=0.7330 avg_fit=0.7274 | mnist=0.0000 fashion=0.7450 | conn=837 avg_conn=841 | nodes=809
+Step  320000 (total  400000) lr=0.00800
+  100/0 | best_fit=0.7430 avg_fit=0.7363 | mnist=0.7480 fashion=0.0000 | conn=842 avg_conn=843 | nodes=809
+  80/20 | best_fit=0.7280 avg_fit=0.7212 | mnist=0.7308 fashion=0.6959 | conn=838 avg_conn=841 | nodes=807
+  50/50 | best_fit=0.6978 avg_fit=0.6886 | mnist=0.6808 fashion=0.6917 | conn=840 avg_conn=839 | nodes=808
+  20/80 | best_fit=0.6899 avg_fit=0.6794 | mnist=0.6256 fashion=0.7102 | conn=841 avg_conn=838 | nodes=808
+  0/100 | best_fit=0.7510 avg_fit=0.7435 | mnist=0.0000 fashion=0.7470 | conn=841 avg_conn=841 | nodes=809
+Step  325000 (total  405000) lr=0.00798
+  100/0 | best_fit=0.6908 avg_fit=0.6813 | mnist=0.6990 fashion=0.0000 | conn=844 avg_conn=843 | nodes=808
+  80/20 | best_fit=0.7031 avg_fit=0.6944 | mnist=0.7257 fashion=0.5960 | conn=844 avg_conn=841 | nodes=808
+  50/50 | best_fit=0.6957 avg_fit=0.6840 | mnist=0.7196 fashion=0.6854 | conn=842 avg_conn=840 | nodes=807
+  20/80 | best_fit=0.6976 avg_fit=0.6885 | mnist=0.6139 fashion=0.7155 | conn=842 avg_conn=838 | nodes=808
+  0/100 | best_fit=0.7523 avg_fit=0.7452 | mnist=0.0000 fashion=0.7510 | conn=845 avg_conn=841 | nodes=810
+Step  330000 (total  410000) lr=0.00795
+  100/0 | best_fit=0.7094 avg_fit=0.7053 | mnist=0.7120 fashion=0.0000 | conn=839 avg_conn=843 | nodes=808
+  80/20 | best_fit=0.7099 avg_fit=0.6999 | mnist=0.7230 fashion=0.6513 | conn=842 avg_conn=841 | nodes=808
+  50/50 | best_fit=0.7096 avg_fit=0.6950 | mnist=0.7072 fashion=0.6988 | conn=838 avg_conn=840 | nodes=808
+  20/80 | best_fit=0.7078 avg_fit=0.6892 | mnist=0.6683 fashion=0.7145 | conn=840 avg_conn=838 | nodes=807
+  0/100 | best_fit=0.7139 avg_fit=0.7035 | mnist=0.0000 fashion=0.7210 | conn=846 avg_conn=841 | nodes=811
+Step  335000 (total  415000) lr=0.00793
+  100/0 | best_fit=0.7288 avg_fit=0.7221 | mnist=0.7190 fashion=0.0000 | conn=846 avg_conn=843 | nodes=810
+  80/20 | best_fit=0.6972 avg_fit=0.6861 | mnist=0.7303 fashion=0.5851 | conn=840 avg_conn=841 | nodes=808
+  50/50 | best_fit=0.7153 avg_fit=0.7063 | mnist=0.7330 fashion=0.7035 | conn=840 avg_conn=840 | nodes=807
+  20/80 | best_fit=0.7196 avg_fit=0.7124 | mnist=0.7260 fashion=0.6927 | conn=841 avg_conn=838 | nodes=808
+  0/100 | best_fit=0.7288 avg_fit=0.7195 | mnist=0.0000 fashion=0.7250 | conn=847 avg_conn=841 | nodes=811
+Step  340000 (total  420000) lr=0.00790
+  100/0 | best_fit=0.7213 avg_fit=0.7141 | mnist=0.7130 fashion=0.0000 | conn=843 avg_conn=843 | nodes=809
+  80/20 | best_fit=0.7222 avg_fit=0.7142 | mnist=0.7368 fashion=0.6782 | conn=842 avg_conn=841 | nodes=808
+  50/50 | best_fit=0.7022 avg_fit=0.6916 | mnist=0.7246 fashion=0.7027 | conn=840 avg_conn=840 | nodes=809
+  20/80 | best_fit=0.7287 avg_fit=0.7208 | mnist=0.7220 fashion=0.7321 | conn=839 avg_conn=838 | nodes=807
+  0/100 | best_fit=0.7333 avg_fit=0.7246 | mnist=0.0000 fashion=0.7170 | conn=839 avg_conn=841 | nodes=809
+Step  345000 (total  425000) lr=0.00788
+  100/0 | best_fit=0.7302 avg_fit=0.7210 | mnist=0.7160 fashion=0.0000 | conn=842 avg_conn=843 | nodes=809
+  80/20 | best_fit=0.6820 avg_fit=0.6742 | mnist=0.7172 fashion=0.5814 | conn=843 avg_conn=842 | nodes=808
+  50/50 | best_fit=0.6987 avg_fit=0.6914 | mnist=0.6599 fashion=0.7328 | conn=838 avg_conn=841 | nodes=807
+  20/80 | best_fit=0.7021 avg_fit=0.6891 | mnist=0.6169 fashion=0.7209 | conn=840 avg_conn=839 | nodes=807
+  0/100 | best_fit=0.7260 avg_fit=0.7169 | mnist=0.0000 fashion=0.7350 | conn=838 avg_conn=841 | nodes=810
+Step  350000 (total  430000) lr=0.00785
+  100/0 | best_fit=0.7203 avg_fit=0.7136 | mnist=0.7010 fashion=0.0000 | conn=846 avg_conn=843 | nodes=811
+  80/20 | best_fit=0.7126 avg_fit=0.7081 | mnist=0.7099 fashion=0.6737 | conn=840 avg_conn=842 | nodes=807
+  50/50 | best_fit=0.6780 avg_fit=0.6704 | mnist=0.6572 fashion=0.7055 | conn=843 avg_conn=841 | nodes=810
+  20/80 | best_fit=0.7099 avg_fit=0.7033 | mnist=0.7178 fashion=0.7155 | conn=838 avg_conn=839 | nodes=807
+  0/100 | best_fit=0.7652 avg_fit=0.7562 | mnist=0.0000 fashion=0.7550 | conn=841 avg_conn=841 | nodes=810
+Step  355000 (total  435000) lr=0.00783
+  100/0 | best_fit=0.7308 avg_fit=0.7215 | mnist=0.7240 fashion=0.0000 | conn=844 avg_conn=844 | nodes=810
+  80/20 | best_fit=0.7117 avg_fit=0.7044 | mnist=0.7164 fashion=0.6402 | conn=839 avg_conn=842 | nodes=808
+  50/50 | best_fit=0.6872 avg_fit=0.6763 | mnist=0.6840 fashion=0.7089 | conn=845 avg_conn=841 | nodes=810
+  20/80 | best_fit=0.6760 avg_fit=0.6589 | mnist=0.6633 fashion=0.6979 | conn=840 avg_conn=839 | nodes=807
+  0/100 | best_fit=0.7694 avg_fit=0.7586 | mnist=0.0000 fashion=0.7570 | conn=842 avg_conn=841 | nodes=810
+Step  360000 (total  440000) lr=0.00780
+  100/0 | best_fit=0.7036 avg_fit=0.6987 | mnist=0.6890 fashion=0.0000 | conn=844 avg_conn=844 | nodes=809
+  80/20 | best_fit=0.7144 avg_fit=0.7105 | mnist=0.7272 fashion=0.6468 | conn=839 avg_conn=842 | nodes=807
+  50/50 | best_fit=0.6749 avg_fit=0.6661 | mnist=0.6640 fashion=0.6778 | conn=842 avg_conn=841 | nodes=807
+  20/80 | best_fit=0.6918 avg_fit=0.6864 | mnist=0.6140 fashion=0.6955 | conn=840 avg_conn=839 | nodes=809
+  0/100 | best_fit=0.7310 avg_fit=0.7244 | mnist=0.0000 fashion=0.7250 | conn=843 avg_conn=841 | nodes=810
+Step  365000 (total  445000) lr=0.00778
+  100/0 | best_fit=0.6869 avg_fit=0.6784 | mnist=0.6970 fashion=0.0000 | conn=842 avg_conn=843 | nodes=808
+  80/20 | best_fit=0.6717 avg_fit=0.6628 | mnist=0.6787 fashion=0.6400 | conn=841 avg_conn=842 | nodes=807
+  50/50 | best_fit=0.6941 avg_fit=0.6811 | mnist=0.6546 fashion=0.7336 | conn=846 avg_conn=841 | nodes=811
+  20/80 | best_fit=0.7040 avg_fit=0.6988 | mnist=0.6468 fashion=0.7315 | conn=840 avg_conn=839 | nodes=808
+  0/100 | best_fit=0.7488 avg_fit=0.7376 | mnist=0.0000 fashion=0.7430 | conn=843 avg_conn=841 | nodes=810
+Step  370000 (total  450000) lr=0.00775
+  100/0 | best_fit=0.7254 avg_fit=0.7191 | mnist=0.7130 fashion=0.0000 | conn=841 avg_conn=843 | nodes=807
+  80/20 | best_fit=0.6990 avg_fit=0.6891 | mnist=0.7219 fashion=0.6515 | conn=842 avg_conn=842 | nodes=808
+  50/50 | best_fit=0.6707 avg_fit=0.6606 | mnist=0.6998 fashion=0.6735 | conn=837 avg_conn=841 | nodes=806
+  20/80 | best_fit=0.7286 avg_fit=0.7218 | mnist=0.6847 fashion=0.7340 | conn=840 avg_conn=839 | nodes=807
+  0/100 | best_fit=0.7551 avg_fit=0.7481 | mnist=0.0000 fashion=0.7330 | conn=844 avg_conn=841 | nodes=811
+Step  375000 (total  455000) lr=0.00773
+  100/0 | best_fit=0.6947 avg_fit=0.6888 | mnist=0.7090 fashion=0.0000 | conn=843 avg_conn=843 | nodes=809
+  80/20 | best_fit=0.7132 avg_fit=0.7048 | mnist=0.7153 fashion=0.6198 | conn=842 avg_conn=842 | nodes=808
+  50/50 | best_fit=0.6875 avg_fit=0.6790 | mnist=0.6940 fashion=0.7080 | conn=838 avg_conn=841 | nodes=806
+  20/80 | best_fit=0.7199 avg_fit=0.7122 | mnist=0.6842 fashion=0.7222 | conn=838 avg_conn=839 | nodes=808
+  0/100 | best_fit=0.7715 avg_fit=0.7636 | mnist=0.0000 fashion=0.7630 | conn=842 avg_conn=842 | nodes=811
+Step  380000 (total  460000) lr=0.00770
+  100/0 | best_fit=0.7609 avg_fit=0.7561 | mnist=0.7460 fashion=0.0000 | conn=845 avg_conn=843 | nodes=809
+  80/20 | best_fit=0.6924 avg_fit=0.6856 | mnist=0.7168 fashion=0.6634 | conn=843 avg_conn=842 | nodes=808
+  50/50 | best_fit=0.6752 avg_fit=0.6622 | mnist=0.6758 fashion=0.6783 | conn=846 avg_conn=841 | nodes=811
+  20/80 | best_fit=0.7205 avg_fit=0.7140 | mnist=0.6857 fashion=0.7101 | conn=839 avg_conn=839 | nodes=809
+  0/100 | best_fit=0.7610 avg_fit=0.7536 | mnist=0.0000 fashion=0.7440 | conn=839 avg_conn=842 | nodes=809
+Step  385000 (total  465000) lr=0.00768
+  100/0 | best_fit=0.7396 avg_fit=0.7317 | mnist=0.7310 fashion=0.0000 | conn=840 avg_conn=843 | nodes=807
+  80/20 | best_fit=0.6981 avg_fit=0.6902 | mnist=0.7104 fashion=0.6087 | conn=843 avg_conn=842 | nodes=809
+  50/50 | best_fit=0.7157 avg_fit=0.7044 | mnist=0.7091 fashion=0.7089 | conn=842 avg_conn=842 | nodes=809
+  20/80 | best_fit=0.7103 avg_fit=0.7009 | mnist=0.6462 fashion=0.7208 | conn=838 avg_conn=839 | nodes=807
+  0/100 | best_fit=0.7596 avg_fit=0.7523 | mnist=0.0000 fashion=0.7570 | conn=846 avg_conn=841 | nodes=812
+Step  390000 (total  470000) lr=0.00765
+  100/0 | best_fit=0.7156 avg_fit=0.7050 | mnist=0.7040 fashion=0.0000 | conn=843 avg_conn=843 | nodes=807
+  80/20 | best_fit=0.7249 avg_fit=0.7184 | mnist=0.7336 fashion=0.6875 | conn=843 avg_conn=842 | nodes=808
+  50/50 | best_fit=0.6902 avg_fit=0.6754 | mnist=0.6767 fashion=0.7112 | conn=845 avg_conn=842 | nodes=811
+  20/80 | best_fit=0.6921 avg_fit=0.6845 | mnist=0.6073 fashion=0.7145 | conn=838 avg_conn=839 | nodes=807
+  0/100 | best_fit=0.7650 avg_fit=0.7587 | mnist=0.0000 fashion=0.7610 | conn=842 avg_conn=841 | nodes=810
+Step  395000 (total  475000) lr=0.00763
+  100/0 | best_fit=0.6730 avg_fit=0.6621 | mnist=0.6930 fashion=0.0000 | conn=843 avg_conn=843 | nodes=807
+  80/20 | best_fit=0.7195 avg_fit=0.7134 | mnist=0.7249 fashion=0.6943 | conn=843 avg_conn=842 | nodes=808
+  50/50 | best_fit=0.7291 avg_fit=0.7191 | mnist=0.7156 fashion=0.7122 | conn=847 avg_conn=843 | nodes=809
+  20/80 | best_fit=0.7054 avg_fit=0.6980 | mnist=0.6459 fashion=0.7155 | conn=838 avg_conn=840 | nodes=807
+  0/100 | best_fit=0.7496 avg_fit=0.7426 | mnist=0.0000 fashion=0.7460 | conn=841 avg_conn=841 | nodes=810
+Step  400000 (total  480000) lr=0.00760
+  100/0 | best_fit=0.7162 avg_fit=0.7087 | mnist=0.7110 fashion=0.0000 | conn=845 avg_conn=843 | nodes=809
+  80/20 | best_fit=0.7025 avg_fit=0.6948 | mnist=0.7177 fashion=0.6305 | conn=842 avg_conn=842 | nodes=808
+  50/50 | best_fit=0.7249 avg_fit=0.7140 | mnist=0.7176 fashion=0.7265 | conn=846 avg_conn=843 | nodes=811
+  20/80 | best_fit=0.7081 avg_fit=0.6940 | mnist=0.6562 fashion=0.7141 | conn=837 avg_conn=840 | nodes=807
+  0/100 | best_fit=0.7471 avg_fit=0.7377 | mnist=0.0000 fashion=0.7410 | conn=839 avg_conn=841 | nodes=809
+Step  405000 (total  485000) lr=0.00758
+  100/0 | best_fit=0.7162 avg_fit=0.7091 | mnist=0.7050 fashion=0.0000 | conn=846 avg_conn=843 | nodes=809
+  80/20 | best_fit=0.7019 avg_fit=0.6938 | mnist=0.7143 fashion=0.6220 | conn=844 avg_conn=842 | nodes=809
+  50/50 | best_fit=0.6984 avg_fit=0.6921 | mnist=0.7095 fashion=0.6800 | conn=842 avg_conn=844 | nodes=809
+  20/80 | best_fit=0.6615 avg_fit=0.6556 | mnist=0.5402 fashion=0.7107 | conn=838 avg_conn=840 | nodes=807
+  0/100 | best_fit=0.7520 avg_fit=0.7478 | mnist=0.0000 fashion=0.7490 | conn=841 avg_conn=841 | nodes=809
+Step  410000 (total  490000) lr=0.00755
+  100/0 | best_fit=0.7341 avg_fit=0.7277 | mnist=0.7330 fashion=0.0000 | conn=846 avg_conn=843 | nodes=810
+  80/20 | best_fit=0.7379 avg_fit=0.7278 | mnist=0.7354 fashion=0.7282 | conn=844 avg_conn=842 | nodes=810
+  50/50 | best_fit=0.7105 avg_fit=0.7032 | mnist=0.6740 fashion=0.7435 | conn=841 avg_conn=844 | nodes=809
+  20/80 | best_fit=0.6900 avg_fit=0.6819 | mnist=0.6172 fashion=0.7080 | conn=836 avg_conn=840 | nodes=807
+  0/100 | best_fit=0.7621 avg_fit=0.7540 | mnist=0.0000 fashion=0.7490 | conn=838 avg_conn=841 | nodes=809
+Step  415000 (total  495000) lr=0.00753
+  100/0 | best_fit=0.7505 avg_fit=0.7448 | mnist=0.7230 fashion=0.0000 | conn=845 avg_conn=844 | nodes=809
+  80/20 | best_fit=0.7259 avg_fit=0.7175 | mnist=0.7362 fashion=0.7135 | conn=842 avg_conn=843 | nodes=808
+  50/50 | best_fit=0.7135 avg_fit=0.7011 | mnist=0.6891 fashion=0.6949 | conn=846 avg_conn=844 | nodes=811
+  20/80 | best_fit=0.7297 avg_fit=0.7228 | mnist=0.6650 fashion=0.7431 | conn=840 avg_conn=840 | nodes=808
+  0/100 | best_fit=0.7295 avg_fit=0.7237 | mnist=0.0000 fashion=0.7240 | conn=839 avg_conn=841 | nodes=809
+Step  420000 (total  500000) lr=0.00750
+  100/0 | best_fit=0.7239 avg_fit=0.7168 | mnist=0.7210 fashion=0.0000 | conn=845 avg_conn=844 | nodes=810
+  80/20 | best_fit=0.7088 avg_fit=0.7027 | mnist=0.7102 fashion=0.6010 | conn=844 avg_conn=843 | nodes=810
+  50/50 | best_fit=0.6996 avg_fit=0.6905 | mnist=0.7205 fashion=0.6850 | conn=843 avg_conn=844 | nodes=810
+  20/80 | best_fit=0.7401 avg_fit=0.7294 | mnist=0.6425 fashion=0.7330 | conn=836 avg_conn=840 | nodes=807
+  0/100 | best_fit=0.7411 avg_fit=0.7332 | mnist=0.0000 fashion=0.7380 | conn=845 avg_conn=841 | nodes=812
+Step  425000 (total  505000) lr=0.00748
+  100/0 | best_fit=0.7299 avg_fit=0.7235 | mnist=0.7190 fashion=0.0000 | conn=846 avg_conn=844 | nodes=809
+  80/20 | best_fit=0.7134 avg_fit=0.7073 | mnist=0.7247 fashion=0.6915 | conn=841 avg_conn=843 | nodes=808
+  50/50 | best_fit=0.6813 avg_fit=0.6728 | mnist=0.6660 fashion=0.6967 | conn=841 avg_conn=844 | nodes=809
+  20/80 | best_fit=0.7026 avg_fit=0.6940 | mnist=0.6578 fashion=0.7306 | conn=837 avg_conn=840 | nodes=807
+  0/100 | best_fit=0.7364 avg_fit=0.7273 | mnist=0.0000 fashion=0.7240 | conn=842 avg_conn=841 | nodes=812
+Step  430000 (total  510000) lr=0.00745
+  100/0 | best_fit=0.7022 avg_fit=0.6956 | mnist=0.7150 fashion=0.0000 | conn=846 avg_conn=844 | nodes=810
+  80/20 | best_fit=0.7011 avg_fit=0.6946 | mnist=0.7254 fashion=0.6117 | conn=842 avg_conn=843 | nodes=808
+  50/50 | best_fit=0.6752 avg_fit=0.6679 | mnist=0.6627 fashion=0.7117 | conn=843 avg_conn=844 | nodes=810
+  20/80 | best_fit=0.7068 avg_fit=0.6985 | mnist=0.6650 fashion=0.7240 | conn=843 avg_conn=840 | nodes=810
+  0/100 | best_fit=0.7338 avg_fit=0.7290 | mnist=0.0000 fashion=0.7440 | conn=841 avg_conn=841 | nodes=809
+Step  435000 (total  515000) lr=0.00743
+  100/0 | best_fit=0.7072 avg_fit=0.7008 | mnist=0.7090 fashion=0.0000 | conn=845 avg_conn=845 | nodes=809
+  80/20 | best_fit=0.7154 avg_fit=0.7053 | mnist=0.7337 fashion=0.6800 | conn=842 avg_conn=843 | nodes=809
+  50/50 | best_fit=0.7156 avg_fit=0.7087 | mnist=0.7060 fashion=0.6840 | conn=847 avg_conn=844 | nodes=811
+  20/80 | best_fit=0.7265 avg_fit=0.7187 | mnist=0.6382 fashion=0.7316 | conn=837 avg_conn=841 | nodes=807
+  0/100 | best_fit=0.7478 avg_fit=0.7395 | mnist=0.0000 fashion=0.7390 | conn=842 avg_conn=841 | nodes=810
+Step  440000 (total  520000) lr=0.00740
+  100/0 | best_fit=0.7400 avg_fit=0.7348 | mnist=0.7240 fashion=0.0000 | conn=844 avg_conn=845 | nodes=809
+  80/20 | best_fit=0.6722 avg_fit=0.6644 | mnist=0.6836 fashion=0.6495 | conn=843 avg_conn=843 | nodes=808
+  50/50 | best_fit=0.6966 avg_fit=0.6869 | mnist=0.6917 fashion=0.7024 | conn=844 avg_conn=844 | nodes=811
+  20/80 | best_fit=0.7117 avg_fit=0.7014 | mnist=0.6364 fashion=0.7269 | conn=841 avg_conn=841 | nodes=810
+  0/100 | best_fit=0.7616 avg_fit=0.7553 | mnist=0.0000 fashion=0.7610 | conn=844 avg_conn=841 | nodes=811
+Step  445000 (total  525000) lr=0.00738
+  100/0 | best_fit=0.6961 avg_fit=0.6891 | mnist=0.7050 fashion=0.0000 | conn=847 avg_conn=845 | nodes=810
+  80/20 | best_fit=0.7155 avg_fit=0.7032 | mnist=0.7157 fashion=0.6934 | conn=840 avg_conn=843 | nodes=808
+  50/50 | best_fit=0.7106 avg_fit=0.7014 | mnist=0.7301 fashion=0.6928 | conn=847 avg_conn=844 | nodes=811
+  20/80 | best_fit=0.7014 avg_fit=0.6935 | mnist=0.6754 fashion=0.7070 | conn=843 avg_conn=842 | nodes=810
+  0/100 | best_fit=0.7399 avg_fit=0.7334 | mnist=0.0000 fashion=0.7360 | conn=845 avg_conn=841 | nodes=812
+Step  450000 (total  530000) lr=0.00735
+  100/0 | best_fit=0.6965 avg_fit=0.6913 | mnist=0.7240 fashion=0.0000 | conn=846 avg_conn=845 | nodes=809
+  80/20 | best_fit=0.7245 avg_fit=0.7167 | mnist=0.7293 fashion=0.7173 | conn=849 avg_conn=843 | nodes=810
+  50/50 | best_fit=0.7055 avg_fit=0.6947 | mnist=0.6825 fashion=0.7215 | conn=841 avg_conn=844 | nodes=809
+  20/80 | best_fit=0.7189 avg_fit=0.7104 | mnist=0.6667 fashion=0.7385 | conn=842 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7066 avg_fit=0.7008 | mnist=0.0000 fashion=0.7100 | conn=839 avg_conn=841 | nodes=809
+Step  455000 (total  535000) lr=0.00733
+  100/0 | best_fit=0.7128 avg_fit=0.7073 | mnist=0.7190 fashion=0.0000 | conn=845 avg_conn=845 | nodes=809
+  80/20 | best_fit=0.6933 avg_fit=0.6842 | mnist=0.7126 fashion=0.6498 | conn=846 avg_conn=843 | nodes=810
+  50/50 | best_fit=0.6823 avg_fit=0.6748 | mnist=0.6870 fashion=0.7053 | conn=846 avg_conn=843 | nodes=811
+  20/80 | best_fit=0.7106 avg_fit=0.7033 | mnist=0.6355 fashion=0.7240 | conn=837 avg_conn=841 | nodes=807
+  0/100 | best_fit=0.7368 avg_fit=0.7309 | mnist=0.0000 fashion=0.7470 | conn=844 avg_conn=841 | nodes=811
+Step  460000 (total  540000) lr=0.00730
+  100/0 | best_fit=0.6936 avg_fit=0.6883 | mnist=0.7110 fashion=0.0000 | conn=845 avg_conn=845 | nodes=810
+  80/20 | best_fit=0.7100 avg_fit=0.7046 | mnist=0.7055 fashion=0.7079 | conn=847 avg_conn=843 | nodes=811
+  50/50 | best_fit=0.7026 avg_fit=0.6926 | mnist=0.6693 fashion=0.7434 | conn=842 avg_conn=843 | nodes=810
+  20/80 | best_fit=0.7069 avg_fit=0.7002 | mnist=0.6368 fashion=0.7173 | conn=842 avg_conn=841 | nodes=808
+  0/100 | best_fit=0.7316 avg_fit=0.7217 | mnist=0.0000 fashion=0.7240 | conn=842 avg_conn=841 | nodes=810
+Step  465000 (total  545000) lr=0.00728
+  100/0 | best_fit=0.6948 avg_fit=0.6892 | mnist=0.7030 fashion=0.0000 | conn=843 avg_conn=845 | nodes=809
+  80/20 | best_fit=0.6983 avg_fit=0.6913 | mnist=0.7089 fashion=0.6476 | conn=843 avg_conn=844 | nodes=808
+  50/50 | best_fit=0.6979 avg_fit=0.6884 | mnist=0.6687 fashion=0.7389 | conn=841 avg_conn=843 | nodes=810
+  20/80 | best_fit=0.7336 avg_fit=0.7256 | mnist=0.6600 fashion=0.7362 | conn=841 avg_conn=841 | nodes=809
+  0/100 | best_fit=0.7271 avg_fit=0.7184 | mnist=0.0000 fashion=0.7180 | conn=842 avg_conn=841 | nodes=812
+Step  470000 (total  550000) lr=0.00725
+  100/0 | best_fit=0.7396 avg_fit=0.7316 | mnist=0.7260 fashion=0.0000 | conn=849 avg_conn=845 | nodes=810
+  80/20 | best_fit=0.6867 avg_fit=0.6786 | mnist=0.6742 fashion=0.7228 | conn=842 avg_conn=844 | nodes=808
+  50/50 | best_fit=0.7049 avg_fit=0.6968 | mnist=0.7269 fashion=0.6713 | conn=846 avg_conn=843 | nodes=812
+  20/80 | best_fit=0.7190 avg_fit=0.7120 | mnist=0.6211 fashion=0.7296 | conn=838 avg_conn=841 | nodes=808
+  0/100 | best_fit=0.7501 avg_fit=0.7429 | mnist=0.0000 fashion=0.7440 | conn=845 avg_conn=841 | nodes=812
+Step  475000 (total  555000) lr=0.00723
+  100/0 | best_fit=0.7248 avg_fit=0.7192 | mnist=0.7240 fashion=0.0000 | conn=844 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7219 avg_fit=0.7077 | mnist=0.7188 fashion=0.6500 | conn=843 avg_conn=844 | nodes=809
+  50/50 | best_fit=0.7195 avg_fit=0.7141 | mnist=0.6740 fashion=0.7505 | conn=845 avg_conn=844 | nodes=810
+  20/80 | best_fit=0.7318 avg_fit=0.7224 | mnist=0.6667 fashion=0.7359 | conn=839 avg_conn=841 | nodes=807
+  0/100 | best_fit=0.7511 avg_fit=0.7435 | mnist=0.0000 fashion=0.7500 | conn=839 avg_conn=841 | nodes=810
+Step  480000 (total  560000) lr=0.00720
+  100/0 | best_fit=0.7593 avg_fit=0.7526 | mnist=0.7440 fashion=0.0000 | conn=849 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.6915 avg_fit=0.6843 | mnist=0.7184 fashion=0.6546 | conn=842 avg_conn=844 | nodes=809
+  50/50 | best_fit=0.7084 avg_fit=0.6991 | mnist=0.6761 fashion=0.7451 | conn=841 avg_conn=844 | nodes=811
+  20/80 | best_fit=0.6885 avg_fit=0.6808 | mnist=0.6300 fashion=0.7138 | conn=845 avg_conn=841 | nodes=808
+  0/100 | best_fit=0.7124 avg_fit=0.7018 | mnist=0.0000 fashion=0.7260 | conn=840 avg_conn=841 | nodes=810
+Step  485000 (total  565000) lr=0.00718
+  100/0 | best_fit=0.7157 avg_fit=0.7113 | mnist=0.7090 fashion=0.0000 | conn=845 avg_conn=847 | nodes=810
+  80/20 | best_fit=0.6818 avg_fit=0.6717 | mnist=0.7035 fashion=0.6109 | conn=844 avg_conn=844 | nodes=808
+  50/50 | best_fit=0.6987 avg_fit=0.6861 | mnist=0.6917 fashion=0.7101 | conn=845 avg_conn=844 | nodes=810
+  20/80 | best_fit=0.7179 avg_fit=0.7071 | mnist=0.6029 fashion=0.7349 | conn=842 avg_conn=841 | nodes=808
+  0/100 | best_fit=0.7127 avg_fit=0.7030 | mnist=0.0000 fashion=0.7240 | conn=844 avg_conn=841 | nodes=812
+Step  490000 (total  570000) lr=0.00715
+  100/0 | best_fit=0.6984 avg_fit=0.6935 | mnist=0.7120 fashion=0.0000 | conn=850 avg_conn=847 | nodes=810
+  80/20 | best_fit=0.7022 avg_fit=0.6931 | mnist=0.7064 fashion=0.6749 | conn=847 avg_conn=844 | nodes=811
+  50/50 | best_fit=0.7044 avg_fit=0.6979 | mnist=0.6765 fashion=0.6734 | conn=845 avg_conn=844 | nodes=811
+  20/80 | best_fit=0.7149 avg_fit=0.7064 | mnist=0.6730 fashion=0.7414 | conn=843 avg_conn=841 | nodes=810
+  0/100 | best_fit=0.7347 avg_fit=0.7285 | mnist=0.0000 fashion=0.7250 | conn=839 avg_conn=841 | nodes=810
+Step  495000 (total  575000) lr=0.00713
+  100/0 | best_fit=0.6992 avg_fit=0.6945 | mnist=0.7150 fashion=0.0000 | conn=845 avg_conn=847 | nodes=809
+  80/20 | best_fit=0.7207 avg_fit=0.7116 | mnist=0.7024 fashion=0.7343 | conn=846 avg_conn=845 | nodes=811
+  50/50 | best_fit=0.6968 avg_fit=0.6899 | mnist=0.7167 fashion=0.7078 | conn=847 avg_conn=844 | nodes=811
+  20/80 | best_fit=0.7195 avg_fit=0.7120 | mnist=0.6339 fashion=0.7271 | conn=840 avg_conn=841 | nodes=808
+  0/100 | best_fit=0.7621 avg_fit=0.7540 | mnist=0.0000 fashion=0.7530 | conn=841 avg_conn=841 | nodes=810
+Step  500000 (total  580000) lr=0.00710
+  100/0 | best_fit=0.7227 avg_fit=0.7163 | mnist=0.7080 fashion=0.0000 | conn=849 avg_conn=847 | nodes=810
+  80/20 | best_fit=0.7147 avg_fit=0.7079 | mnist=0.6973 fashion=0.7174 | conn=842 avg_conn=845 | nodes=808
+  50/50 | best_fit=0.6819 avg_fit=0.6754 | mnist=0.6945 fashion=0.6829 | conn=844 avg_conn=844 | nodes=811
+  20/80 | best_fit=0.7158 avg_fit=0.7073 | mnist=0.6816 fashion=0.7071 | conn=844 avg_conn=841 | nodes=809
+  0/100 | best_fit=0.7448 avg_fit=0.7379 | mnist=0.0000 fashion=0.7360 | conn=844 avg_conn=841 | nodes=811
+Step  505000 (total  585000) lr=0.00708
+  100/0 | best_fit=0.7210 avg_fit=0.7106 | mnist=0.7220 fashion=0.0000 | conn=846 avg_conn=847 | nodes=809
+  80/20 | best_fit=0.6969 avg_fit=0.6867 | mnist=0.6861 fashion=0.6598 | conn=846 avg_conn=844 | nodes=809
+  50/50 | best_fit=0.7024 avg_fit=0.6939 | mnist=0.7059 fashion=0.7146 | conn=844 avg_conn=845 | nodes=810
+  20/80 | best_fit=0.7073 avg_fit=0.7013 | mnist=0.6313 fashion=0.7241 | conn=837 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7143 avg_fit=0.7033 | mnist=0.0000 fashion=0.7350 | conn=839 avg_conn=841 | nodes=809
+Step  510000 (total  590000) lr=0.00705
+  100/0 | best_fit=0.7181 avg_fit=0.7119 | mnist=0.7330 fashion=0.0000 | conn=846 avg_conn=847 | nodes=809
+  80/20 | best_fit=0.7117 avg_fit=0.6996 | mnist=0.7122 fashion=0.6598 | conn=841 avg_conn=844 | nodes=808
+  50/50 | best_fit=0.7156 avg_fit=0.7060 | mnist=0.6953 fashion=0.7182 | conn=848 avg_conn=845 | nodes=811
+  20/80 | best_fit=0.7059 avg_fit=0.6974 | mnist=0.6075 fashion=0.7224 | conn=838 avg_conn=842 | nodes=807
+  0/100 | best_fit=0.7311 avg_fit=0.7261 | mnist=0.0000 fashion=0.7100 | conn=842 avg_conn=841 | nodes=811
+Step  515000 (total  595000) lr=0.00703
+  100/0 | best_fit=0.7499 avg_fit=0.7447 | mnist=0.7400 fashion=0.0000 | conn=849 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.6943 avg_fit=0.6814 | mnist=0.7093 fashion=0.6410 | conn=845 avg_conn=845 | nodes=808
+  50/50 | best_fit=0.7316 avg_fit=0.7229 | mnist=0.7061 fashion=0.7137 | conn=845 avg_conn=846 | nodes=811
+  20/80 | best_fit=0.7212 avg_fit=0.7107 | mnist=0.6633 fashion=0.7289 | conn=839 avg_conn=842 | nodes=807
+  0/100 | best_fit=0.7572 avg_fit=0.7431 | mnist=0.0000 fashion=0.7490 | conn=845 avg_conn=841 | nodes=814
+Step  520000 (total  600000) lr=0.00700
+  100/0 | best_fit=0.7317 avg_fit=0.7258 | mnist=0.7320 fashion=0.0000 | conn=845 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7100 avg_fit=0.6977 | mnist=0.7171 fashion=0.6649 | conn=849 avg_conn=845 | nodes=811
+  50/50 | best_fit=0.7464 avg_fit=0.7360 | mnist=0.7183 fashion=0.7455 | conn=846 avg_conn=846 | nodes=812
+  20/80 | best_fit=0.7379 avg_fit=0.7297 | mnist=0.7299 fashion=0.7414 | conn=844 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7460 avg_fit=0.7399 | mnist=0.0000 fashion=0.7380 | conn=837 avg_conn=841 | nodes=810
+Step  525000 (total  605000) lr=0.00698
+  100/0 | best_fit=0.7241 avg_fit=0.7187 | mnist=0.7240 fashion=0.0000 | conn=844 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.6869 avg_fit=0.6802 | mnist=0.7040 fashion=0.6682 | conn=846 avg_conn=847 | nodes=812
+  50/50 | best_fit=0.6811 avg_fit=0.6743 | mnist=0.6749 fashion=0.6731 | conn=848 avg_conn=847 | nodes=811
+  20/80 | best_fit=0.7528 avg_fit=0.7432 | mnist=0.6667 fashion=0.7590 | conn=843 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7515 avg_fit=0.7427 | mnist=0.0000 fashion=0.7430 | conn=843 avg_conn=841 | nodes=812
+Step  530000 (total  610000) lr=0.00695
+  100/0 | best_fit=0.6979 avg_fit=0.6948 | mnist=0.7070 fashion=0.0000 | conn=845 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7180 avg_fit=0.7057 | mnist=0.7332 fashion=0.6667 | conn=844 avg_conn=847 | nodes=808
+  50/50 | best_fit=0.7112 avg_fit=0.7048 | mnist=0.7041 fashion=0.6936 | conn=845 avg_conn=847 | nodes=810
+  20/80 | best_fit=0.7301 avg_fit=0.7208 | mnist=0.6584 fashion=0.7368 | conn=844 avg_conn=842 | nodes=809
+  0/100 | best_fit=0.7613 avg_fit=0.7546 | mnist=0.0000 fashion=0.7510 | conn=841 avg_conn=841 | nodes=810
+Step  535000 (total  615000) lr=0.00693
+  100/0 | best_fit=0.7403 avg_fit=0.7326 | mnist=0.7270 fashion=0.0000 | conn=847 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.7110 avg_fit=0.7015 | mnist=0.7130 fashion=0.6386 | conn=842 avg_conn=846 | nodes=808
+  50/50 | best_fit=0.7058 avg_fit=0.6993 | mnist=0.6888 fashion=0.7131 | conn=846 avg_conn=847 | nodes=811
+  20/80 | best_fit=0.7092 avg_fit=0.7002 | mnist=0.7204 fashion=0.7199 | conn=842 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7571 avg_fit=0.7491 | mnist=0.0000 fashion=0.7440 | conn=837 avg_conn=841 | nodes=809
+Step  540000 (total  620000) lr=0.00690
+  100/0 | best_fit=0.7251 avg_fit=0.7191 | mnist=0.7240 fashion=0.0000 | conn=847 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7149 avg_fit=0.7076 | mnist=0.7193 fashion=0.7385 | conn=846 avg_conn=846 | nodes=809
+  50/50 | best_fit=0.7282 avg_fit=0.7214 | mnist=0.6960 fashion=0.7476 | conn=849 avg_conn=847 | nodes=811
+  20/80 | best_fit=0.7257 avg_fit=0.7166 | mnist=0.6981 fashion=0.7208 | conn=837 avg_conn=842 | nodes=807
+  0/100 | best_fit=0.7457 avg_fit=0.7385 | mnist=0.0000 fashion=0.7320 | conn=842 avg_conn=841 | nodes=811
+Step  545000 (total  625000) lr=0.00688
+  100/0 | best_fit=0.7394 avg_fit=0.7323 | mnist=0.7430 fashion=0.0000 | conn=845 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.7064 avg_fit=0.6980 | mnist=0.7275 fashion=0.6500 | conn=850 avg_conn=846 | nodes=812
+  50/50 | best_fit=0.7211 avg_fit=0.7125 | mnist=0.7232 fashion=0.7084 | conn=846 avg_conn=847 | nodes=811
+  20/80 | best_fit=0.7260 avg_fit=0.7180 | mnist=0.6882 fashion=0.7273 | conn=839 avg_conn=841 | nodes=807
+  0/100 | best_fit=0.7216 avg_fit=0.7082 | mnist=0.0000 fashion=0.7290 | conn=844 avg_conn=841 | nodes=811
+Step  550000 (total  630000) lr=0.00685
+  100/0 | best_fit=0.7151 avg_fit=0.7087 | mnist=0.7270 fashion=0.0000 | conn=850 avg_conn=846 | nodes=811
+  80/20 | best_fit=0.7384 avg_fit=0.7254 | mnist=0.7459 fashion=0.6866 | conn=845 avg_conn=846 | nodes=808
+  50/50 | best_fit=0.6770 avg_fit=0.6699 | mnist=0.6713 fashion=0.7010 | conn=845 avg_conn=847 | nodes=810
+  20/80 | best_fit=0.7261 avg_fit=0.7126 | mnist=0.6774 fashion=0.7494 | conn=842 avg_conn=841 | nodes=808
+  0/100 | best_fit=0.7674 avg_fit=0.7624 | mnist=0.0000 fashion=0.7540 | conn=842 avg_conn=841 | nodes=811
+Step  555000 (total  635000) lr=0.00683
+  100/0 | best_fit=0.7072 avg_fit=0.6961 | mnist=0.7030 fashion=0.0000 | conn=850 avg_conn=846 | nodes=811
+  80/20 | best_fit=0.7321 avg_fit=0.7225 | mnist=0.7312 fashion=0.7000 | conn=841 avg_conn=845 | nodes=808
+  50/50 | best_fit=0.7129 avg_fit=0.7025 | mnist=0.7248 fashion=0.7135 | conn=846 avg_conn=847 | nodes=812
+  20/80 | best_fit=0.7087 avg_fit=0.6989 | mnist=0.6359 fashion=0.7439 | conn=840 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7070 avg_fit=0.7013 | mnist=0.0000 fashion=0.7130 | conn=842 avg_conn=841 | nodes=812
+Step  560000 (total  640000) lr=0.00680
+  100/0 | best_fit=0.7326 avg_fit=0.7289 | mnist=0.7220 fashion=0.0000 | conn=844 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7462 avg_fit=0.7382 | mnist=0.7354 fashion=0.7111 | conn=842 avg_conn=845 | nodes=808
+  50/50 | best_fit=0.6793 avg_fit=0.6729 | mnist=0.6745 fashion=0.6878 | conn=845 avg_conn=847 | nodes=810
+  20/80 | best_fit=0.7198 avg_fit=0.7121 | mnist=0.6456 fashion=0.7418 | conn=841 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7456 avg_fit=0.7369 | mnist=0.0000 fashion=0.7350 | conn=842 avg_conn=841 | nodes=810
+Step  565000 (total  645000) lr=0.00678
+  100/0 | best_fit=0.7306 avg_fit=0.7248 | mnist=0.7220 fashion=0.0000 | conn=846 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7100 avg_fit=0.7033 | mnist=0.7048 fashion=0.6618 | conn=846 avg_conn=844 | nodes=809
+  50/50 | best_fit=0.6983 avg_fit=0.6912 | mnist=0.6688 fashion=0.7129 | conn=844 avg_conn=847 | nodes=810
+  20/80 | best_fit=0.7336 avg_fit=0.7255 | mnist=0.6683 fashion=0.7356 | conn=836 avg_conn=842 | nodes=807
+  0/100 | best_fit=0.7422 avg_fit=0.7376 | mnist=0.0000 fashion=0.7270 | conn=839 avg_conn=841 | nodes=810
+Step  570000 (total  650000) lr=0.00675
+  100/0 | best_fit=0.7245 avg_fit=0.7194 | mnist=0.7170 fashion=0.0000 | conn=846 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7089 avg_fit=0.6975 | mnist=0.7041 fashion=0.6372 | conn=843 avg_conn=844 | nodes=808
+  50/50 | best_fit=0.7067 avg_fit=0.6980 | mnist=0.6841 fashion=0.7128 | conn=847 avg_conn=847 | nodes=811
+  20/80 | best_fit=0.7345 avg_fit=0.7274 | mnist=0.6186 fashion=0.7567 | conn=843 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7606 avg_fit=0.7555 | mnist=0.0000 fashion=0.7500 | conn=842 avg_conn=841 | nodes=811
+Step  575000 (total  655000) lr=0.00673
+  100/0 | best_fit=0.7138 avg_fit=0.7083 | mnist=0.7290 fashion=0.0000 | conn=843 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7074 avg_fit=0.6991 | mnist=0.7189 fashion=0.6508 | conn=846 avg_conn=844 | nodes=809
+  50/50 | best_fit=0.6769 avg_fit=0.6690 | mnist=0.6499 fashion=0.7164 | conn=847 avg_conn=848 | nodes=811
+  20/80 | best_fit=0.7029 avg_fit=0.6909 | mnist=0.6802 fashion=0.7248 | conn=843 avg_conn=843 | nodes=808
+  0/100 | best_fit=0.7250 avg_fit=0.7176 | mnist=0.0000 fashion=0.7330 | conn=842 avg_conn=841 | nodes=811
+Step  580000 (total  660000) lr=0.00670
+  100/0 | best_fit=0.7284 avg_fit=0.7233 | mnist=0.7060 fashion=0.0000 | conn=846 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.7494 avg_fit=0.7425 | mnist=0.7522 fashion=0.6751 | conn=843 avg_conn=844 | nodes=808
+  50/50 | best_fit=0.7265 avg_fit=0.7204 | mnist=0.7238 fashion=0.7392 | conn=849 avg_conn=848 | nodes=812
+  20/80 | best_fit=0.7090 avg_fit=0.6950 | mnist=0.6146 fashion=0.7371 | conn=842 avg_conn=843 | nodes=808
+  0/100 | best_fit=0.7536 avg_fit=0.7457 | mnist=0.0000 fashion=0.7490 | conn=844 avg_conn=841 | nodes=812
+Step  585000 (total  665000) lr=0.00668
+  100/0 | best_fit=0.7277 avg_fit=0.7214 | mnist=0.7300 fashion=0.0000 | conn=845 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.7052 avg_fit=0.6981 | mnist=0.7047 fashion=0.6649 | conn=846 avg_conn=844 | nodes=809
+  50/50 | best_fit=0.6752 avg_fit=0.6676 | mnist=0.6758 fashion=0.6578 | conn=850 avg_conn=848 | nodes=812
+  20/80 | best_fit=0.7220 avg_fit=0.7140 | mnist=0.6959 fashion=0.7357 | conn=847 avg_conn=843 | nodes=811
+  0/100 | best_fit=0.7296 avg_fit=0.7219 | mnist=0.0000 fashion=0.7310 | conn=837 avg_conn=840 | nodes=810
+Step  590000 (total  670000) lr=0.00665
+  100/0 | best_fit=0.7511 avg_fit=0.7419 | mnist=0.7450 fashion=0.0000 | conn=846 avg_conn=846 | nodes=811
+  80/20 | best_fit=0.6989 avg_fit=0.6898 | mnist=0.7096 fashion=0.6605 | conn=846 avg_conn=844 | nodes=809
+  50/50 | best_fit=0.7011 avg_fit=0.6907 | mnist=0.7043 fashion=0.7119 | conn=847 avg_conn=848 | nodes=811
+  20/80 | best_fit=0.6967 avg_fit=0.6862 | mnist=0.6766 fashion=0.7071 | conn=839 avg_conn=843 | nodes=808
+  0/100 | best_fit=0.7327 avg_fit=0.7278 | mnist=0.0000 fashion=0.7350 | conn=842 avg_conn=840 | nodes=811
+Step  595000 (total  675000) lr=0.00663
+  100/0 | best_fit=0.7334 avg_fit=0.7274 | mnist=0.7270 fashion=0.0000 | conn=848 avg_conn=846 | nodes=811
+  80/20 | best_fit=0.7054 avg_fit=0.7000 | mnist=0.7100 fashion=0.6736 | conn=847 avg_conn=845 | nodes=810
+  50/50 | best_fit=0.7023 avg_fit=0.6921 | mnist=0.6919 fashion=0.7355 | conn=852 avg_conn=848 | nodes=812
+  20/80 | best_fit=0.7108 avg_fit=0.7039 | mnist=0.6377 fashion=0.7301 | conn=838 avg_conn=843 | nodes=808
+  0/100 | best_fit=0.7622 avg_fit=0.7560 | mnist=0.0000 fashion=0.7580 | conn=845 avg_conn=840 | nodes=811
+Step  600000 (total  680000) lr=0.00660
+  100/0 | best_fit=0.7650 avg_fit=0.7583 | mnist=0.7470 fashion=0.0000 | conn=852 avg_conn=846 | nodes=811
+  80/20 | best_fit=0.7568 avg_fit=0.7486 | mnist=0.7465 fashion=0.7143 | conn=845 avg_conn=845 | nodes=809
+  50/50 | best_fit=0.6978 avg_fit=0.6877 | mnist=0.6891 fashion=0.6828 | conn=850 avg_conn=848 | nodes=811
+  20/80 | best_fit=0.7118 avg_fit=0.6992 | mnist=0.7360 fashion=0.7161 | conn=841 avg_conn=843 | nodes=809
+  0/100 | best_fit=0.7428 avg_fit=0.7349 | mnist=0.0000 fashion=0.7540 | conn=837 avg_conn=840 | nodes=809
+Step  605000 (total  685000) lr=0.00658
+  100/0 | best_fit=0.7459 avg_fit=0.7393 | mnist=0.7510 fashion=0.0000 | conn=846 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7143 avg_fit=0.7037 | mnist=0.7066 fashion=0.6991 | conn=845 avg_conn=844 | nodes=810
+  50/50 | best_fit=0.7324 avg_fit=0.7234 | mnist=0.7186 fashion=0.7253 | conn=852 avg_conn=848 | nodes=812
+  20/80 | best_fit=0.7220 avg_fit=0.7124 | mnist=0.6570 fashion=0.7201 | conn=840 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7020 avg_fit=0.6948 | mnist=0.0000 fashion=0.7000 | conn=843 avg_conn=841 | nodes=811
+Step  610000 (total  690000) lr=0.00655
+  100/0 | best_fit=0.7132 avg_fit=0.7078 | mnist=0.7240 fashion=0.0000 | conn=845 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.7265 avg_fit=0.7192 | mnist=0.7478 fashion=0.6570 | conn=846 avg_conn=844 | nodes=809
+  50/50 | best_fit=0.7263 avg_fit=0.7186 | mnist=0.7059 fashion=0.7163 | conn=845 avg_conn=848 | nodes=811
+  20/80 | best_fit=0.7209 avg_fit=0.7132 | mnist=0.6141 fashion=0.7255 | conn=843 avg_conn=842 | nodes=809
+  0/100 | best_fit=0.7574 avg_fit=0.7527 | mnist=0.0000 fashion=0.7590 | conn=839 avg_conn=841 | nodes=809
+Step  615000 (total  695000) lr=0.00653
+  100/0 | best_fit=0.7228 avg_fit=0.7167 | mnist=0.7100 fashion=0.0000 | conn=849 avg_conn=846 | nodes=811
+  80/20 | best_fit=0.7310 avg_fit=0.7243 | mnist=0.7236 fashion=0.7206 | conn=843 avg_conn=845 | nodes=808
+  50/50 | best_fit=0.7317 avg_fit=0.7179 | mnist=0.7107 fashion=0.7364 | conn=845 avg_conn=848 | nodes=811
+  20/80 | best_fit=0.7274 avg_fit=0.7168 | mnist=0.7067 fashion=0.7323 | conn=841 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7262 avg_fit=0.7181 | mnist=0.0000 fashion=0.7310 | conn=839 avg_conn=841 | nodes=811
+Step  620000 (total  700000) lr=0.00650
+  100/0 | best_fit=0.7183 avg_fit=0.7122 | mnist=0.7350 fashion=0.0000 | conn=844 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7113 avg_fit=0.7063 | mnist=0.7320 fashion=0.6364 | conn=841 avg_conn=845 | nodes=809
+  50/50 | best_fit=0.6969 avg_fit=0.6881 | mnist=0.7004 fashion=0.7099 | conn=849 avg_conn=848 | nodes=813
+  20/80 | best_fit=0.7012 avg_fit=0.6941 | mnist=0.6042 fashion=0.7129 | conn=843 avg_conn=842 | nodes=809
+  0/100 | best_fit=0.7408 avg_fit=0.7352 | mnist=0.0000 fashion=0.7350 | conn=843 avg_conn=841 | nodes=811
+Step  625000 (total  705000) lr=0.00648
+  100/0 | best_fit=0.7178 avg_fit=0.7139 | mnist=0.7120 fashion=0.0000 | conn=843 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7143 avg_fit=0.7020 | mnist=0.7332 fashion=0.6557 | conn=845 avg_conn=845 | nodes=809
+  50/50 | best_fit=0.7108 avg_fit=0.6991 | mnist=0.7037 fashion=0.7101 | conn=849 avg_conn=849 | nodes=812
+  20/80 | best_fit=0.7077 avg_fit=0.6980 | mnist=0.6134 fashion=0.7258 | conn=841 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7444 avg_fit=0.7346 | mnist=0.0000 fashion=0.7430 | conn=842 avg_conn=842 | nodes=811
+Step  630000 (total  710000) lr=0.00645
+  100/0 | best_fit=0.7349 avg_fit=0.7303 | mnist=0.7190 fashion=0.0000 | conn=846 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.7008 avg_fit=0.6948 | mnist=0.7170 fashion=0.6634 | conn=847 avg_conn=845 | nodes=809
+  50/50 | best_fit=0.7057 avg_fit=0.6968 | mnist=0.6756 fashion=0.7232 | conn=850 avg_conn=849 | nodes=813
+  20/80 | best_fit=0.7452 avg_fit=0.7372 | mnist=0.6939 fashion=0.7624 | conn=844 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7446 avg_fit=0.7376 | mnist=0.0000 fashion=0.7420 | conn=840 avg_conn=842 | nodes=812
+Step  635000 (total  715000) lr=0.00643
+  100/0 | best_fit=0.6989 avg_fit=0.6931 | mnist=0.7110 fashion=0.0000 | conn=842 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7036 avg_fit=0.6934 | mnist=0.7093 fashion=0.6460 | conn=846 avg_conn=845 | nodes=809
+  50/50 | best_fit=0.7016 avg_fit=0.6949 | mnist=0.7413 fashion=0.7076 | conn=847 avg_conn=849 | nodes=812
+  20/80 | best_fit=0.7492 avg_fit=0.7376 | mnist=0.7087 fashion=0.7481 | conn=836 avg_conn=841 | nodes=808
+  0/100 | best_fit=0.7752 avg_fit=0.7684 | mnist=0.0000 fashion=0.7670 | conn=842 avg_conn=843 | nodes=811
+Step  640000 (total  720000) lr=0.00640
+  100/0 | best_fit=0.7153 avg_fit=0.7065 | mnist=0.7210 fashion=0.0000 | conn=847 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.7293 avg_fit=0.7233 | mnist=0.7263 fashion=0.6984 | conn=846 avg_conn=845 | nodes=809
+  50/50 | best_fit=0.7376 avg_fit=0.7290 | mnist=0.7453 fashion=0.7043 | conn=853 avg_conn=849 | nodes=814
+  20/80 | best_fit=0.7152 avg_fit=0.7085 | mnist=0.5892 fashion=0.7325 | conn=844 avg_conn=841 | nodes=810
+  0/100 | best_fit=0.7405 avg_fit=0.7330 | mnist=0.0000 fashion=0.7460 | conn=842 avg_conn=843 | nodes=811
+Step  645000 (total  725000) lr=0.00638
+  100/0 | best_fit=0.7096 avg_fit=0.7029 | mnist=0.7220 fashion=0.0000 | conn=850 avg_conn=846 | nodes=811
+  80/20 | best_fit=0.7107 avg_fit=0.7033 | mnist=0.7333 fashion=0.6701 | conn=845 avg_conn=845 | nodes=809
+  50/50 | best_fit=0.6719 avg_fit=0.6635 | mnist=0.6667 fashion=0.7214 | conn=844 avg_conn=849 | nodes=811
+  20/80 | best_fit=0.7436 avg_fit=0.7361 | mnist=0.7122 fashion=0.7333 | conn=841 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7289 avg_fit=0.7221 | mnist=0.0000 fashion=0.7420 | conn=840 avg_conn=842 | nodes=812
+Step  650000 (total  730000) lr=0.00635
+  100/0 | best_fit=0.7505 avg_fit=0.7402 | mnist=0.7440 fashion=0.0000 | conn=846 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7293 avg_fit=0.7235 | mnist=0.7387 fashion=0.6450 | conn=848 avg_conn=845 | nodes=810
+  50/50 | best_fit=0.6861 avg_fit=0.6773 | mnist=0.6680 fashion=0.7237 | conn=846 avg_conn=849 | nodes=811
+  20/80 | best_fit=0.7407 avg_fit=0.7337 | mnist=0.6486 fashion=0.7337 | conn=843 avg_conn=842 | nodes=809
+  0/100 | best_fit=0.7419 avg_fit=0.7303 | mnist=0.0000 fashion=0.7280 | conn=850 avg_conn=842 | nodes=815
+Step  655000 (total  735000) lr=0.00633
+  100/0 | best_fit=0.7646 avg_fit=0.7582 | mnist=0.7340 fashion=0.0000 | conn=845 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7417 avg_fit=0.7316 | mnist=0.7447 fashion=0.6684 | conn=844 avg_conn=845 | nodes=809
+  50/50 | best_fit=0.6920 avg_fit=0.6856 | mnist=0.6673 fashion=0.7258 | conn=845 avg_conn=848 | nodes=811
+  20/80 | best_fit=0.7119 avg_fit=0.7007 | mnist=0.6063 fashion=0.7381 | conn=842 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7307 avg_fit=0.7214 | mnist=0.0000 fashion=0.7280 | conn=842 avg_conn=843 | nodes=812
+Step  660000 (total  740000) lr=0.00630
+  100/0 | best_fit=0.7224 avg_fit=0.7165 | mnist=0.7380 fashion=0.0000 | conn=843 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.6923 avg_fit=0.6852 | mnist=0.7179 fashion=0.6553 | conn=847 avg_conn=845 | nodes=810
+  50/50 | best_fit=0.7126 avg_fit=0.7048 | mnist=0.6706 fashion=0.7586 | conn=852 avg_conn=848 | nodes=813
+  20/80 | best_fit=0.7331 avg_fit=0.7231 | mnist=0.6886 fashion=0.7293 | conn=841 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7390 avg_fit=0.7321 | mnist=0.0000 fashion=0.7390 | conn=838 avg_conn=843 | nodes=809
+Step  665000 (total  745000) lr=0.00628
+  100/0 | best_fit=0.7592 avg_fit=0.7501 | mnist=0.7630 fashion=0.0000 | conn=849 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.7329 avg_fit=0.7253 | mnist=0.7351 fashion=0.7344 | conn=842 avg_conn=846 | nodes=809
+  50/50 | best_fit=0.6888 avg_fit=0.6787 | mnist=0.6929 fashion=0.6853 | conn=847 avg_conn=848 | nodes=812
+  20/80 | best_fit=0.7121 avg_fit=0.6982 | mnist=0.6585 fashion=0.7308 | conn=844 avg_conn=842 | nodes=809
+  0/100 | best_fit=0.7469 avg_fit=0.7368 | mnist=0.0000 fashion=0.7600 | conn=852 avg_conn=844 | nodes=815
+Step  670000 (total  750000) lr=0.00625
+  100/0 | best_fit=0.7291 avg_fit=0.7195 | mnist=0.7450 fashion=0.0000 | conn=844 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7435 avg_fit=0.7391 | mnist=0.7466 fashion=0.6754 | conn=846 avg_conn=846 | nodes=810
+  50/50 | best_fit=0.7232 avg_fit=0.7161 | mnist=0.7120 fashion=0.7260 | conn=850 avg_conn=848 | nodes=812
+  20/80 | best_fit=0.7186 avg_fit=0.7114 | mnist=0.6919 fashion=0.7182 | conn=841 avg_conn=842 | nodes=809
+  0/100 | best_fit=0.7266 avg_fit=0.7212 | mnist=0.0000 fashion=0.7200 | conn=844 avg_conn=844 | nodes=812
+Step  675000 (total  755000) lr=0.00623
+  100/0 | best_fit=0.7536 avg_fit=0.7476 | mnist=0.7440 fashion=0.0000 | conn=850 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.7059 avg_fit=0.6987 | mnist=0.7207 fashion=0.6212 | conn=850 avg_conn=846 | nodes=810
+  50/50 | best_fit=0.6935 avg_fit=0.6860 | mnist=0.6805 fashion=0.7066 | conn=852 avg_conn=849 | nodes=813
+  20/80 | best_fit=0.7055 avg_fit=0.6976 | mnist=0.6701 fashion=0.7273 | conn=835 avg_conn=842 | nodes=808
+  0/100 | best_fit=0.7519 avg_fit=0.7455 | mnist=0.0000 fashion=0.7390 | conn=842 avg_conn=844 | nodes=811
+Step  680000 (total  760000) lr=0.00620
+  100/0 | best_fit=0.7400 avg_fit=0.7349 | mnist=0.7350 fashion=0.0000 | conn=844 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.7092 avg_fit=0.6952 | mnist=0.7153 fashion=0.6685 | conn=851 avg_conn=846 | nodes=811
+  50/50 | best_fit=0.7172 avg_fit=0.7097 | mnist=0.6855 fashion=0.7335 | conn=845 avg_conn=849 | nodes=811
+  20/80 | best_fit=0.7171 avg_fit=0.7076 | mnist=0.6473 fashion=0.7087 | conn=840 avg_conn=842 | nodes=809
+  0/100 | best_fit=0.7350 avg_fit=0.7281 | mnist=0.0000 fashion=0.7380 | conn=839 avg_conn=844 | nodes=810
+Step  685000 (total  765000) lr=0.00618
+  100/0 | best_fit=0.7389 avg_fit=0.7277 | mnist=0.7370 fashion=0.0000 | conn=844 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7268 avg_fit=0.7175 | mnist=0.7208 fashion=0.6683 | conn=851 avg_conn=847 | nodes=811
+  50/50 | best_fit=0.7080 avg_fit=0.7010 | mnist=0.7041 fashion=0.7288 | conn=846 avg_conn=849 | nodes=811
+  20/80 | best_fit=0.7092 avg_fit=0.6921 | mnist=0.6039 fashion=0.7264 | conn=845 avg_conn=842 | nodes=809
+  0/100 | best_fit=0.7232 avg_fit=0.7153 | mnist=0.0000 fashion=0.7320 | conn=841 avg_conn=843 | nodes=810
+Step  690000 (total  770000) lr=0.00615
+  100/0 | best_fit=0.7357 avg_fit=0.7298 | mnist=0.7230 fashion=0.0000 | conn=844 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.7037 avg_fit=0.6927 | mnist=0.7212 fashion=0.6398 | conn=852 avg_conn=847 | nodes=812
+  50/50 | best_fit=0.7125 avg_fit=0.7026 | mnist=0.6965 fashion=0.6994 | conn=847 avg_conn=849 | nodes=812
+  20/80 | best_fit=0.7129 avg_fit=0.7028 | mnist=0.6409 fashion=0.7436 | conn=844 avg_conn=842 | nodes=809
+  0/100 | best_fit=0.7372 avg_fit=0.7309 | mnist=0.0000 fashion=0.7470 | conn=842 avg_conn=843 | nodes=810
+Step  695000 (total  775000) lr=0.00613
+  100/0 | best_fit=0.7140 avg_fit=0.7079 | mnist=0.7160 fashion=0.0000 | conn=848 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.7204 avg_fit=0.7079 | mnist=0.7304 fashion=0.7149 | conn=850 avg_conn=848 | nodes=811
+  50/50 | best_fit=0.6925 avg_fit=0.6858 | mnist=0.6903 fashion=0.6714 | conn=852 avg_conn=849 | nodes=812
+  20/80 | best_fit=0.7423 avg_fit=0.7348 | mnist=0.6600 fashion=0.7538 | conn=844 avg_conn=842 | nodes=809
+  0/100 | best_fit=0.7387 avg_fit=0.7292 | mnist=0.0000 fashion=0.7310 | conn=844 avg_conn=843 | nodes=811
+Step  700000 (total  780000) lr=0.00610
+  100/0 | best_fit=0.7205 avg_fit=0.7097 | mnist=0.7320 fashion=0.0000 | conn=845 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.6958 avg_fit=0.6884 | mnist=0.7240 fashion=0.6502 | conn=853 avg_conn=848 | nodes=812
+  50/50 | best_fit=0.7553 avg_fit=0.7495 | mnist=0.7257 fashion=0.7338 | conn=849 avg_conn=849 | nodes=812
+  20/80 | best_fit=0.7283 avg_fit=0.7104 | mnist=0.6468 fashion=0.7472 | conn=844 avg_conn=842 | nodes=809
+  0/100 | best_fit=0.7631 avg_fit=0.7542 | mnist=0.0000 fashion=0.7590 | conn=840 avg_conn=843 | nodes=811
+Step  705000 (total  785000) lr=0.00608
+  100/0 | best_fit=0.7114 avg_fit=0.6992 | mnist=0.7200 fashion=0.0000 | conn=843 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.7039 avg_fit=0.6964 | mnist=0.7266 fashion=0.6429 | conn=848 avg_conn=849 | nodes=810
+  50/50 | best_fit=0.7197 avg_fit=0.7126 | mnist=0.6965 fashion=0.7230 | conn=849 avg_conn=849 | nodes=812
+  20/80 | best_fit=0.7462 avg_fit=0.7370 | mnist=0.6284 fashion=0.7558 | conn=844 avg_conn=843 | nodes=810
+  0/100 | best_fit=0.7212 avg_fit=0.7122 | mnist=0.0000 fashion=0.7280 | conn=840 avg_conn=843 | nodes=811
+Step  710000 (total  790000) lr=0.00605
+  100/0 | best_fit=0.7183 avg_fit=0.7104 | mnist=0.7040 fashion=0.0000 | conn=845 avg_conn=846 | nodes=810
+  80/20 | best_fit=0.7051 avg_fit=0.6972 | mnist=0.7154 fashion=0.6784 | conn=851 avg_conn=849 | nodes=812
+  50/50 | best_fit=0.6875 avg_fit=0.6815 | mnist=0.6785 fashion=0.6957 | conn=846 avg_conn=849 | nodes=812
+  20/80 | best_fit=0.7314 avg_fit=0.7113 | mnist=0.6995 fashion=0.7378 | conn=846 avg_conn=843 | nodes=810
+  0/100 | best_fit=0.7476 avg_fit=0.7392 | mnist=0.0000 fashion=0.7600 | conn=842 avg_conn=843 | nodes=811
+Step  715000 (total  795000) lr=0.00603
+  100/0 | best_fit=0.7064 avg_fit=0.6986 | mnist=0.7140 fashion=0.0000 | conn=847 avg_conn=846 | nodes=809
+  80/20 | best_fit=0.7518 avg_fit=0.7444 | mnist=0.7458 fashion=0.7240 | conn=852 avg_conn=850 | nodes=812
+  50/50 | best_fit=0.7241 avg_fit=0.7144 | mnist=0.6906 fashion=0.7134 | conn=848 avg_conn=850 | nodes=813
+  20/80 | best_fit=0.7464 avg_fit=0.7267 | mnist=0.6509 fashion=0.7614 | conn=844 avg_conn=843 | nodes=809
+  0/100 | best_fit=0.7456 avg_fit=0.7335 | mnist=0.0000 fashion=0.7520 | conn=854 avg_conn=843 | nodes=816
+Step  720000 (total  800000) lr=0.00600
+  100/0 | best_fit=0.7499 avg_fit=0.7404 | mnist=0.7450 fashion=0.0000 | conn=849 avg_conn=846 | nodes=811
+  80/20 | best_fit=0.7022 avg_fit=0.6963 | mnist=0.7004 fashion=0.6316 | conn=850 avg_conn=850 | nodes=811
+  50/50 | best_fit=0.7187 avg_fit=0.7129 | mnist=0.7203 fashion=0.7121 | conn=848 avg_conn=850 | nodes=812
+  20/80 | best_fit=0.7438 avg_fit=0.7282 | mnist=0.6237 fashion=0.7618 | conn=844 avg_conn=843 | nodes=809
+  0/100 | best_fit=0.7337 avg_fit=0.7240 | mnist=0.0000 fashion=0.7240 | conn=840 avg_conn=843 | nodes=812
+Step  725000 (total  805000) lr=0.00598
+  100/0 | best_fit=0.6824 avg_fit=0.6726 | mnist=0.7070 fashion=0.0000 | conn=848 avg_conn=847 | nodes=810
+  80/20 | best_fit=0.7357 avg_fit=0.7293 | mnist=0.7309 fashion=0.6947 | conn=851 avg_conn=850 | nodes=812
+  50/50 | best_fit=0.7487 avg_fit=0.7424 | mnist=0.7363 fashion=0.7336 | conn=848 avg_conn=850 | nodes=811
+  20/80 | best_fit=0.7357 avg_fit=0.7237 | mnist=0.6332 fashion=0.7391 | conn=848 avg_conn=844 | nodes=810
+  0/100 | best_fit=0.7468 avg_fit=0.7394 | mnist=0.0000 fashion=0.7540 | conn=840 avg_conn=843 | nodes=811
+Step  730000 (total  810000) lr=0.00595
+  100/0 | best_fit=0.7141 avg_fit=0.7053 | mnist=0.7130 fashion=0.0000 | conn=850 avg_conn=847 | nodes=809
+  80/20 | best_fit=0.7369 avg_fit=0.7264 | mnist=0.7503 fashion=0.7241 | conn=853 avg_conn=850 | nodes=812
+  50/50 | best_fit=0.6888 avg_fit=0.6828 | mnist=0.6806 fashion=0.7198 | conn=846 avg_conn=850 | nodes=812
+  20/80 | best_fit=0.7574 avg_fit=0.7398 | mnist=0.6648 fashion=0.7653 | conn=844 avg_conn=844 | nodes=811
+  0/100 | best_fit=0.7384 avg_fit=0.7314 | mnist=0.0000 fashion=0.7370 | conn=841 avg_conn=843 | nodes=811
+Step  735000 (total  815000) lr=0.00593
+  100/0 | best_fit=0.7393 avg_fit=0.7345 | mnist=0.7170 fashion=0.0000 | conn=844 avg_conn=847 | nodes=810
+  80/20 | best_fit=0.7159 avg_fit=0.7064 | mnist=0.7188 fashion=0.6776 | conn=850 avg_conn=850 | nodes=811
+  50/50 | best_fit=0.7130 avg_fit=0.7074 | mnist=0.7152 fashion=0.7168 | conn=846 avg_conn=849 | nodes=812
+  20/80 | best_fit=0.7434 avg_fit=0.7360 | mnist=0.6567 fashion=0.7497 | conn=846 avg_conn=845 | nodes=809
+  0/100 | best_fit=0.7567 avg_fit=0.7495 | mnist=0.0000 fashion=0.7450 | conn=846 avg_conn=844 | nodes=812
+Step  740000 (total  820000) lr=0.00590
+  100/0 | best_fit=0.7392 avg_fit=0.7322 | mnist=0.7240 fashion=0.0000 | conn=850 avg_conn=847 | nodes=813
+  80/20 | best_fit=0.7003 avg_fit=0.6963 | mnist=0.7051 fashion=0.6946 | conn=850 avg_conn=850 | nodes=811
+  50/50 | best_fit=0.6894 avg_fit=0.6814 | mnist=0.6903 fashion=0.7075 | conn=849 avg_conn=849 | nodes=812
+  20/80 | best_fit=0.7269 avg_fit=0.7172 | mnist=0.6497 fashion=0.7655 | conn=844 avg_conn=845 | nodes=810
+  0/100 | best_fit=0.7416 avg_fit=0.7327 | mnist=0.0000 fashion=0.7530 | conn=846 avg_conn=844 | nodes=811
+Step  745000 (total  825000) lr=0.00588
+  100/0 | best_fit=0.7523 avg_fit=0.7420 | mnist=0.7560 fashion=0.0000 | conn=850 avg_conn=848 | nodes=810
+  80/20 | best_fit=0.7210 avg_fit=0.7118 | mnist=0.7257 fashion=0.7071 | conn=852 avg_conn=850 | nodes=811
+  50/50 | best_fit=0.6947 avg_fit=0.6893 | mnist=0.7052 fashion=0.6923 | conn=850 avg_conn=849 | nodes=812
+  20/80 | best_fit=0.7276 avg_fit=0.7195 | mnist=0.6368 fashion=0.7522 | conn=842 avg_conn=846 | nodes=809
+  0/100 | best_fit=0.7409 avg_fit=0.7313 | mnist=0.0000 fashion=0.7380 | conn=845 avg_conn=844 | nodes=812
+Step  750000 (total  830000) lr=0.00585
+  100/0 | best_fit=0.7191 avg_fit=0.7102 | mnist=0.7290 fashion=0.0000 | conn=853 avg_conn=848 | nodes=811
+  80/20 | best_fit=0.7217 avg_fit=0.7143 | mnist=0.7236 fashion=0.6471 | conn=849 avg_conn=850 | nodes=811
+  50/50 | best_fit=0.7035 avg_fit=0.6955 | mnist=0.7185 fashion=0.7405 | conn=850 avg_conn=849 | nodes=812
+  20/80 | best_fit=0.7139 avg_fit=0.7034 | mnist=0.6453 fashion=0.7327 | conn=844 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7581 avg_fit=0.7485 | mnist=0.0000 fashion=0.7630 | conn=844 avg_conn=844 | nodes=812
+Step  755000 (total  835000) lr=0.00583
+  100/0 | best_fit=0.7446 avg_fit=0.7378 | mnist=0.7280 fashion=0.0000 | conn=848 avg_conn=848 | nodes=810
+  80/20 | best_fit=0.7391 avg_fit=0.7328 | mnist=0.7440 fashion=0.6946 | conn=853 avg_conn=850 | nodes=811
+  50/50 | best_fit=0.7475 avg_fit=0.7395 | mnist=0.7462 fashion=0.7109 | conn=843 avg_conn=849 | nodes=811
+  20/80 | best_fit=0.7499 avg_fit=0.7377 | mnist=0.6467 fashion=0.7586 | conn=844 avg_conn=846 | nodes=811
+  0/100 | best_fit=0.7787 avg_fit=0.7723 | mnist=0.0000 fashion=0.7780 | conn=842 avg_conn=844 | nodes=811
+Step  760000 (total  840000) lr=0.00580
+  100/0 | best_fit=0.7491 avg_fit=0.7432 | mnist=0.7310 fashion=0.0000 | conn=852 avg_conn=848 | nodes=812
+  80/20 | best_fit=0.7116 avg_fit=0.7046 | mnist=0.7262 fashion=0.7100 | conn=851 avg_conn=850 | nodes=811
+  50/50 | best_fit=0.7270 avg_fit=0.7181 | mnist=0.7282 fashion=0.6963 | conn=851 avg_conn=849 | nodes=813
+  20/80 | best_fit=0.7566 avg_fit=0.7454 | mnist=0.6492 fashion=0.7726 | conn=847 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7296 avg_fit=0.7229 | mnist=0.0000 fashion=0.7430 | conn=842 avg_conn=844 | nodes=812
+Step  765000 (total  845000) lr=0.00578
+  100/0 | best_fit=0.7329 avg_fit=0.7244 | mnist=0.7320 fashion=0.0000 | conn=854 avg_conn=849 | nodes=812
+  80/20 | best_fit=0.7097 avg_fit=0.6995 | mnist=0.7392 fashion=0.5916 | conn=852 avg_conn=851 | nodes=812
+  50/50 | best_fit=0.7559 avg_fit=0.7498 | mnist=0.7399 fashion=0.7698 | conn=849 avg_conn=849 | nodes=812
+  20/80 | best_fit=0.7174 avg_fit=0.7064 | mnist=0.6340 fashion=0.7370 | conn=848 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7533 avg_fit=0.7472 | mnist=0.0000 fashion=0.7550 | conn=846 avg_conn=844 | nodes=812
+Step  770000 (total  850000) lr=0.00575
+  100/0 | best_fit=0.7193 avg_fit=0.7081 | mnist=0.7250 fashion=0.0000 | conn=849 avg_conn=849 | nodes=810
+  80/20 | best_fit=0.7325 avg_fit=0.7262 | mnist=0.7284 fashion=0.6915 | conn=852 avg_conn=851 | nodes=812
+  50/50 | best_fit=0.7163 avg_fit=0.7073 | mnist=0.6775 fashion=0.7337 | conn=851 avg_conn=849 | nodes=812
+  20/80 | best_fit=0.7430 avg_fit=0.7352 | mnist=0.6787 fashion=0.7445 | conn=846 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7418 avg_fit=0.7337 | mnist=0.0000 fashion=0.7370 | conn=848 avg_conn=844 | nodes=813
+Step  775000 (total  855000) lr=0.00573
+  100/0 | best_fit=0.7340 avg_fit=0.7272 | mnist=0.7250 fashion=0.0000 | conn=847 avg_conn=849 | nodes=809
+  80/20 | best_fit=0.7206 avg_fit=0.7123 | mnist=0.7282 fashion=0.6545 | conn=854 avg_conn=851 | nodes=813
+  50/50 | best_fit=0.6969 avg_fit=0.6901 | mnist=0.6760 fashion=0.7106 | conn=846 avg_conn=850 | nodes=812
+  20/80 | best_fit=0.7189 avg_fit=0.7103 | mnist=0.5969 fashion=0.7450 | conn=849 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7467 avg_fit=0.7409 | mnist=0.0000 fashion=0.7380 | conn=845 avg_conn=844 | nodes=813
+Step  780000 (total  860000) lr=0.00570
+  100/0 | best_fit=0.7031 avg_fit=0.6946 | mnist=0.7050 fashion=0.0000 | conn=847 avg_conn=849 | nodes=809
+  80/20 | best_fit=0.7306 avg_fit=0.7220 | mnist=0.7271 fashion=0.6776 | conn=850 avg_conn=851 | nodes=812
+  50/50 | best_fit=0.6781 avg_fit=0.6714 | mnist=0.7101 fashion=0.6944 | conn=848 avg_conn=850 | nodes=812
+  20/80 | best_fit=0.6947 avg_fit=0.6877 | mnist=0.6436 fashion=0.7444 | conn=845 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7212 avg_fit=0.7101 | mnist=0.0000 fashion=0.7320 | conn=845 avg_conn=844 | nodes=813
+Step  785000 (total  865000) lr=0.00568
+  100/0 | best_fit=0.7400 avg_fit=0.7301 | mnist=0.7360 fashion=0.0000 | conn=854 avg_conn=848 | nodes=815
+  80/20 | best_fit=0.7549 avg_fit=0.7455 | mnist=0.7385 fashion=0.7358 | conn=850 avg_conn=851 | nodes=811
+  50/50 | best_fit=0.7085 avg_fit=0.7011 | mnist=0.6965 fashion=0.7417 | conn=849 avg_conn=850 | nodes=813
+  20/80 | best_fit=0.7334 avg_fit=0.7227 | mnist=0.6995 fashion=0.7491 | conn=845 avg_conn=846 | nodes=811
+  0/100 | best_fit=0.7417 avg_fit=0.7303 | mnist=0.0000 fashion=0.7480 | conn=842 avg_conn=845 | nodes=812
+Step  790000 (total  870000) lr=0.00565
+  100/0 | best_fit=0.7325 avg_fit=0.7190 | mnist=0.7360 fashion=0.0000 | conn=847 avg_conn=848 | nodes=809
+  80/20 | best_fit=0.7058 avg_fit=0.6976 | mnist=0.7080 fashion=0.6794 | conn=849 avg_conn=851 | nodes=811
+  50/50 | best_fit=0.7063 avg_fit=0.6977 | mnist=0.6944 fashion=0.7019 | conn=852 avg_conn=850 | nodes=813
+  20/80 | best_fit=0.7613 avg_fit=0.7504 | mnist=0.7062 fashion=0.7558 | conn=847 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7341 avg_fit=0.7255 | mnist=0.0000 fashion=0.7460 | conn=848 avg_conn=845 | nodes=815
+Step  795000 (total  875000) lr=0.00563
+  100/0 | best_fit=0.7440 avg_fit=0.7346 | mnist=0.7370 fashion=0.0000 | conn=847 avg_conn=848 | nodes=809
+  80/20 | best_fit=0.7236 avg_fit=0.7169 | mnist=0.7279 fashion=0.6416 | conn=848 avg_conn=851 | nodes=811
+  50/50 | best_fit=0.7013 avg_fit=0.6903 | mnist=0.6917 fashion=0.6963 | conn=854 avg_conn=850 | nodes=813
+  20/80 | best_fit=0.7042 avg_fit=0.6950 | mnist=0.6630 fashion=0.7228 | conn=845 avg_conn=846 | nodes=811
+  0/100 | best_fit=0.7592 avg_fit=0.7465 | mnist=0.0000 fashion=0.7560 | conn=843 avg_conn=844 | nodes=811
+Step  800000 (total  880000) lr=0.00560
+  100/0 | best_fit=0.7297 avg_fit=0.7180 | mnist=0.7350 fashion=0.0000 | conn=854 avg_conn=848 | nodes=813
+  80/20 | best_fit=0.7089 avg_fit=0.7033 | mnist=0.7148 fashion=0.6947 | conn=850 avg_conn=851 | nodes=812
+  50/50 | best_fit=0.6987 avg_fit=0.6884 | mnist=0.6973 fashion=0.7065 | conn=849 avg_conn=850 | nodes=812
+  20/80 | best_fit=0.7563 avg_fit=0.7491 | mnist=0.6620 fashion=0.7687 | conn=848 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7435 avg_fit=0.7339 | mnist=0.0000 fashion=0.7460 | conn=843 avg_conn=844 | nodes=811
+Step  805000 (total  885000) lr=0.00558
+  100/0 | best_fit=0.7230 avg_fit=0.7102 | mnist=0.7070 fashion=0.0000 | conn=852 avg_conn=848 | nodes=812
+  80/20 | best_fit=0.7224 avg_fit=0.7123 | mnist=0.7159 fashion=0.7114 | conn=851 avg_conn=851 | nodes=811
+  50/50 | best_fit=0.6990 avg_fit=0.6843 | mnist=0.6912 fashion=0.7080 | conn=856 avg_conn=851 | nodes=813
+  20/80 | best_fit=0.7410 avg_fit=0.7264 | mnist=0.6649 fashion=0.7562 | conn=844 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7459 avg_fit=0.7377 | mnist=0.0000 fashion=0.7380 | conn=839 avg_conn=845 | nodes=810
+Step  810000 (total  890000) lr=0.00555
+  100/0 | best_fit=0.7339 avg_fit=0.7262 | mnist=0.7200 fashion=0.0000 | conn=852 avg_conn=848 | nodes=815
+  80/20 | best_fit=0.7101 avg_fit=0.7052 | mnist=0.7232 fashion=0.6919 | conn=851 avg_conn=851 | nodes=811
+  50/50 | best_fit=0.7016 avg_fit=0.6887 | mnist=0.6824 fashion=0.7091 | conn=854 avg_conn=851 | nodes=813
+  20/80 | best_fit=0.7146 avg_fit=0.7074 | mnist=0.6667 fashion=0.7344 | conn=846 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7322 avg_fit=0.7241 | mnist=0.0000 fashion=0.7310 | conn=844 avg_conn=845 | nodes=813
+Step  815000 (total  895000) lr=0.00553
+  100/0 | best_fit=0.7374 avg_fit=0.7283 | mnist=0.7380 fashion=0.0000 | conn=845 avg_conn=848 | nodes=810
+  80/20 | best_fit=0.7025 avg_fit=0.6942 | mnist=0.7239 fashion=0.6703 | conn=852 avg_conn=851 | nodes=811
+  50/50 | best_fit=0.7031 avg_fit=0.6977 | mnist=0.7020 fashion=0.7020 | conn=852 avg_conn=852 | nodes=812
+  20/80 | best_fit=0.7191 avg_fit=0.7090 | mnist=0.6810 fashion=0.7487 | conn=844 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7180 avg_fit=0.7098 | mnist=0.0000 fashion=0.7180 | conn=838 avg_conn=844 | nodes=811
+Step  820000 (total  900000) lr=0.00550
+  100/0 | best_fit=0.7396 avg_fit=0.7341 | mnist=0.7400 fashion=0.0000 | conn=843 avg_conn=848 | nodes=809
+  80/20 | best_fit=0.7148 avg_fit=0.7056 | mnist=0.7402 fashion=0.6957 | conn=853 avg_conn=851 | nodes=812
+  50/50 | best_fit=0.7303 avg_fit=0.7202 | mnist=0.7208 fashion=0.7212 | conn=854 avg_conn=852 | nodes=813
+  20/80 | best_fit=0.7327 avg_fit=0.7251 | mnist=0.6555 fashion=0.7459 | conn=843 avg_conn=846 | nodes=809
+  0/100 | best_fit=0.7209 avg_fit=0.7137 | mnist=0.0000 fashion=0.7400 | conn=842 avg_conn=844 | nodes=812
+Step  825000 (total  905000) lr=0.00548
+  100/0 | best_fit=0.7204 avg_fit=0.7135 | mnist=0.7030 fashion=0.0000 | conn=846 avg_conn=848 | nodes=810
+  80/20 | best_fit=0.7165 avg_fit=0.7069 | mnist=0.7129 fashion=0.7035 | conn=851 avg_conn=851 | nodes=812
+  50/50 | best_fit=0.6883 avg_fit=0.6796 | mnist=0.6802 fashion=0.7112 | conn=849 avg_conn=851 | nodes=812
+  20/80 | best_fit=0.7418 avg_fit=0.7338 | mnist=0.6066 fashion=0.7601 | conn=848 avg_conn=846 | nodes=811
+  0/100 | best_fit=0.7485 avg_fit=0.7410 | mnist=0.0000 fashion=0.7480 | conn=837 avg_conn=844 | nodes=810
+Step  830000 (total  910000) lr=0.00545
+  100/0 | best_fit=0.7292 avg_fit=0.7164 | mnist=0.7210 fashion=0.0000 | conn=852 avg_conn=848 | nodes=812
+  80/20 | best_fit=0.7090 avg_fit=0.6999 | mnist=0.7261 fashion=0.6632 | conn=853 avg_conn=851 | nodes=813
+  50/50 | best_fit=0.6869 avg_fit=0.6799 | mnist=0.6953 fashion=0.6888 | conn=850 avg_conn=851 | nodes=812
+  20/80 | best_fit=0.7280 avg_fit=0.7200 | mnist=0.7117 fashion=0.7479 | conn=846 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7431 avg_fit=0.7346 | mnist=0.0000 fashion=0.7330 | conn=854 avg_conn=844 | nodes=816
+Step  835000 (total  915000) lr=0.00543
+  100/0 | best_fit=0.7634 avg_fit=0.7537 | mnist=0.7520 fashion=0.0000 | conn=854 avg_conn=850 | nodes=812
+  80/20 | best_fit=0.7575 avg_fit=0.7486 | mnist=0.7509 fashion=0.7024 | conn=849 avg_conn=851 | nodes=811
+  50/50 | best_fit=0.6999 avg_fit=0.6932 | mnist=0.7112 fashion=0.6767 | conn=854 avg_conn=851 | nodes=814
+  20/80 | best_fit=0.7435 avg_fit=0.7373 | mnist=0.6091 fashion=0.7833 | conn=846 avg_conn=845 | nodes=810
+  0/100 | best_fit=0.7023 avg_fit=0.6913 | mnist=0.0000 fashion=0.7240 | conn=839 avg_conn=845 | nodes=811
+Step  840000 (total  920000) lr=0.00540
+  100/0 | best_fit=0.7056 avg_fit=0.6918 | mnist=0.7060 fashion=0.0000 | conn=855 avg_conn=850 | nodes=813
+  80/20 | best_fit=0.7205 avg_fit=0.7138 | mnist=0.7319 fashion=0.6948 | conn=850 avg_conn=851 | nodes=811
+  50/50 | best_fit=0.6861 avg_fit=0.6765 | mnist=0.6648 fashion=0.7247 | conn=854 avg_conn=851 | nodes=814
+  20/80 | best_fit=0.7551 avg_fit=0.7455 | mnist=0.6854 fashion=0.7497 | conn=847 avg_conn=845 | nodes=810
+  0/100 | best_fit=0.7336 avg_fit=0.7262 | mnist=0.0000 fashion=0.7450 | conn=843 avg_conn=845 | nodes=812
+Step  845000 (total  925000) lr=0.00538
+  100/0 | best_fit=0.7318 avg_fit=0.7251 | mnist=0.7330 fashion=0.0000 | conn=854 avg_conn=851 | nodes=812
+  80/20 | best_fit=0.6959 avg_fit=0.6874 | mnist=0.7161 fashion=0.6588 | conn=852 avg_conn=851 | nodes=812
+  50/50 | best_fit=0.6846 avg_fit=0.6761 | mnist=0.6814 fashion=0.7206 | conn=846 avg_conn=851 | nodes=811
+  20/80 | best_fit=0.7158 avg_fit=0.7096 | mnist=0.6497 fashion=0.7372 | conn=844 avg_conn=846 | nodes=809
+  0/100 | best_fit=0.7193 avg_fit=0.7113 | mnist=0.0000 fashion=0.7130 | conn=839 avg_conn=844 | nodes=810
+Step  850000 (total  930000) lr=0.00535
+  100/0 | best_fit=0.7377 avg_fit=0.7282 | mnist=0.7240 fashion=0.0000 | conn=849 avg_conn=851 | nodes=812
+  80/20 | best_fit=0.7079 avg_fit=0.6981 | mnist=0.7163 fashion=0.7056 | conn=850 avg_conn=851 | nodes=811
+  50/50 | best_fit=0.6754 avg_fit=0.6629 | mnist=0.6864 fashion=0.6970 | conn=851 avg_conn=851 | nodes=813
+  20/80 | best_fit=0.7166 avg_fit=0.7089 | mnist=0.6620 fashion=0.7332 | conn=844 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7512 avg_fit=0.7439 | mnist=0.0000 fashion=0.7490 | conn=837 avg_conn=844 | nodes=810
+Step  855000 (total  935000) lr=0.00533
+  100/0 | best_fit=0.7156 avg_fit=0.7069 | mnist=0.7200 fashion=0.0000 | conn=845 avg_conn=853 | nodes=809
+  80/20 | best_fit=0.7228 avg_fit=0.7144 | mnist=0.7330 fashion=0.6597 | conn=852 avg_conn=852 | nodes=813
+  50/50 | best_fit=0.7049 avg_fit=0.6954 | mnist=0.7152 fashion=0.7129 | conn=855 avg_conn=852 | nodes=815
+  20/80 | best_fit=0.7312 avg_fit=0.7228 | mnist=0.6313 fashion=0.7668 | conn=849 avg_conn=846 | nodes=811
+  0/100 | best_fit=0.7578 avg_fit=0.7511 | mnist=0.0000 fashion=0.7520 | conn=838 avg_conn=844 | nodes=810
+Step  860000 (total  940000) lr=0.00530
+  100/0 | best_fit=0.7380 avg_fit=0.7216 | mnist=0.7410 fashion=0.0000 | conn=845 avg_conn=853 | nodes=810
+  80/20 | best_fit=0.7233 avg_fit=0.7139 | mnist=0.7509 fashion=0.6965 | conn=851 avg_conn=852 | nodes=812
+  50/50 | best_fit=0.7198 avg_fit=0.7135 | mnist=0.6646 fashion=0.7451 | conn=856 avg_conn=852 | nodes=815
+  20/80 | best_fit=0.7375 avg_fit=0.7304 | mnist=0.6524 fashion=0.7614 | conn=846 avg_conn=846 | nodes=809
+  0/100 | best_fit=0.7474 avg_fit=0.7398 | mnist=0.0000 fashion=0.7440 | conn=835 avg_conn=844 | nodes=810
+Step  865000 (total  945000) lr=0.00528
+  100/0 | best_fit=0.7262 avg_fit=0.7056 | mnist=0.7250 fashion=0.0000 | conn=847 avg_conn=851 | nodes=810
+  80/20 | best_fit=0.7413 avg_fit=0.7333 | mnist=0.7282 fashion=0.6970 | conn=852 avg_conn=852 | nodes=813
+  50/50 | best_fit=0.7082 avg_fit=0.7026 | mnist=0.6880 fashion=0.7287 | conn=851 avg_conn=853 | nodes=812
+  20/80 | best_fit=0.7192 avg_fit=0.7083 | mnist=0.6009 fashion=0.7548 | conn=852 avg_conn=846 | nodes=811
+  0/100 | best_fit=0.7356 avg_fit=0.7299 | mnist=0.0000 fashion=0.7400 | conn=843 avg_conn=844 | nodes=811
+Step  870000 (total  950000) lr=0.00525
+  100/0 | best_fit=0.7344 avg_fit=0.7217 | mnist=0.7310 fashion=0.0000 | conn=845 avg_conn=851 | nodes=809
+  80/20 | best_fit=0.7024 avg_fit=0.6956 | mnist=0.7316 fashion=0.5952 | conn=853 avg_conn=852 | nodes=812
+  50/50 | best_fit=0.7289 avg_fit=0.7215 | mnist=0.7129 fashion=0.7313 | conn=852 avg_conn=853 | nodes=815
+  20/80 | best_fit=0.7500 avg_fit=0.7444 | mnist=0.6250 fashion=0.7809 | conn=845 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7665 avg_fit=0.7578 | mnist=0.0000 fashion=0.7430 | conn=840 avg_conn=844 | nodes=811
+Step  875000 (total  955000) lr=0.00523
+  100/0 | best_fit=0.7369 avg_fit=0.7260 | mnist=0.7320 fashion=0.0000 | conn=855 avg_conn=850 | nodes=813
+  80/20 | best_fit=0.7402 avg_fit=0.7323 | mnist=0.7550 fashion=0.6719 | conn=850 avg_conn=852 | nodes=811
+  50/50 | best_fit=0.7450 avg_fit=0.7367 | mnist=0.6895 fashion=0.7320 | conn=855 avg_conn=853 | nodes=814
+  20/80 | best_fit=0.7388 avg_fit=0.7308 | mnist=0.6157 fashion=0.7589 | conn=847 avg_conn=847 | nodes=810
+  0/100 | best_fit=0.7511 avg_fit=0.7419 | mnist=0.0000 fashion=0.7430 | conn=843 avg_conn=844 | nodes=811
+Step  880000 (total  960000) lr=0.00520
+  100/0 | best_fit=0.7538 avg_fit=0.7405 | mnist=0.7540 fashion=0.0000 | conn=847 avg_conn=850 | nodes=810
+  80/20 | best_fit=0.7151 avg_fit=0.7022 | mnist=0.7172 fashion=0.6779 | conn=852 avg_conn=852 | nodes=812
+  50/50 | best_fit=0.6767 avg_fit=0.6640 | mnist=0.6534 fashion=0.7099 | conn=853 avg_conn=853 | nodes=814
+  20/80 | best_fit=0.7314 avg_fit=0.7180 | mnist=0.6138 fashion=0.7694 | conn=847 avg_conn=847 | nodes=809
+  0/100 | best_fit=0.7492 avg_fit=0.7411 | mnist=0.0000 fashion=0.7660 | conn=843 avg_conn=844 | nodes=813
+Step  885000 (total  965000) lr=0.00518
+  100/0 | best_fit=0.7476 avg_fit=0.7382 | mnist=0.7530 fashion=0.0000 | conn=843 avg_conn=847 | nodes=810
+  80/20 | best_fit=0.7180 avg_fit=0.7099 | mnist=0.7203 fashion=0.6820 | conn=850 avg_conn=852 | nodes=811
+  50/50 | best_fit=0.7231 avg_fit=0.7122 | mnist=0.6990 fashion=0.7616 | conn=855 avg_conn=854 | nodes=815
+  20/80 | best_fit=0.7296 avg_fit=0.7241 | mnist=0.6741 fashion=0.7513 | conn=847 avg_conn=846 | nodes=809
+  0/100 | best_fit=0.7485 avg_fit=0.7421 | mnist=0.0000 fashion=0.7440 | conn=846 avg_conn=843 | nodes=813
+Step  890000 (total  970000) lr=0.00515
+  100/0 | best_fit=0.7406 avg_fit=0.7284 | mnist=0.7400 fashion=0.0000 | conn=855 avg_conn=847 | nodes=812
+  80/20 | best_fit=0.7249 avg_fit=0.7154 | mnist=0.7181 fashion=0.6996 | conn=856 avg_conn=852 | nodes=814
+  50/50 | best_fit=0.7119 avg_fit=0.7050 | mnist=0.6911 fashion=0.7365 | conn=854 avg_conn=854 | nodes=814
+  20/80 | best_fit=0.7484 avg_fit=0.7412 | mnist=0.6701 fashion=0.7506 | conn=846 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7352 avg_fit=0.7295 | mnist=0.0000 fashion=0.7440 | conn=845 avg_conn=843 | nodes=813
+Step  895000 (total  975000) lr=0.00513
+  100/0 | best_fit=0.7502 avg_fit=0.7424 | mnist=0.7390 fashion=0.0000 | conn=852 avg_conn=850 | nodes=812
+  80/20 | best_fit=0.7267 avg_fit=0.7196 | mnist=0.7123 fashion=0.7059 | conn=851 avg_conn=852 | nodes=812
+  50/50 | best_fit=0.6783 avg_fit=0.6704 | mnist=0.6790 fashion=0.6790 | conn=853 avg_conn=854 | nodes=815
+  20/80 | best_fit=0.7238 avg_fit=0.7150 | mnist=0.6183 fashion=0.7420 | conn=848 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7435 avg_fit=0.7326 | mnist=0.0000 fashion=0.7460 | conn=845 avg_conn=844 | nodes=813
+Step  900000 (total  980000) lr=0.00510
+  100/0 | best_fit=0.7302 avg_fit=0.7198 | mnist=0.7360 fashion=0.0000 | conn=846 avg_conn=850 | nodes=809
+  80/20 | best_fit=0.6910 avg_fit=0.6850 | mnist=0.7021 fashion=0.6766 | conn=852 avg_conn=852 | nodes=813
+  50/50 | best_fit=0.6899 avg_fit=0.6822 | mnist=0.6998 fashion=0.6943 | conn=852 avg_conn=854 | nodes=813
+  20/80 | best_fit=0.7121 avg_fit=0.7043 | mnist=0.6400 fashion=0.7425 | conn=845 avg_conn=846 | nodes=809
+  0/100 | best_fit=0.7498 avg_fit=0.7417 | mnist=0.0000 fashion=0.7450 | conn=843 avg_conn=844 | nodes=811
+Step  905000 (total  985000) lr=0.00508
+  100/0 | best_fit=0.7663 avg_fit=0.7565 | mnist=0.7630 fashion=0.0000 | conn=843 avg_conn=847 | nodes=810
+  80/20 | best_fit=0.7054 avg_fit=0.6985 | mnist=0.7123 fashion=0.6919 | conn=853 avg_conn=852 | nodes=812
+  50/50 | best_fit=0.7084 avg_fit=0.6995 | mnist=0.7276 fashion=0.7146 | conn=856 avg_conn=854 | nodes=815
+  20/80 | best_fit=0.7253 avg_fit=0.7185 | mnist=0.6854 fashion=0.7370 | conn=845 avg_conn=846 | nodes=809
+  0/100 | best_fit=0.7452 avg_fit=0.7376 | mnist=0.0000 fashion=0.7530 | conn=842 avg_conn=845 | nodes=811
+Step  910000 (total  990000) lr=0.00505
+  100/0 | best_fit=0.7390 avg_fit=0.7307 | mnist=0.7370 fashion=0.0000 | conn=853 avg_conn=847 | nodes=812
+  80/20 | best_fit=0.7646 avg_fit=0.7559 | mnist=0.7629 fashion=0.6741 | conn=851 avg_conn=852 | nodes=812
+  50/50 | best_fit=0.7061 avg_fit=0.6988 | mnist=0.6913 fashion=0.7078 | conn=852 avg_conn=854 | nodes=813
+  20/80 | best_fit=0.7326 avg_fit=0.7257 | mnist=0.6904 fashion=0.7161 | conn=841 avg_conn=846 | nodes=809
+  0/100 | best_fit=0.7285 avg_fit=0.7206 | mnist=0.0000 fashion=0.7350 | conn=854 avg_conn=845 | nodes=816
+Step  915000 (total  995000) lr=0.00503
+  100/0 | best_fit=0.7305 avg_fit=0.7232 | mnist=0.7130 fashion=0.0000 | conn=857 avg_conn=846 | nodes=813
+  80/20 | best_fit=0.7412 avg_fit=0.7317 | mnist=0.7303 fashion=0.7156 | conn=858 avg_conn=852 | nodes=814
+  50/50 | best_fit=0.7248 avg_fit=0.7169 | mnist=0.6870 fashion=0.7264 | conn=857 avg_conn=855 | nodes=816
+  20/80 | best_fit=0.7525 avg_fit=0.7421 | mnist=0.6465 fashion=0.7843 | conn=847 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7566 avg_fit=0.7492 | mnist=0.0000 fashion=0.7470 | conn=843 avg_conn=846 | nodes=812
+Step  920000 (total 1000000) lr=0.00500
+  100/0 | best_fit=0.7853 avg_fit=0.7696 | mnist=0.7600 fashion=0.0000 | conn=852 avg_conn=846 | nodes=813
+  80/20 | best_fit=0.7213 avg_fit=0.7148 | mnist=0.7257 fashion=0.6684 | conn=850 avg_conn=852 | nodes=812
+  50/50 | best_fit=0.7484 avg_fit=0.7388 | mnist=0.7163 fashion=0.7275 | conn=857 avg_conn=855 | nodes=816
+  20/80 | best_fit=0.7445 avg_fit=0.7309 | mnist=0.6495 fashion=0.7710 | conn=843 avg_conn=846 | nodes=809
+  0/100 | best_fit=0.7403 avg_fit=0.7338 | mnist=0.0000 fashion=0.7310 | conn=844 avg_conn=846 | nodes=812
+Step  925000 (total 1005000) lr=0.00498
+  100/0 | best_fit=0.7476 avg_fit=0.7315 | mnist=0.7320 fashion=0.0000 | conn=853 avg_conn=848 | nodes=813
+  80/20 | best_fit=0.7156 avg_fit=0.7062 | mnist=0.7199 fashion=0.6835 | conn=850 avg_conn=852 | nodes=811
+  50/50 | best_fit=0.6697 avg_fit=0.6625 | mnist=0.6571 fashion=0.6823 | conn=855 avg_conn=855 | nodes=815
+  20/80 | best_fit=0.7532 avg_fit=0.7427 | mnist=0.6989 fashion=0.7597 | conn=844 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7405 avg_fit=0.7279 | mnist=0.0000 fashion=0.7450 | conn=845 avg_conn=846 | nodes=813
+Step  930000 (total 1010000) lr=0.00495
+  100/0 | best_fit=0.7456 avg_fit=0.7357 | mnist=0.7310 fashion=0.0000 | conn=853 avg_conn=848 | nodes=812
+  80/20 | best_fit=0.7045 avg_fit=0.6971 | mnist=0.7110 fashion=0.6611 | conn=852 avg_conn=852 | nodes=813
+  50/50 | best_fit=0.7225 avg_fit=0.7155 | mnist=0.7072 fashion=0.7129 | conn=854 avg_conn=855 | nodes=815
+  20/80 | best_fit=0.7520 avg_fit=0.7447 | mnist=0.6383 fashion=0.7525 | conn=848 avg_conn=846 | nodes=810
+  0/100 | best_fit=0.7552 avg_fit=0.7495 | mnist=0.0000 fashion=0.7350 | conn=839 avg_conn=846 | nodes=812
+Step  935000 (total 1015000) lr=0.00493
+  100/0 | best_fit=0.7543 avg_fit=0.7474 | mnist=0.7500 fashion=0.0000 | conn=842 avg_conn=849 | nodes=809
+  80/20 | best_fit=0.7309 avg_fit=0.7193 | mnist=0.7295 fashion=0.6649 | conn=849 avg_conn=852 | nodes=812
+  50/50 | best_fit=0.7208 avg_fit=0.7136 | mnist=0.7282 fashion=0.7155 | conn=855 avg_conn=856 | nodes=815
+  20/80 | best_fit=0.7520 avg_fit=0.7428 | mnist=0.6927 fashion=0.7636 | conn=849 avg_conn=847 | nodes=811
+  0/100 | best_fit=0.7246 avg_fit=0.7170 | mnist=0.0000 fashion=0.7390 | conn=854 avg_conn=846 | nodes=816
+Step  940000 (total 1020000) lr=0.00490
+  100/0 | best_fit=0.7715 avg_fit=0.7635 | mnist=0.7470 fashion=0.0000 | conn=858 avg_conn=849 | nodes=813
+  80/20 | best_fit=0.7318 avg_fit=0.7217 | mnist=0.7327 fashion=0.6354 | conn=849 avg_conn=852 | nodes=812
+  50/50 | best_fit=0.7191 avg_fit=0.7107 | mnist=0.7273 fashion=0.7287 | conn=861 avg_conn=856 | nodes=816
+  20/80 | best_fit=0.7221 avg_fit=0.7152 | mnist=0.6650 fashion=0.7575 | conn=849 avg_conn=847 | nodes=811
+  0/100 | best_fit=0.7350 avg_fit=0.7292 | mnist=0.0000 fashion=0.7180 | conn=846 avg_conn=846 | nodes=813
+Step  945000 (total 1025000) lr=0.00488
+  100/0 | best_fit=0.7432 avg_fit=0.7350 | mnist=0.7530 fashion=0.0000 | conn=847 avg_conn=851 | nodes=809
+  80/20 | best_fit=0.7192 avg_fit=0.7113 | mnist=0.7311 fashion=0.6923 | conn=852 avg_conn=852 | nodes=812
+  50/50 | best_fit=0.6808 avg_fit=0.6723 | mnist=0.6888 fashion=0.6973 | conn=861 avg_conn=856 | nodes=816
+  20/80 | best_fit=0.7636 avg_fit=0.7546 | mnist=0.6796 fashion=0.7708 | conn=851 avg_conn=847 | nodes=811
+  0/100 | best_fit=0.7178 avg_fit=0.7089 | mnist=0.0000 fashion=0.7150 | conn=853 avg_conn=847 | nodes=816
+Step  950000 (total 1030000) lr=0.00485
+  100/0 | best_fit=0.7468 avg_fit=0.7366 | mnist=0.7390 fashion=0.0000 | conn=849 avg_conn=851 | nodes=812
+  80/20 | best_fit=0.7043 avg_fit=0.6939 | mnist=0.7111 fashion=0.7056 | conn=854 avg_conn=852 | nodes=813
+  50/50 | best_fit=0.7211 avg_fit=0.7134 | mnist=0.7324 fashion=0.7197 | conn=859 avg_conn=856 | nodes=815
+  20/80 | best_fit=0.7226 avg_fit=0.7172 | mnist=0.6620 fashion=0.7446 | conn=846 avg_conn=847 | nodes=809
+  0/100 | best_fit=0.7603 avg_fit=0.7467 | mnist=0.0000 fashion=0.7570 | conn=844 avg_conn=847 | nodes=812
+Step  955000 (total 1035000) lr=0.00483
+  100/0 | best_fit=0.7488 avg_fit=0.7426 | mnist=0.7420 fashion=0.0000 | conn=857 avg_conn=852 | nodes=813
+  80/20 | best_fit=0.7332 avg_fit=0.7256 | mnist=0.7518 fashion=0.7022 | conn=847 avg_conn=852 | nodes=812
+  50/50 | best_fit=0.6992 avg_fit=0.6908 | mnist=0.6956 fashion=0.7103 | conn=855 avg_conn=856 | nodes=813
+  20/80 | best_fit=0.7109 avg_fit=0.7035 | mnist=0.6111 fashion=0.7506 | conn=847 avg_conn=847 | nodes=811
+  0/100 | best_fit=0.7509 avg_fit=0.7422 | mnist=0.0000 fashion=0.7480 | conn=841 avg_conn=846 | nodes=812
+Step  960000 (total 1040000) lr=0.00480
+  100/0 | best_fit=0.7292 avg_fit=0.7213 | mnist=0.7250 fashion=0.0000 | conn=854 avg_conn=852 | nodes=814
+  80/20 | best_fit=0.7296 avg_fit=0.7195 | mnist=0.7345 fashion=0.7061 | conn=851 avg_conn=852 | nodes=812
+  50/50 | best_fit=0.7016 avg_fit=0.6927 | mnist=0.6913 fashion=0.7542 | conn=855 avg_conn=856 | nodes=814
+  20/80 | best_fit=0.7448 avg_fit=0.7374 | mnist=0.6683 fashion=0.7686 | conn=845 avg_conn=847 | nodes=811
+  0/100 | best_fit=0.7518 avg_fit=0.7450 | mnist=0.0000 fashion=0.7510 | conn=848 avg_conn=846 | nodes=813
+Step  965000 (total 1045000) lr=0.00478
+  100/0 | best_fit=0.7220 avg_fit=0.7123 | mnist=0.7220 fashion=0.0000 | conn=856 avg_conn=853 | nodes=813
+  80/20 | best_fit=0.7157 avg_fit=0.7051 | mnist=0.7168 fashion=0.7079 | conn=852 avg_conn=853 | nodes=812
+  50/50 | best_fit=0.7257 avg_fit=0.7182 | mnist=0.7188 fashion=0.7171 | conn=860 avg_conn=856 | nodes=815
+  20/80 | best_fit=0.7328 avg_fit=0.7238 | mnist=0.6080 fashion=0.7416 | conn=848 avg_conn=847 | nodes=810
+  0/100 | best_fit=0.7304 avg_fit=0.7212 | mnist=0.0000 fashion=0.7410 | conn=847 avg_conn=847 | nodes=812
+Step  970000 (total 1050000) lr=0.00475
+  100/0 | best_fit=0.6919 avg_fit=0.6798 | mnist=0.7050 fashion=0.0000 | conn=844 avg_conn=853 | nodes=809
+  80/20 | best_fit=0.7354 avg_fit=0.7277 | mnist=0.7541 fashion=0.6432 | conn=850 avg_conn=853 | nodes=812
+  50/50 | best_fit=0.7183 avg_fit=0.7106 | mnist=0.6760 fashion=0.7420 | conn=856 avg_conn=856 | nodes=813
+  20/80 | best_fit=0.7251 avg_fit=0.7164 | mnist=0.6650 fashion=0.7447 | conn=851 avg_conn=847 | nodes=812
+  0/100 | best_fit=0.7461 avg_fit=0.7379 | mnist=0.0000 fashion=0.7660 | conn=848 avg_conn=847 | nodes=812
+Step  975000 (total 1055000) lr=0.00473
+  100/0 | best_fit=0.6953 avg_fit=0.6861 | mnist=0.6980 fashion=0.0000 | conn=850 avg_conn=853 | nodes=813
+  80/20 | best_fit=0.7076 avg_fit=0.6961 | mnist=0.7296 fashion=0.6620 | conn=854 avg_conn=852 | nodes=812
+  50/50 | best_fit=0.7023 avg_fit=0.6960 | mnist=0.6871 fashion=0.7397 | conn=859 avg_conn=857 | nodes=816
+  20/80 | best_fit=0.7209 avg_fit=0.7116 | mnist=0.6244 fashion=0.7447 | conn=847 avg_conn=848 | nodes=809
+  0/100 | best_fit=0.7723 avg_fit=0.7653 | mnist=0.0000 fashion=0.7730 | conn=847 avg_conn=847 | nodes=813
+Step  980000 (total 1060000) lr=0.00470
+  100/0 | best_fit=0.7298 avg_fit=0.7219 | mnist=0.7310 fashion=0.0000 | conn=850 avg_conn=853 | nodes=810
+  80/20 | best_fit=0.7221 avg_fit=0.7109 | mnist=0.7181 fashion=0.7129 | conn=852 avg_conn=852 | nodes=812
+  50/50 | best_fit=0.7237 avg_fit=0.7147 | mnist=0.7069 fashion=0.7050 | conn=855 avg_conn=857 | nodes=815
+  20/80 | best_fit=0.7477 avg_fit=0.7398 | mnist=0.6780 fashion=0.7655 | conn=844 avg_conn=848 | nodes=809
+  0/100 | best_fit=0.7419 avg_fit=0.7332 | mnist=0.0000 fashion=0.7430 | conn=846 avg_conn=847 | nodes=813
+Step  985000 (total 1065000) lr=0.00468
+  100/0 | best_fit=0.7513 avg_fit=0.7415 | mnist=0.7440 fashion=0.0000 | conn=858 avg_conn=853 | nodes=813
+  80/20 | best_fit=0.7038 avg_fit=0.6965 | mnist=0.7250 fashion=0.6700 | conn=851 avg_conn=852 | nodes=812
+  50/50 | best_fit=0.6811 avg_fit=0.6708 | mnist=0.6748 fashion=0.7065 | conn=856 avg_conn=856 | nodes=814
+  20/80 | best_fit=0.7308 avg_fit=0.7244 | mnist=0.6383 fashion=0.7525 | conn=847 avg_conn=848 | nodes=810
+  0/100 | best_fit=0.7546 avg_fit=0.7488 | mnist=0.0000 fashion=0.7520 | conn=845 avg_conn=847 | nodes=813
+Step  990000 (total 1070000) lr=0.00465
+  100/0 | best_fit=0.7031 avg_fit=0.6955 | mnist=0.7210 fashion=0.0000 | conn=855 avg_conn=853 | nodes=813
+  80/20 | best_fit=0.7544 avg_fit=0.7424 | mnist=0.7416 fashion=0.7387 | conn=856 avg_conn=852 | nodes=813
+  50/50 | best_fit=0.7340 avg_fit=0.7256 | mnist=0.6973 fashion=0.7385 | conn=861 avg_conn=856 | nodes=816
+  20/80 | best_fit=0.7227 avg_fit=0.7141 | mnist=0.6600 fashion=0.7462 | conn=850 avg_conn=848 | nodes=810
+  0/100 | best_fit=0.7342 avg_fit=0.7271 | mnist=0.0000 fashion=0.7370 | conn=848 avg_conn=847 | nodes=812
+Step  995000 (total 1075000) lr=0.00463
+  100/0 | best_fit=0.7326 avg_fit=0.7251 | mnist=0.7280 fashion=0.0000 | conn=857 avg_conn=853 | nodes=814
+  80/20 | best_fit=0.7033 avg_fit=0.6949 | mnist=0.7219 fashion=0.6898 | conn=854 avg_conn=852 | nodes=813
+  50/50 | best_fit=0.7021 avg_fit=0.6914 | mnist=0.7197 fashion=0.7143 | conn=856 avg_conn=857 | nodes=814
+  20/80 | best_fit=0.6820 avg_fit=0.6724 | mnist=0.5894 fashion=0.7163 | conn=849 avg_conn=848 | nodes=810
+  0/100 | best_fit=0.7410 avg_fit=0.7347 | mnist=0.0000 fashion=0.7370 | conn=848 avg_conn=847 | nodes=812
+Step 1000000 (total 1080000) lr=0.00460
+  100/0 | best_fit=0.7610 avg_fit=0.7422 | mnist=0.7660 fashion=0.0000 | conn=848 avg_conn=853 | nodes=810
+  80/20 | best_fit=0.7312 avg_fit=0.7183 | mnist=0.7328 fashion=0.7196 | conn=856 avg_conn=852 | nodes=813
+  50/50 | best_fit=0.7048 avg_fit=0.6948 | mnist=0.6805 fashion=0.7404 | conn=855 avg_conn=857 | nodes=814
+  20/80 | best_fit=0.7262 avg_fit=0.7190 | mnist=0.6000 fashion=0.7729 | conn=846 avg_conn=848 | nodes=809
+  0/100 | best_fit=0.7433 avg_fit=0.7355 | mnist=0.0000 fashion=0.7290 | conn=856 avg_conn=847 | nodes=816
+Step 1005000 (total 1085000) lr=0.00458
+  100/0 | best_fit=0.7490 avg_fit=0.7381 | mnist=0.7450 fashion=0.0000 | conn=850 avg_conn=851 | nodes=811
+  80/20 | best_fit=0.6926 avg_fit=0.6788 | mnist=0.6956 fashion=0.6488 | conn=854 avg_conn=853 | nodes=814
+  50/50 | best_fit=0.6956 avg_fit=0.6867 | mnist=0.7254 fashion=0.6883 | conn=855 avg_conn=857 | nodes=814
+  20/80 | best_fit=0.7358 avg_fit=0.7274 | mnist=0.6699 fashion=0.7594 | conn=845 avg_conn=848 | nodes=809
+  0/100 | best_fit=0.7565 avg_fit=0.7463 | mnist=0.0000 fashion=0.7670 | conn=848 avg_conn=848 | nodes=812
+Step 1010000 (total 1090000) lr=0.00455
+  100/0 | best_fit=0.7429 avg_fit=0.7323 | mnist=0.7500 fashion=0.0000 | conn=853 avg_conn=851 | nodes=813
+  80/20 | best_fit=0.7346 avg_fit=0.7250 | mnist=0.7397 fashion=0.7360 | conn=854 avg_conn=853 | nodes=813
+  50/50 | best_fit=0.6774 avg_fit=0.6683 | mnist=0.6538 fashion=0.7171 | conn=859 avg_conn=857 | nodes=818
+  20/80 | best_fit=0.7158 avg_fit=0.7023 | mnist=0.6019 fashion=0.7541 | conn=850 avg_conn=848 | nodes=812
+  0/100 | best_fit=0.7261 avg_fit=0.7172 | mnist=0.0000 fashion=0.7210 | conn=847 avg_conn=848 | nodes=813
+Step 1015000 (total 1095000) lr=0.00453
+  100/0 | best_fit=0.7006 avg_fit=0.6901 | mnist=0.6960 fashion=0.0000 | conn=847 avg_conn=853 | nodes=810
+  80/20 | best_fit=0.7164 avg_fit=0.7105 | mnist=0.7347 fashion=0.6447 | conn=854 avg_conn=853 | nodes=813
+  50/50 | best_fit=0.7266 avg_fit=0.7154 | mnist=0.7389 fashion=0.7048 | conn=855 avg_conn=858 | nodes=814
+  20/80 | best_fit=0.7363 avg_fit=0.7296 | mnist=0.6453 fashion=0.7604 | conn=851 avg_conn=848 | nodes=810
+  0/100 | best_fit=0.7767 avg_fit=0.7703 | mnist=0.0000 fashion=0.7720 | conn=847 avg_conn=848 | nodes=813
+Step 1020000 (total 1100000) lr=0.00450
+  100/0 | best_fit=0.7304 avg_fit=0.7247 | mnist=0.7390 fashion=0.0000 | conn=854 avg_conn=853 | nodes=813
+  80/20 | best_fit=0.7144 avg_fit=0.7059 | mnist=0.7231 fashion=0.7081 | conn=856 avg_conn=853 | nodes=813
+  50/50 | best_fit=0.6874 avg_fit=0.6803 | mnist=0.6673 fashion=0.7275 | conn=859 avg_conn=858 | nodes=816
+  20/80 | best_fit=0.7049 avg_fit=0.6942 | mnist=0.6444 fashion=0.7366 | conn=851 avg_conn=848 | nodes=813
+  0/100 | best_fit=0.7330 avg_fit=0.7248 | mnist=0.0000 fashion=0.7360 | conn=854 avg_conn=848 | nodes=817
+Step 1025000 (total 1105000) lr=0.00448
+  100/0 | best_fit=0.7519 avg_fit=0.7423 | mnist=0.7390 fashion=0.0000 | conn=856 avg_conn=854 | nodes=813
+  80/20 | best_fit=0.7157 avg_fit=0.7047 | mnist=0.7447 fashion=0.6439 | conn=856 avg_conn=853 | nodes=815
+  50/50 | best_fit=0.7742 avg_fit=0.7647 | mnist=0.7479 fashion=0.7442 | conn=860 avg_conn=858 | nodes=817
+  20/80 | best_fit=0.7445 avg_fit=0.7341 | mnist=0.6486 fashion=0.7558 | conn=847 avg_conn=848 | nodes=810
+  0/100 | best_fit=0.7249 avg_fit=0.7175 | mnist=0.0000 fashion=0.7310 | conn=845 avg_conn=848 | nodes=813
+Step 1030000 (total 1110000) lr=0.00445
+  100/0 | best_fit=0.7105 avg_fit=0.7013 | mnist=0.6970 fashion=0.0000 | conn=849 avg_conn=854 | nodes=813
+  80/20 | best_fit=0.7293 avg_fit=0.7208 | mnist=0.7406 fashion=0.7228 | conn=852 avg_conn=853 | nodes=812
+  50/50 | best_fit=0.7105 avg_fit=0.7010 | mnist=0.6886 fashion=0.7355 | conn=854 avg_conn=858 | nodes=813
+  20/80 | best_fit=0.7505 avg_fit=0.7419 | mnist=0.6923 fashion=0.7626 | conn=848 avg_conn=848 | nodes=810
+  0/100 | best_fit=0.7403 avg_fit=0.7320 | mnist=0.0000 fashion=0.7440 | conn=847 avg_conn=848 | nodes=812
+Step 1035000 (total 1115000) lr=0.00443
+  100/0 | best_fit=0.7096 avg_fit=0.6978 | mnist=0.7090 fashion=0.0000 | conn=856 avg_conn=853 | nodes=813
+  80/20 | best_fit=0.7142 avg_fit=0.7059 | mnist=0.7328 fashion=0.6474 | conn=858 avg_conn=853 | nodes=814
+  50/50 | best_fit=0.7258 avg_fit=0.7155 | mnist=0.6860 fashion=0.7519 | conn=858 avg_conn=858 | nodes=816
+  20/80 | best_fit=0.7257 avg_fit=0.7183 | mnist=0.6070 fashion=0.7610 | conn=848 avg_conn=849 | nodes=810
+  0/100 | best_fit=0.7266 avg_fit=0.7186 | mnist=0.0000 fashion=0.7520 | conn=846 avg_conn=847 | nodes=813
+Step 1040000 (total 1120000) lr=0.00440
+  100/0 | best_fit=0.7339 avg_fit=0.7194 | mnist=0.7290 fashion=0.0000 | conn=854 avg_conn=853 | nodes=813
+  80/20 | best_fit=0.7320 avg_fit=0.7250 | mnist=0.7388 fashion=0.7347 | conn=854 avg_conn=853 | nodes=813
+  50/50 | best_fit=0.7428 avg_fit=0.7346 | mnist=0.7155 fashion=0.7340 | conn=856 avg_conn=858 | nodes=815
+  20/80 | best_fit=0.7169 avg_fit=0.7065 | mnist=0.6429 fashion=0.7388 | conn=844 avg_conn=849 | nodes=809
+  0/100 | best_fit=0.7617 avg_fit=0.7542 | mnist=0.0000 fashion=0.7650 | conn=853 avg_conn=847 | nodes=817
+Step 1045000 (total 1125000) lr=0.00438
+  100/0 | best_fit=0.7260 avg_fit=0.7179 | mnist=0.7330 fashion=0.0000 | conn=854 avg_conn=855 | nodes=813
+  80/20 | best_fit=0.7057 avg_fit=0.6957 | mnist=0.6889 fashion=0.7421 | conn=857 avg_conn=853 | nodes=814
+  50/50 | best_fit=0.6908 avg_fit=0.6823 | mnist=0.6639 fashion=0.7305 | conn=860 avg_conn=858 | nodes=816
+  20/80 | best_fit=0.7168 avg_fit=0.7065 | mnist=0.6095 fashion=0.7392 | conn=847 avg_conn=849 | nodes=810
+  0/100 | best_fit=0.7507 avg_fit=0.7410 | mnist=0.0000 fashion=0.7620 | conn=847 avg_conn=847 | nodes=814
+Step 1050000 (total 1130000) lr=0.00435
+  100/0 | best_fit=0.7568 avg_fit=0.7517 | mnist=0.7580 fashion=0.0000 | conn=853 avg_conn=855 | nodes=813
+  80/20 | best_fit=0.7096 avg_fit=0.7025 | mnist=0.7311 fashion=0.6779 | conn=852 avg_conn=853 | nodes=812
+  50/50 | best_fit=0.6947 avg_fit=0.6855 | mnist=0.7224 fashion=0.6911 | conn=860 avg_conn=858 | nodes=816
+  20/80 | best_fit=0.7467 avg_fit=0.7403 | mnist=0.6520 fashion=0.7513 | conn=846 avg_conn=849 | nodes=809
+  0/100 | best_fit=0.7374 avg_fit=0.7282 | mnist=0.0000 fashion=0.7580 | conn=850 avg_conn=847 | nodes=814
+Step 1055000 (total 1135000) lr=0.00433
+  100/0 | best_fit=0.7334 avg_fit=0.7271 | mnist=0.7260 fashion=0.0000 | conn=853 avg_conn=855 | nodes=813
+  80/20 | best_fit=0.7291 avg_fit=0.7200 | mnist=0.7209 fashion=0.7015 | conn=854 avg_conn=853 | nodes=813
+  50/50 | best_fit=0.7232 avg_fit=0.7124 | mnist=0.6782 fashion=0.7642 | conn=860 avg_conn=857 | nodes=816
+  20/80 | best_fit=0.7466 avg_fit=0.7386 | mnist=0.6462 fashion=0.7640 | conn=847 avg_conn=848 | nodes=810
+  0/100 | best_fit=0.7470 avg_fit=0.7364 | mnist=0.0000 fashion=0.7530 | conn=851 avg_conn=848 | nodes=814
+Step 1060000 (total 1140000) lr=0.00430
+  100/0 | best_fit=0.7040 avg_fit=0.6966 | mnist=0.6990 fashion=0.0000 | conn=853 avg_conn=855 | nodes=813
+  80/20 | best_fit=0.7242 avg_fit=0.7155 | mnist=0.7281 fashion=0.6901 | conn=852 avg_conn=853 | nodes=813
+  50/50 | best_fit=0.7085 avg_fit=0.7027 | mnist=0.7204 fashion=0.7157 | conn=853 avg_conn=857 | nodes=814
+  20/80 | best_fit=0.7112 avg_fit=0.7023 | mnist=0.6250 fashion=0.7314 | conn=853 avg_conn=848 | nodes=813
+  0/100 | best_fit=0.7423 avg_fit=0.7345 | mnist=0.0000 fashion=0.7550 | conn=856 avg_conn=848 | nodes=817
+Step 1065000 (total 1145000) lr=0.00428
+  100/0 | best_fit=0.7507 avg_fit=0.7428 | mnist=0.7490 fashion=0.0000 | conn=857 avg_conn=855 | nodes=813
+  80/20 | best_fit=0.7512 avg_fit=0.7424 | mnist=0.7503 fashion=0.6734 | conn=855 avg_conn=853 | nodes=813
+  50/50 | best_fit=0.7366 avg_fit=0.7266 | mnist=0.7318 fashion=0.7343 | conn=858 avg_conn=857 | nodes=816
+  20/80 | best_fit=0.7441 avg_fit=0.7369 | mnist=0.6702 fashion=0.7537 | conn=846 avg_conn=848 | nodes=810
+  0/100 | best_fit=0.7500 avg_fit=0.7407 | mnist=0.0000 fashion=0.7460 | conn=846 avg_conn=848 | nodes=814
+Step 1070000 (total 1150000) lr=0.00425
+  100/0 | best_fit=0.7217 avg_fit=0.7136 | mnist=0.7180 fashion=0.0000 | conn=856 avg_conn=855 | nodes=813
+  80/20 | best_fit=0.7289 avg_fit=0.7200 | mnist=0.7224 fashion=0.7409 | conn=851 avg_conn=853 | nodes=812
+  50/50 | best_fit=0.7112 avg_fit=0.6986 | mnist=0.6653 fashion=0.7292 | conn=859 avg_conn=857 | nodes=816
+  20/80 | best_fit=0.7188 avg_fit=0.7099 | mnist=0.6580 fashion=0.7497 | conn=847 avg_conn=848 | nodes=811
+  0/100 | best_fit=0.7716 avg_fit=0.7626 | mnist=0.0000 fashion=0.7420 | conn=846 avg_conn=848 | nodes=814
+Step 1075000 (total 1155000) lr=0.00423
+  100/0 | best_fit=0.7347 avg_fit=0.7288 | mnist=0.7170 fashion=0.0000 | conn=854 avg_conn=856 | nodes=813
+  80/20 | best_fit=0.7425 avg_fit=0.7364 | mnist=0.7438 fashion=0.6927 | conn=850 avg_conn=853 | nodes=812
+  50/50 | best_fit=0.7243 avg_fit=0.7127 | mnist=0.7291 fashion=0.7210 | conn=860 avg_conn=858 | nodes=817
+  20/80 | best_fit=0.7348 avg_fit=0.7242 | mnist=0.6359 fashion=0.7632 | conn=848 avg_conn=848 | nodes=811
+  0/100 | best_fit=0.7484 avg_fit=0.7339 | mnist=0.0000 fashion=0.7450 | conn=856 avg_conn=850 | nodes=817
+Step 1080000 (total 1160000) lr=0.00420
+  100/0 | best_fit=0.7557 avg_fit=0.7511 | mnist=0.7510 fashion=0.0000 | conn=853 avg_conn=856 | nodes=813
+  80/20 | best_fit=0.7117 avg_fit=0.7027 | mnist=0.7374 fashion=0.6225 | conn=853 avg_conn=853 | nodes=812
+  50/50 | best_fit=0.7230 avg_fit=0.7123 | mnist=0.7259 fashion=0.7222 | conn=860 avg_conn=858 | nodes=818
+  20/80 | best_fit=0.7244 avg_fit=0.7120 | mnist=0.6530 fashion=0.7401 | conn=845 avg_conn=848 | nodes=809
+  0/100 | best_fit=0.7809 avg_fit=0.7751 | mnist=0.0000 fashion=0.7690 | conn=852 avg_conn=850 | nodes=814
+Step 1085000 (total 1165000) lr=0.00418
+  100/0 | best_fit=0.7238 avg_fit=0.7181 | mnist=0.7200 fashion=0.0000 | conn=856 avg_conn=856 | nodes=814
+  80/20 | best_fit=0.7178 avg_fit=0.7089 | mnist=0.7303 fashion=0.6862 | conn=852 avg_conn=853 | nodes=812
+  50/50 | best_fit=0.6818 avg_fit=0.6728 | mnist=0.6761 fashion=0.7075 | conn=855 avg_conn=858 | nodes=815
+  20/80 | best_fit=0.7290 avg_fit=0.7194 | mnist=0.6389 fashion=0.7449 | conn=844 avg_conn=847 | nodes=809
+  0/100 | best_fit=0.7220 avg_fit=0.7123 | mnist=0.0000 fashion=0.7190 | conn=847 avg_conn=850 | nodes=814
+Step 1090000 (total 1170000) lr=0.00415
+  100/0 | best_fit=0.7313 avg_fit=0.7253 | mnist=0.7370 fashion=0.0000 | conn=855 avg_conn=856 | nodes=813
+  80/20 | best_fit=0.7109 avg_fit=0.7045 | mnist=0.7154 fashion=0.6796 | conn=849 avg_conn=853 | nodes=812
+  50/50 | best_fit=0.6960 avg_fit=0.6835 | mnist=0.6917 fashion=0.6844 | conn=858 avg_conn=858 | nodes=816
+  20/80 | best_fit=0.7390 avg_fit=0.7299 | mnist=0.6754 fashion=0.7503 | conn=845 avg_conn=847 | nodes=809
+  0/100 | best_fit=0.7277 avg_fit=0.7187 | mnist=0.0000 fashion=0.7190 | conn=849 avg_conn=850 | nodes=813
+Step 1095000 (total 1175000) lr=0.00413
+  100/0 | best_fit=0.7140 avg_fit=0.7071 | mnist=0.7040 fashion=0.0000 | conn=856 avg_conn=856 | nodes=814
+  80/20 | best_fit=0.7406 avg_fit=0.7300 | mnist=0.7594 fashion=0.6162 | conn=852 avg_conn=853 | nodes=813
+  50/50 | best_fit=0.7163 avg_fit=0.7077 | mnist=0.7278 fashion=0.7054 | conn=860 avg_conn=859 | nodes=817
+  20/80 | best_fit=0.7171 avg_fit=0.7086 | mnist=0.6106 fashion=0.7348 | conn=849 avg_conn=847 | nodes=810
+  0/100 | best_fit=0.7244 avg_fit=0.7120 | mnist=0.0000 fashion=0.7300 | conn=857 avg_conn=851 | nodes=817
+Step 1100000 (total 1180000) lr=0.00410
+  100/0 | best_fit=0.7589 avg_fit=0.7523 | mnist=0.7410 fashion=0.0000 | conn=856 avg_conn=856 | nodes=814
+  80/20 | best_fit=0.7183 avg_fit=0.7099 | mnist=0.7273 fashion=0.6497 | conn=852 avg_conn=853 | nodes=812
+  50/50 | best_fit=0.7094 avg_fit=0.6973 | mnist=0.6865 fashion=0.7379 | conn=856 avg_conn=859 | nodes=815
+  20/80 | best_fit=0.7243 avg_fit=0.7125 | mnist=0.6146 fashion=0.7472 | conn=843 avg_conn=847 | nodes=809
+  0/100 | best_fit=0.7479 avg_fit=0.7378 | mnist=0.0000 fashion=0.7560 | conn=846 avg_conn=851 | nodes=812
+Step 1105000 (total 1185000) lr=0.00408
+  100/0 | best_fit=0.7573 avg_fit=0.7527 | mnist=0.7440 fashion=0.0000 | conn=855 avg_conn=856 | nodes=814
+  80/20 | best_fit=0.7345 avg_fit=0.7249 | mnist=0.7396 fashion=0.6829 | conn=856 avg_conn=853 | nodes=813
+  50/50 | best_fit=0.7150 avg_fit=0.7064 | mnist=0.7318 fashion=0.7154 | conn=861 avg_conn=860 | nodes=817
+  20/80 | best_fit=0.7382 avg_fit=0.7317 | mnist=0.6791 fashion=0.7614 | conn=843 avg_conn=847 | nodes=809
+  0/100 | best_fit=0.7687 avg_fit=0.7592 | mnist=0.0000 fashion=0.7670 | conn=858 avg_conn=853 | nodes=817
+Step 1110000 (total 1190000) lr=0.00405
+  100/0 | best_fit=0.7494 avg_fit=0.7444 | mnist=0.7540 fashion=0.0000 | conn=858 avg_conn=856 | nodes=814
+  80/20 | best_fit=0.7238 avg_fit=0.7058 | mnist=0.7512 fashion=0.6649 | conn=852 avg_conn=853 | nodes=813
+  50/50 | best_fit=0.6975 avg_fit=0.6881 | mnist=0.6953 fashion=0.7065 | conn=863 avg_conn=860 | nodes=818
+  20/80 | best_fit=0.7588 avg_fit=0.7494 | mnist=0.6667 fashion=0.7751 | conn=847 avg_conn=847 | nodes=809
+  0/100 | best_fit=0.7503 avg_fit=0.7426 | mnist=0.0000 fashion=0.7540 | conn=854 avg_conn=853 | nodes=817
+Step 1115000 (total 1195000) lr=0.00403
+  100/0 | best_fit=0.7304 avg_fit=0.7239 | mnist=0.7390 fashion=0.0000 | conn=858 avg_conn=856 | nodes=814
+  80/20 | best_fit=0.7531 avg_fit=0.7426 | mnist=0.7594 fashion=0.7184 | conn=858 avg_conn=854 | nodes=814
+  50/50 | best_fit=0.7183 avg_fit=0.7094 | mnist=0.6964 fashion=0.7581 | conn=858 avg_conn=860 | nodes=817
+  20/80 | best_fit=0.7327 avg_fit=0.7246 | mnist=0.5729 fashion=0.7703 | conn=849 avg_conn=847 | nodes=812
+  0/100 | best_fit=0.7629 avg_fit=0.7535 | mnist=0.0000 fashion=0.7540 | conn=856 avg_conn=855 | nodes=818
+Step 1120000 (total 1200000) lr=0.00400
+  100/0 | best_fit=0.7252 avg_fit=0.7185 | mnist=0.7430 fashion=0.0000 | conn=857 avg_conn=856 | nodes=813
+  80/20 | best_fit=0.7192 avg_fit=0.7062 | mnist=0.7216 fashion=0.7136 | conn=854 avg_conn=854 | nodes=814
+  50/50 | best_fit=0.7062 avg_fit=0.6963 | mnist=0.7371 fashion=0.7048 | conn=860 avg_conn=860 | nodes=817
+  20/80 | best_fit=0.7328 avg_fit=0.7260 | mnist=0.6054 fashion=0.7411 | conn=847 avg_conn=847 | nodes=810
+  0/100 | best_fit=0.7448 avg_fit=0.7363 | mnist=0.0000 fashion=0.7400 | conn=857 avg_conn=855 | nodes=817
+Step 1125000 (total 1205000) lr=0.00398
+  100/0 | best_fit=0.7586 avg_fit=0.7497 | mnist=0.7430 fashion=0.0000 | conn=853 avg_conn=856 | nodes=813
+  80/20 | best_fit=0.7436 avg_fit=0.7314 | mnist=0.7380 fashion=0.6893 | conn=857 avg_conn=854 | nodes=814
+  50/50 | best_fit=0.7430 avg_fit=0.7335 | mnist=0.7255 fashion=0.7286 | conn=861 avg_conn=860 | nodes=817
+  20/80 | best_fit=0.7035 avg_fit=0.6953 | mnist=0.6567 fashion=0.7297 | conn=846 avg_conn=848 | nodes=811
+  0/100 | best_fit=0.7482 avg_fit=0.7403 | mnist=0.0000 fashion=0.7500 | conn=859 avg_conn=857 | nodes=818
+Step 1130000 (total 1210000) lr=0.00395
+  100/0 | best_fit=0.7386 avg_fit=0.7310 | mnist=0.7280 fashion=0.0000 | conn=857 avg_conn=856 | nodes=814
+  80/20 | best_fit=0.7260 avg_fit=0.7131 | mnist=0.7302 fashion=0.6946 | conn=854 avg_conn=854 | nodes=814
+  50/50 | best_fit=0.7326 avg_fit=0.7214 | mnist=0.7219 fashion=0.7181 | conn=858 avg_conn=860 | nodes=816
+  20/80 | best_fit=0.7505 avg_fit=0.7412 | mnist=0.7219 fashion=0.7601 | conn=849 avg_conn=848 | nodes=810
+  0/100 | best_fit=0.7427 avg_fit=0.7348 | mnist=0.0000 fashion=0.7490 | conn=854 avg_conn=857 | nodes=817
+Step 1135000 (total 1215000) lr=0.00393
+  100/0 | best_fit=0.7441 avg_fit=0.7305 | mnist=0.7300 fashion=0.0000 | conn=855 avg_conn=856 | nodes=814
+  80/20 | best_fit=0.7205 avg_fit=0.7055 | mnist=0.7419 fashion=0.6711 | conn=857 avg_conn=854 | nodes=814
+  50/50 | best_fit=0.7273 avg_fit=0.7186 | mnist=0.7451 fashion=0.7227 | conn=863 avg_conn=860 | nodes=819
+  20/80 | best_fit=0.7488 avg_fit=0.7408 | mnist=0.6720 fashion=0.7457 | conn=847 avg_conn=847 | nodes=810
+  0/100 | best_fit=0.7819 avg_fit=0.7753 | mnist=0.0000 fashion=0.7700 | conn=861 avg_conn=857 | nodes=817
+Step 1140000 (total 1220000) lr=0.00390
+  100/0 | best_fit=0.7202 avg_fit=0.7102 | mnist=0.7170 fashion=0.0000 | conn=859 avg_conn=856 | nodes=814
+  80/20 | best_fit=0.7389 avg_fit=0.7322 | mnist=0.7421 fashion=0.7136 | conn=857 avg_conn=854 | nodes=815
+  50/50 | best_fit=0.6978 avg_fit=0.6880 | mnist=0.7008 fashion=0.6931 | conn=858 avg_conn=860 | nodes=816
+  20/80 | best_fit=0.7581 avg_fit=0.7486 | mnist=0.6935 fashion=0.7703 | conn=847 avg_conn=847 | nodes=810
+  0/100 | best_fit=0.7744 avg_fit=0.7657 | mnist=0.0000 fashion=0.7690 | conn=857 avg_conn=857 | nodes=817
+Step 1145000 (total 1225000) lr=0.00388
+  100/0 | best_fit=0.7463 avg_fit=0.7357 | mnist=0.7380 fashion=0.0000 | conn=857 avg_conn=857 | nodes=814
+  80/20 | best_fit=0.7238 avg_fit=0.7072 | mnist=0.7240 fashion=0.6847 | conn=860 avg_conn=854 | nodes=814
+  50/50 | best_fit=0.7075 avg_fit=0.6965 | mnist=0.7096 fashion=0.7207 | conn=862 avg_conn=860 | nodes=816
+  20/80 | best_fit=0.7300 avg_fit=0.7198 | mnist=0.6882 fashion=0.7469 | conn=846 avg_conn=847 | nodes=811
+  0/100 | best_fit=0.7570 avg_fit=0.7479 | mnist=0.0000 fashion=0.7590 | conn=856 avg_conn=857 | nodes=817
+Step 1150000 (total 1230000) lr=0.00385
+  100/0 | best_fit=0.7296 avg_fit=0.7196 | mnist=0.7280 fashion=0.0000 | conn=854 avg_conn=857 | nodes=813
+  80/20 | best_fit=0.7465 avg_fit=0.7344 | mnist=0.7394 fashion=0.7467 | conn=853 avg_conn=854 | nodes=813
+  50/50 | best_fit=0.7449 avg_fit=0.7324 | mnist=0.7490 fashion=0.7387 | conn=858 avg_conn=860 | nodes=817
+  20/80 | best_fit=0.7607 avg_fit=0.7493 | mnist=0.6699 fashion=0.7598 | conn=843 avg_conn=847 | nodes=809
+  0/100 | best_fit=0.7517 avg_fit=0.7451 | mnist=0.0000 fashion=0.7380 | conn=856 avg_conn=857 | nodes=817
+Step 1155000 (total 1235000) lr=0.00383
+  100/0 | best_fit=0.7609 avg_fit=0.7521 | mnist=0.7580 fashion=0.0000 | conn=852 avg_conn=856 | nodes=813
+  80/20 | best_fit=0.7070 avg_fit=0.6988 | mnist=0.7251 fashion=0.6939 | conn=853 avg_conn=855 | nodes=812
+  50/50 | best_fit=0.6943 avg_fit=0.6878 | mnist=0.6667 fashion=0.7166 | conn=860 avg_conn=860 | nodes=818
+  20/80 | best_fit=0.7394 avg_fit=0.7285 | mnist=0.7039 fashion=0.7469 | conn=848 avg_conn=847 | nodes=810
+  0/100 | best_fit=0.7724 avg_fit=0.7644 | mnist=0.0000 fashion=0.7680 | conn=859 avg_conn=858 | nodes=819
+Step 1160000 (total 1240000) lr=0.00380
+  100/0 | best_fit=0.7384 avg_fit=0.7309 | mnist=0.7370 fashion=0.0000 | conn=857 avg_conn=856 | nodes=814
+  80/20 | best_fit=0.7218 avg_fit=0.7112 | mnist=0.7278 fashion=0.6476 | conn=853 avg_conn=855 | nodes=813
+  50/50 | best_fit=0.7114 avg_fit=0.7032 | mnist=0.6908 fashion=0.7403 | conn=857 avg_conn=860 | nodes=816
+  20/80 | best_fit=0.7542 avg_fit=0.7448 | mnist=0.6482 fashion=0.7728 | conn=849 avg_conn=847 | nodes=809
+  0/100 | best_fit=0.7479 avg_fit=0.7433 | mnist=0.0000 fashion=0.7430 | conn=856 avg_conn=858 | nodes=817
+Step 1165000 (total 1245000) lr=0.00378
+  100/0 | best_fit=0.7525 avg_fit=0.7459 | mnist=0.7530 fashion=0.0000 | conn=854 avg_conn=856 | nodes=814
+  80/20 | best_fit=0.7296 avg_fit=0.7183 | mnist=0.7228 fashion=0.7448 | conn=857 avg_conn=855 | nodes=816
+  50/50 | best_fit=0.6846 avg_fit=0.6737 | mnist=0.6832 fashion=0.7059 | conn=859 avg_conn=861 | nodes=818
+  20/80 | best_fit=0.7538 avg_fit=0.7439 | mnist=0.6256 fashion=0.7795 | conn=845 avg_conn=847 | nodes=810
+  0/100 | best_fit=0.7415 avg_fit=0.7301 | mnist=0.0000 fashion=0.7540 | conn=854 avg_conn=857 | nodes=817
+Step 1170000 (total 1250000) lr=0.00375
+  100/0 | best_fit=0.7361 avg_fit=0.7210 | mnist=0.7230 fashion=0.0000 | conn=860 avg_conn=856 | nodes=815
+  80/20 | best_fit=0.7296 avg_fit=0.7195 | mnist=0.7234 fashion=0.7075 | conn=853 avg_conn=855 | nodes=813
+  50/50 | best_fit=0.7053 avg_fit=0.6970 | mnist=0.6712 fashion=0.7308 | conn=860 avg_conn=861 | nodes=818
+  20/80 | best_fit=0.7539 avg_fit=0.7462 | mnist=0.7487 fashion=0.7540 | conn=846 avg_conn=847 | nodes=810
+  0/100 | best_fit=0.7376 avg_fit=0.7297 | mnist=0.0000 fashion=0.7220 | conn=855 avg_conn=857 | nodes=817
+Step 1175000 (total 1255000) lr=0.00373
+  100/0 | best_fit=0.7502 avg_fit=0.7425 | mnist=0.7450 fashion=0.0000 | conn=862 avg_conn=857 | nodes=815
+  80/20 | best_fit=0.6903 avg_fit=0.6841 | mnist=0.7127 fashion=0.6429 | conn=860 avg_conn=856 | nodes=815
+  50/50 | best_fit=0.7369 avg_fit=0.7261 | mnist=0.7593 fashion=0.7117 | conn=859 avg_conn=861 | nodes=817
+  20/80 | best_fit=0.7193 avg_fit=0.7112 | mnist=0.6416 fashion=0.7340 | conn=850 avg_conn=847 | nodes=810
+  0/100 | best_fit=0.7490 avg_fit=0.7396 | mnist=0.0000 fashion=0.7480 | conn=853 avg_conn=857 | nodes=817
+Step 1180000 (total 1260000) lr=0.00370
+  100/0 | best_fit=0.7663 avg_fit=0.7582 | mnist=0.7430 fashion=0.0000 | conn=859 avg_conn=857 | nodes=814
+  80/20 | best_fit=0.7420 avg_fit=0.7332 | mnist=0.7203 fashion=0.7236 | conn=855 avg_conn=856 | nodes=813
+  50/50 | best_fit=0.7016 avg_fit=0.6933 | mnist=0.6977 fashion=0.7211 | conn=860 avg_conn=861 | nodes=817
+  20/80 | best_fit=0.7161 avg_fit=0.7054 | mnist=0.6584 fashion=0.7381 | conn=850 avg_conn=847 | nodes=811
+  0/100 | best_fit=0.7763 avg_fit=0.7691 | mnist=0.0000 fashion=0.7640 | conn=856 avg_conn=857 | nodes=819
+Step 1185000 (total 1265000) lr=0.00368
+  100/0 | best_fit=0.7326 avg_fit=0.7265 | mnist=0.7540 fashion=0.0000 | conn=858 avg_conn=857 | nodes=814
+  80/20 | best_fit=0.7227 avg_fit=0.7112 | mnist=0.7450 fashion=0.6900 | conn=858 avg_conn=856 | nodes=815
+  50/50 | best_fit=0.6721 avg_fit=0.6621 | mnist=0.6549 fashion=0.7041 | conn=860 avg_conn=861 | nodes=816
+  20/80 | best_fit=0.7467 avg_fit=0.7386 | mnist=0.6528 fashion=0.7602 | conn=853 avg_conn=847 | nodes=811
+  0/100 | best_fit=0.7504 avg_fit=0.7430 | mnist=0.0000 fashion=0.7500 | conn=858 avg_conn=858 | nodes=817
+Step 1190000 (total 1270000) lr=0.00365
+  100/0 | best_fit=0.7271 avg_fit=0.7166 | mnist=0.7380 fashion=0.0000 | conn=862 avg_conn=857 | nodes=815
+  80/20 | best_fit=0.7118 avg_fit=0.7041 | mnist=0.7129 fashion=0.7286 | conn=856 avg_conn=856 | nodes=814
+  50/50 | best_fit=0.6917 avg_fit=0.6845 | mnist=0.6960 fashion=0.6780 | conn=860 avg_conn=861 | nodes=818
+  20/80 | best_fit=0.7428 avg_fit=0.7368 | mnist=0.6789 fashion=0.7455 | conn=846 avg_conn=847 | nodes=810
+  0/100 | best_fit=0.7388 avg_fit=0.7287 | mnist=0.0000 fashion=0.7470 | conn=857 avg_conn=858 | nodes=818
+Step 1195000 (total 1275000) lr=0.00363
+  100/0 | best_fit=0.7530 avg_fit=0.7456 | mnist=0.7450 fashion=0.0000 | conn=856 avg_conn=858 | nodes=813
+  80/20 | best_fit=0.7405 avg_fit=0.7299 | mnist=0.7244 fashion=0.7081 | conn=855 avg_conn=855 | nodes=813
+  50/50 | best_fit=0.7038 avg_fit=0.6949 | mnist=0.7119 fashion=0.7008 | conn=866 avg_conn=861 | nodes=819
+  20/80 | best_fit=0.7503 avg_fit=0.7429 | mnist=0.6620 fashion=0.7598 | conn=846 avg_conn=847 | nodes=809
+  0/100 | best_fit=0.7465 avg_fit=0.7366 | mnist=0.0000 fashion=0.7600 | conn=859 avg_conn=858 | nodes=818
+Step 1200000 (total 1280000) lr=0.00360
+  100/0 | best_fit=0.7179 avg_fit=0.7103 | mnist=0.7050 fashion=0.0000 | conn=860 avg_conn=858 | nodes=815
+  80/20 | best_fit=0.7222 avg_fit=0.7155 | mnist=0.7104 fashion=0.6985 | conn=854 avg_conn=855 | nodes=813
+  50/50 | best_fit=0.7432 avg_fit=0.7337 | mnist=0.6851 fashion=0.7668 | conn=862 avg_conn=861 | nodes=816
+  20/80 | best_fit=0.7352 avg_fit=0.7272 | mnist=0.6414 fashion=0.7431 | conn=846 avg_conn=847 | nodes=809
+  0/100 | best_fit=0.7673 avg_fit=0.7618 | mnist=0.0000 fashion=0.7690 | conn=859 avg_conn=858 | nodes=817
+
+=== Training Complete ===
+Total steps: 80000 (warmup) + 1200000 (niche) = 1280000
+Niche 100/0: id=3952 fitness=0.7179 mnist_acc=0.7050 fashion_acc=0.0000 connections=860 nodes=815 gen=126
+Niche 80/20: id=4068 fitness=0.7222 mnist_acc=0.7104 fashion_acc=0.6985 connections=854 nodes=813 gen=126
+Niche 50/50: id=4101 fitness=0.7432 mnist_acc=0.6851 fashion_acc=0.7668 connections=862 nodes=816 gen=126
+Niche 20/80: id=4275 fitness=0.7352 mnist_acc=0.6414 fashion_acc=0.7431 connections=846 nodes=809 gen=126
+Niche 0/100: id=4365 fitness=0.7673 mnist_acc=0.0000 fashion_acc=0.7690 connections=859 nodes=817 gen=126
+
+=== Cross-Evaluation (best individual from each niche on full datasets) ===
+  100/0 (id=3952): MNIST=0.7315 (43887/60000)  Fashion=0.0000 (0/60000)  connections=860 nodes=815
+  80/20 (id=4068): MNIST=0.7248 (43486/60000)  Fashion=0.6740 (40437/60000)  connections=854 nodes=813
+  50/50 (id=4101): MNIST=0.6973 (41838/60000)  Fashion=0.7134 (42803/60000)  connections=862 nodes=816
+  20/80 (id=4275): MNIST=0.6496 (38979/60000)  Fashion=0.7511 (45065/60000)  connections=846 nodes=809
+  0/100 (id=4365): MNIST=0.0061 (368/60000)  Fashion=0.7449 (44692/60000)  connections=859 nodes=817

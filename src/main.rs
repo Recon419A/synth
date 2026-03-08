@@ -10,6 +10,13 @@ use synth::genome::innovation::InnovationTracker;
 use synth::population::niche::{clone_population, Niche};
 use synth::population::population::Population;
 
+/// Linear learning rate decay from lr_start to lr_end over total_steps.
+fn learning_rate(config: &Config, global_step: u64) -> f32 {
+    let total_steps = config.max_steps + config.niche_steps;
+    let t = (global_step as f32 / total_steps as f32).min(1.0);
+    config.learning_rate_start + (config.learning_rate_end - config.learning_rate_start) * t
+}
+
 fn main() {
     let config = Config::default();
     let mut rng = StdRng::seed_from_u64(config.seed);
@@ -67,22 +74,24 @@ fn main() {
     let mut warmup_niche = Niche::new(population, warmup_stream, "warmup".into());
 
     let mut step = 0u64;
-    let mut prev_best_fitness = f32::NEG_INFINITY;
+    let mut prev_avg_fitness = f32::NEG_INFINITY;
     let mut stable_count: u32 = 0;
     let mut warmup_complete = false;
 
     loop {
-        warmup_niche.train_step(config.learning_rate, &mut rng);
+        let lr = learning_rate(&config, step);
+        warmup_niche.train_step(lr, &mut rng);
         step += 1;
 
         if step % config.log_interval == 0 {
             let best = warmup_niche.best_individual();
             println!(
-                "Step {:>7} | gen {:>3} | best_fit={:.4} avg_fit={:.4} | best_conn={} avg_conn={:.0} | nodes={}",
+                "Step {:>7} | gen {:>3} | best_fit={:.4} avg_fit={:.4} | lr={:.5} | best_conn={} avg_conn={:.0} | nodes={}",
                 step,
                 warmup_niche.population.generation,
                 warmup_niche.best_fitness(),
                 warmup_niche.avg_fitness(),
+                lr,
                 best.network.connection_count,
                 warmup_niche.avg_connections(),
                 best.genome.nodes.len(),
@@ -90,28 +99,30 @@ fn main() {
         }
 
         if step % config.evolve_interval == 0 {
-            // Check for stabilization before evolving
-            let current_best = warmup_niche.best_fitness();
-            let delta = (current_best - prev_best_fitness).abs();
+            // Check for stabilization only after minimum warm-up period
+            if step >= config.min_warmup_steps {
+                let current_avg = warmup_niche.avg_fitness();
+                let delta = (current_avg - prev_avg_fitness).abs();
 
-            if delta < config.stabilization_threshold {
-                stable_count += 1;
-                println!(
-                    "  [stabilization] delta={:.4} < {:.4}, count={}/{}",
-                    delta, config.stabilization_threshold, stable_count, config.stabilization_patience,
-                );
-            } else {
-                stable_count = 0;
-            }
-            prev_best_fitness = current_best;
+                if delta < config.stabilization_threshold {
+                    stable_count += 1;
+                    println!(
+                        "  [stabilization] avg_delta={:.4} < {:.4}, count={}/{}",
+                        delta, config.stabilization_threshold, stable_count, config.stabilization_patience,
+                    );
+                } else {
+                    stable_count = 0;
+                }
+                prev_avg_fitness = current_avg;
 
-            if stable_count >= config.stabilization_patience {
-                println!(
-                    "\n  Fitness stabilized at {:.4} after {} steps, {} generations",
-                    current_best, step, warmup_niche.population.generation,
-                );
-                warmup_complete = true;
-                break;
+                if stable_count >= config.stabilization_patience {
+                    println!(
+                        "\n  Fitness stabilized (avg={:.4}) after {} steps, {} generations",
+                        current_avg, step, warmup_niche.population.generation,
+                    );
+                    warmup_complete = true;
+                    break;
+                }
             }
 
             warmup_niche.evolve(&mut tracker, &config.evolution, &mut rng);
@@ -178,13 +189,14 @@ fn main() {
     let mut niche_step = 0u64;
 
     loop {
+        let lr = learning_rate(&config, step + niche_step);
         for niche in &mut niches {
-            niche.train_step(config.learning_rate, &mut rng);
+            niche.train_step(lr, &mut rng);
         }
         niche_step += 1;
 
         if niche_step % config.log_interval == 0 {
-            println!("Step {:>7} (total {:>7})", niche_step, step + niche_step);
+            println!("Step {:>7} (total {:>7}) lr={:.5}", niche_step, step + niche_step, lr);
             for niche in &niches {
                 let best = niche.best_individual();
                 println!(

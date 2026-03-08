@@ -9,13 +9,16 @@ pub struct Config {
     pub input_count: u32,
     pub output_count: u32,
     pub initial_connection_fraction: f32,
-    pub learning_rate: f32,
+    pub learning_rate_start: f32,
+    pub learning_rate_end: f32,
     pub log_interval: u64,
     pub evolve_interval: u64,
     pub max_steps: u64,
     /// After warm-up stabilizes, how many more steps to run each niche.
     pub niche_steps: u64,
-    /// Best fitness delta below this for `stabilization_patience` consecutive
+    /// Minimum warm-up steps before stabilization detection begins.
+    pub min_warmup_steps: u64,
+    /// Avg fitness delta below this for `stabilization_patience` consecutive
     /// evolve intervals triggers the split.
     pub stabilization_threshold: f32,
     pub stabilization_patience: u32,
@@ -33,11 +36,13 @@ impl Default for Config {
             input_count: 784,
             output_count: 20,
             initial_connection_fraction: 0.05,
-            learning_rate: 0.01,
+            learning_rate_start: 0.01,
+            learning_rate_end: 0.001,
             log_interval: 5000,
             evolve_interval: 10_000,
             max_steps: 600_000,
             niche_steps: 1_200_000,
+            min_warmup_steps: 200_000,
             stabilization_threshold: 0.01,
             stabilization_patience: 3,
             evolution: EvolutionConfig::default(),

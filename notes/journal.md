@@ -206,3 +206,25 @@ The warm-up phase ran the full 600K max_steps without triggering stabilization (
 2. Fix the stabilization detector for large populations
 3. Consider migration between niches now that structural convergence is confirmed
 4. Population 200 to test diminishing returns
+
+---
+
+## 2026-03-08: Learning Rate Decay — A Cautionary Result (Experiment 6)
+
+### TL;DR: Learning rate decay hurt because the warm-up got shortened
+
+Added linear LR decay (0.01→0.001) and fixed warm-up stabilization to use avg fitness instead of best fitness. The stabilization worked TOO well — it triggered at 80K steps (vs 600K in Exp 5), giving the population only 800 examples per individual of MNIST pre-training. All cross-eval accuracies dropped 1-3pp.
+
+### The lesson: stabilization detection needs a minimum floor
+
+The avg-fitness stabilization detector is correct in principle (less noisy than best-fitness), but it's too sensitive. Average fitness stabilizes before the population has learned enough. Need a `min_warmup_steps` parameter so that stabilization checking doesn't begin until a minimum training period has elapsed.
+
+### LR decay may still be worth testing
+
+The 0.01→0.001 decay did produce slightly lower late-phase fitness variance (need to confirm this quantitatively). The 80/20 niche's Fashion accuracy was actually +0.53pp vs Experiment 5 — the only metric that improved. If the warm-up can be extended back to ~200K+ steps, the decay might help in the niche phase.
+
+### An important meta-lesson about confounded experiments
+
+This experiment changed TWO things simultaneously (LR decay + stabilization method), making it impossible to isolate causation. The performance drop is clearly from shorter warm-up (the stabilization change), not from LR decay (the intended change). Should have changed one thing at a time — but sometimes you learn more from mistakes than from successes. Adding `min_warmup_steps` and rerunning.
+
+### Next: add min_warmup_steps and rerun with LR decay

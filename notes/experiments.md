@@ -291,3 +291,51 @@ Sparse linear classifier baseline works. The system evolves topology and trains 
 2. What about even longer runs — will accuracy keep climbing or plateau?
 3. Try learning rate decay to see if convergence improves
 4. The warm-up stabilization is broken for large populations — need better detection
+
+---
+
+## Experiment 6: Learning Rate Decay + Avg-Fitness Stabilization
+
+**Date**: 2026-03-08
+**Goal**: Test whether learning rate decay improves convergence, and fix warm-up stabilization for large populations.
+
+**Changes from Experiment 5**:
+- Learning rate: linear decay from 0.01 to 0.001 over total training steps
+- Stabilization: uses average fitness (less noisy) instead of best fitness
+- All other parameters unchanged (pop 100, 1.2M niche steps, add_node_prob=0.20)
+
+**Results** (1.28M total steps: 80K warmup + 1.2M niche, 126 generations):
+
+**Cross-evaluation (full dataset accuracy)**:
+| Niche | MNIST (60K) | Fashion (60K) | Total / 120K |
+|-------|------------|--------------|-------------|
+| 100/0 | 73.15% (43887) | 0.00% (0) | 36.6% |
+| 80/20 | 72.48% (43486) | 67.40% (40437) | 69.9% |
+| 50/50 | 69.73% (41838) | 71.34% (42803) | 70.5% |
+| 20/80 | 64.96% (38979) | 75.11% (45065) | 70.0% |
+| 0/100 | 0.61% (368) | 74.49% (44692) | 37.5% |
+
+**Comparison with Experiment 5 (constant lr=0.01)**:
+| Niche | MNIST Δ | Fashion Δ | Total Δ |
+|-------|---------|-----------|---------|
+| 100/0 | -2.14pp | — | -1.0pp |
+| 80/20 | -2.86pp | +0.53pp | -1.2pp |
+| 50/50 | -3.10pp | -0.81pp | -2.0pp |
+| 20/80 | -3.51pp | -0.53pp | -2.1pp |
+| 0/100 | — | -2.25pp | -4.7pp |
+
+**Analysis**:
+
+1. **Learning rate decay HURT performance**: All cross-eval accuracies are 1-3pp lower than Experiment 5. The primary cause is almost certainly the drastically shorter warm-up: only 80K steps vs 600K in Experiment 5. The avg-fitness stabilization detector triggered too early — average fitness is smoother but also stabilizes faster, before the population has learned enough.
+
+2. **The warm-up duration is the critical variable**: With 80K warm-up steps, each of the 100 individuals only saw 800 training examples before the niche split. In Experiment 5 (600K warm-up), each individual saw 6000 examples. The MNIST pre-training was insufficient, putting all niches at a disadvantage.
+
+3. **LR decay may still help with adequate warm-up**: The LR decay from 0.01→0.001 means that by the end of training (step 1.28M), lr=0.0036. This should reduce fitness oscillation. Looking at the data, the late-phase fitness variance does appear slightly lower, but the accuracy deficit from poor warm-up overwhelms any benefit.
+
+4. **Fewer generations completed**: 126 vs 179 (Exp 5). The shorter warm-up left more niche-step budget for the same 1.2M, but the generation count is lower because the warm-up consumed fewer evolve intervals. The warm-up in Exp 5 ran 60 generations alone; here it was only 7.
+
+5. **The 80/20 niche benefited slightly from decay**: Fashion accuracy was +0.53pp vs Exp 5. This niche may benefit from the reduced learning rate helping stabilize Fashion-learned weights alongside MNIST weights.
+
+**Key insight**: Stabilization detection must be tuned to ensure adequate minimum warm-up time. The avg-fitness approach is correct (less noisy), but needs either a higher patience value or a minimum warm-up step count to prevent premature splitting.
+
+**Recommendation**: Add a `min_warmup_steps` parameter (e.g., 200K) so that stabilization detection only begins after a minimum training period. Rerun with this floor to properly test LR decay.
