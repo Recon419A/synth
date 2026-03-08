@@ -30,7 +30,7 @@ impl Default for EvolutionConfig {
 pub struct Population {
     pub individuals: Vec<Individual>,
     pub generation: u32,
-    next_individual_id: u32,
+    pub next_individual_id: u32,
 }
 
 impl Population {
@@ -70,49 +70,57 @@ impl Population {
     }
 
     /// Evolutionary step: cull bottom performers, breed replacements from top performers.
+    /// Survivors keep their networks and fitness trackers intact.
     pub fn evolve(
         &mut self,
         tracker: &mut InnovationTracker,
         config: &EvolutionConfig,
         rng: &mut impl Rng,
     ) {
-        // Write trained weights back to genomes
+        // Write trained weights back to genomes (needed for crossover)
         for ind in &mut self.individuals {
             ind.network.write_weights_to_genome(&mut ind.genome);
         }
 
-        // Cull bottom fraction
+        // Identify survivors (top performers)
         let survivor_indices = cull(&self.individuals, config.cull_fraction);
+        let survivor_set: std::collections::HashSet<usize> =
+            survivor_indices.iter().copied().collect();
+
+        // Partition: move survivors out intact, drop the rest
+        let old = std::mem::take(&mut self.individuals);
         let mut survivors: Vec<Individual> = Vec::with_capacity(survivor_indices.len());
-        // Move survivors out (we need to take ownership)
-        let old_individuals = std::mem::take(&mut self.individuals);
-        // Sort survivor indices descending so we can swap_remove without invalidating
-        let mut sorted_survivor = survivor_indices.clone();
-        sorted_survivor.sort();
-        for &idx in &sorted_survivor {
-            // We'll clone genomes from old_individuals for survivors
-            let ind = &old_individuals[idx];
-            survivors.push(Individual::from_genome(
-                ind.genome.clone(),
-                ind.id,
-                config.fitness_window,
-            ));
+        for (i, ind) in old.into_iter().enumerate() {
+            if survivor_set.contains(&i) {
+                survivors.push(ind);
+            }
         }
 
-        // Breed new individuals to fill population
+        let survivor_count = survivors.len();
+
+        // Breed offspring from survivors only
         let target_size = config.population_size;
         let mut new_pop = survivors;
 
         while new_pop.len() < target_size {
-            let idx_a = tournament_select(&new_pop, config.tournament_size.min(new_pop.len()), rng);
-            let idx_b = tournament_select(&new_pop, config.tournament_size.min(new_pop.len()), rng);
+            // Select parents from survivors only (indices 0..survivor_count)
+            let idx_a = tournament_select(
+                &new_pop[..survivor_count],
+                config.tournament_size.min(survivor_count),
+                rng,
+            );
+            let idx_b = tournament_select(
+                &new_pop[..survivor_count],
+                config.tournament_size.min(survivor_count),
+                rng,
+            );
 
-            let (fitter, lesser) = if new_pop[idx_a].fitness_score() >= new_pop[idx_b].fitness_score()
-            {
-                (&new_pop[idx_a].genome, &new_pop[idx_b].genome)
-            } else {
-                (&new_pop[idx_b].genome, &new_pop[idx_a].genome)
-            };
+            let (fitter, lesser) =
+                if new_pop[idx_a].fitness_score() >= new_pop[idx_b].fitness_score() {
+                    (&new_pop[idx_a].genome, &new_pop[idx_b].genome)
+                } else {
+                    (&new_pop[idx_b].genome, &new_pop[idx_a].genome)
+                };
 
             let mut child_genome = crossover(fitter, lesser, rng);
             mutate(&mut child_genome, tracker, &config.mutation, rng);
@@ -129,9 +137,6 @@ impl Population {
         self.individuals = new_pop;
         self.generation += 1;
         tracker.new_generation();
-
-        // Drop old individuals
-        drop(old_individuals);
     }
 
     /// Best individual's fitness score.

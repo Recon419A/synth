@@ -11,6 +11,10 @@ pub struct MutationConfig {
     pub add_connection_prob: f32,
     pub add_node_prob: f32,
     pub mutate_weight_prob: f32,
+    /// Per-weight chance of being perturbed when weight mutation fires.
+    /// Previous behavior was effectively 1.0 (all weights), which is
+    /// far too aggressive for a system where SGD already trains weights.
+    pub per_weight_perturb_prob: f32,
     pub weight_perturb_stddev: f32,
     pub weight_reset_prob: f32,
     pub toggle_connection_prob: f32,
@@ -20,13 +24,14 @@ pub struct MutationConfig {
 impl Default for MutationConfig {
     fn default() -> Self {
         MutationConfig {
-            add_connection_prob: 0.05,
-            add_node_prob: 0.03,
+            add_connection_prob: 0.15,
+            add_node_prob: 0.10,
             mutate_weight_prob: 0.8,
+            per_weight_perturb_prob: 0.10,
             weight_perturb_stddev: 0.1,
-            weight_reset_prob: 0.1,
+            weight_reset_prob: 0.01,
             toggle_connection_prob: 0.01,
-            mutate_activation_prob: 0.05,
+            mutate_activation_prob: 0.10,
         }
     }
 }
@@ -174,9 +179,13 @@ pub fn add_node(
     true
 }
 
-/// Perturb connection weights with gaussian noise, or rarely reset them.
+/// Perturb a subset of connection weights with gaussian noise, or rarely reset them.
+/// Only touches each weight with probability `per_weight_perturb_prob`.
 pub fn mutate_weights(genome: &mut Genome, config: &MutationConfig, rng: &mut impl Rng) {
     for conn in &mut genome.connections {
+        if rng.random::<f32>() >= config.per_weight_perturb_prob {
+            continue;
+        }
         if rng.random::<f32>() < config.weight_reset_prob {
             conn.weight = rng.random::<f32>() * 2.0 - 1.0;
         } else {
