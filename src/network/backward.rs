@@ -1,5 +1,4 @@
 use super::phenotype::Network;
-use crate::genome::node::NodeKind;
 
 impl Network {
     /// Backpropagate cross-entropy loss and update weights via SGD.
@@ -16,31 +15,33 @@ impl Network {
                 self.softmax_output[i] - if i == target { 1.0 } else { 0.0 };
         }
 
-        // Reverse topo order: backpropagate through hidden and output nodes
-        for ni in (0..self.node_count).rev() {
-            match self.node_kinds[ni] {
-                NodeKind::Input | NodeKind::Bias => continue,
-                _ => {}
-            }
+        // Reverse topo order: only hidden and output nodes (input/bias are contiguous at front)
+        for ni in (self.input_bias_count..self.node_count).rev() {
+            // Safety: ni < node_count, all arrays have node_count entries
+            let act_deriv = unsafe {
+                self.activations.get_unchecked(ni).derivative(
+                    *self.pre_activations.get_unchecked(ni),
+                    *self.post_activations.get_unchecked(ni),
+                )
+            };
+            let delta = unsafe { *self.gradients.get_unchecked(ni) } * act_deriv;
 
-            let act_deriv = self.activations[ni].derivative(
-                self.pre_activations[ni],
-                self.post_activations[ni],
-            );
-            let delta = self.gradients[ni] * act_deriv;
-
-            let (start, end) = self.conn_ranges[ni];
+            let (start, end) = unsafe { *self.conn_ranges.get_unchecked(ni) };
             for j in start..end {
-                let from_idx = self.connections[j].from_idx;
-                let w_idx = self.connections[j].weight_idx;
-                let old_weight = self.weights[w_idx];
+                // Safety: j in valid connection range, from_idx < node_count, weight_idx < weights.len()
+                unsafe {
+                    let conn = self.connections.get_unchecked(j);
+                    let from_idx = conn.from_idx;
+                    let w_idx = conn.weight_idx;
+                    let old_weight = *self.weights.get_unchecked(w_idx);
 
-                // Propagate gradient upstream before modifying weight
-                self.gradients[from_idx] += delta * old_weight;
+                    // Propagate gradient upstream before modifying weight
+                    *self.gradients.get_unchecked_mut(from_idx) += delta * old_weight;
 
-                // SGD weight update
-                let dw = delta * self.post_activations[from_idx];
-                self.weights[w_idx] -= learning_rate * dw;
+                    // SGD weight update
+                    let dw = delta * *self.post_activations.get_unchecked(from_idx);
+                    *self.weights.get_unchecked_mut(w_idx) -= learning_rate * dw;
+                }
             }
         }
 

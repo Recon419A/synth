@@ -15,6 +15,8 @@ pub struct Network {
     pub input_count: usize,
     pub output_count: usize,
     pub node_count: usize,
+    /// Number of input + bias nodes (contiguous at start of topo order).
+    pub input_bias_count: usize,
     pub activations: Vec<Activation>,
     pub node_kinds: Vec<NodeKind>,
     pub connections: Vec<CompiledConnection>,
@@ -119,6 +121,7 @@ impl Network {
             .copied()
             .collect();
 
+        let input_bias_count = inputs_bias.len();
         let output_start = topo_order.len() - output_count;
 
         // Build index map: node_id -> position in topo_order
@@ -173,6 +176,7 @@ impl Network {
             input_count,
             output_count,
             node_count,
+            input_bias_count,
             activations,
             node_kinds,
             connections: compiled,

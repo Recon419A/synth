@@ -302,3 +302,29 @@ After 8 experiments, the basic system design feels stable. The main hyperparamet
 4. **Fitness landscape** — should multi-task breadth be explicitly rewarded?
 
 Each of these is a qualitative shift, not a hyperparameter tweak. Time to pick the highest-leverage one.
+
+---
+
+## Performance Optimization: 70min → 3min (22.5x speedup)
+
+### Phase 1: Rayon parallelism (Experiment 9, commit 8d656a1)
+- Rc→Arc for thread safety, zero-copy input sampling, par_iter_mut on individuals and niches
+- Result: 70min → 15min (4.5x)
+
+### Phase 2: Profiling-guided hot-path optimization
+Profiled with `perf record` (~783K samples). Top hot spots:
+- forward.rs inner loop (weighted sum): 20.08%
+- forward.rs input copy + NodeKind match: 13.83%
+- backward.rs inner loop (gradient prop + weight update): 19.26%
+- backward.rs reverse topo + match: 7.22%
+- Bounds checking (index.rs): ~5.9%
+- Rayon/crossbeam overhead: ~8.7%
+
+Three optimizations applied:
+1. **Eliminate NodeKind match**: Store `input_bias_count` in Network. Forward/backward loops skip input/bias nodes by range instead of per-node match. Saves ~13% (forward match + backward match).
+2. **Unsafe get_unchecked**: All indices in connection loops come from compiled topology and are provably valid. Eliminates bounds checks in the hottest inner loops. Saves ~6%.
+3. **Batched training**: Pre-sample 100 examples, then train all individuals in one rayon dispatch per batch. Each rayon task does 100 forward+backward passes (500K FLOPs) instead of 1 (5K FLOPs). Reduces rayon dispatch overhead from ~9% to negligible.
+
+Result: 15min → 3min 7sec (4.8x). Total: 70min → 3min (22.5x).
+
+Cross-evaluation results are consistent with previous experiments — no accuracy regression from optimizations.

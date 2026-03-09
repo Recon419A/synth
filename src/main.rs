@@ -78,10 +78,11 @@ fn main() {
     let mut prev_avg_fitness = f32::NEG_INFINITY;
     let mut stable_count: u32 = 0;
     let mut warmup_complete = false;
+    let batch_size: u64 = 100; // Must evenly divide log_interval and evolve_interval
 
     loop {
-        warmup_niche.train_step(config.learning_rate_start);
-        step += 1;
+        warmup_niche.train_batch(config.learning_rate_start, batch_size as usize);
+        step += batch_size;
 
         if step % config.log_interval == 0 {
             let best = warmup_niche.best_individual();
@@ -192,9 +193,9 @@ fn main() {
     loop {
         let lr = niche_learning_rate(&config, niche_step);
         niches.par_iter_mut().for_each(|niche| {
-            niche.train_step(lr);
+            niche.train_batch(lr, batch_size as usize);
         });
-        niche_step += 1;
+        niche_step += batch_size;
 
         if niche_step % config.log_interval == 0 {
             println!("Step {:>7} (total {:>7}) lr={:.5}", niche_step, step + niche_step, lr);

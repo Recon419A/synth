@@ -32,6 +32,30 @@ impl Niche {
             .train_step(input, sample.label, learning_rate, sample.dataset_id);
     }
 
+    /// Train all individuals on `batch_size` examples.
+    /// Pre-samples all examples, then trains individuals in parallel — each rayon task
+    /// processes all batch_size examples for one individual, amortizing dispatch overhead.
+    pub fn train_batch(&mut self, learning_rate: f32, batch_size: usize) {
+        // Destructure to get independent borrows of stream, rng, and population
+        let Niche { stream, rng, population, .. } = self;
+
+        let mut samples = Vec::with_capacity(batch_size);
+        for _ in 0..batch_size {
+            samples.push(stream.sample(rng));
+        }
+
+        let datasets = stream.datasets();
+        let examples: Vec<(&[f32], usize, usize)> = samples
+            .iter()
+            .map(|s| {
+                let input: &[f32] = &datasets[s.dataset_idx].images[s.example_idx];
+                (input, s.label, s.dataset_id)
+            })
+            .collect();
+
+        population.train_batch(&examples, learning_rate);
+    }
+
     /// Run one evolutionary cycle on this niche's population.
     pub fn evolve(
         &mut self,

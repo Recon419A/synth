@@ -71,6 +71,21 @@ impl Population {
         });
     }
 
+    /// Train all individuals on a batch of examples (parallelized with rayon).
+    /// Each rayon task processes all examples for one individual, giving each task
+    /// batch_size× more work to amortize scheduling overhead.
+    pub fn train_batch(
+        &mut self,
+        examples: &[(&[f32], usize, usize)],
+        learning_rate: f32,
+    ) {
+        self.individuals.par_iter_mut().for_each(|individual| {
+            for &(input, label, dataset_id) in examples {
+                individual.train_on_example(input, label, learning_rate, dataset_id);
+            }
+        });
+    }
+
     /// Evolutionary step: cull bottom performers, breed replacements from top performers.
     /// Survivors keep their networks and fitness trackers intact.
     pub fn evolve(
