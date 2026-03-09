@@ -668,3 +668,64 @@ Warm-up reached max_steps (600K) without stabilizing — same as Experiment 8.
 2. Population 200 — test diminishing returns on population size
 3. Shorter niche phase with stronger selection — instead of 1.2M steps, try 600K steps with more aggressive culling
 4. Fitness landscape change — reward breadth across both tasks explicitly
+
+---
+
+## Experiment 12: Extended Warm-Up (1M max steps)
+
+**Date**: 2026-03-08
+**Goal**: Test whether longer warm-up improves post-split accuracy. Across Experiments 5-8, warm-up duration was the most reliable predictor of final accuracy. Raise max_steps from 600K to 1M to give the warm-up population more time to train.
+
+**Changes from Experiment 8**:
+- max_steps: 600K → 1M (allows longer warm-up before niche split)
+
+**Parameters**: Pop 100, decoupled LR 0.01→0.001, 5 niches. Same seed.
+
+**Results** (1.87M total steps: 670K warmup + 1.2M niche, 185 generations):
+
+Warm-up stabilized at 670K steps (avg fitness 0.7439, 66 warmup generations). In Experiment 8, warm-up ran to max_steps (600K) without stabilizing. The stabilization detector triggered earlier here because the population actually plateaued at the higher fitness level, while in Exp 8 it hit the ceiling before the detector could confirm it.
+
+**Cross-evaluation (full dataset accuracy)**:
+| Niche | MNIST (60K) | Fashion (60K) | Total / 120K |
+|-------|------------|--------------|-------------|
+| 100/0 | 74.57% (44740) | 0.00% (0) | 37.3% |
+| 80/20 | 72.58% (43546) | 66.31% (39788) | 69.4% |
+| 50/50 | 70.06% (42037) | 72.53% (43520) | 71.3% |
+| 20/80 | 66.81% (40087) | 75.09% (45054) | 71.0% |
+| 0/100 | 4.41% (2649) | 75.95% (45572) | 40.2% |
+
+**Comparison with Experiment 8 (600K max warmup)**:
+| Niche | MNIST Δ | Fashion Δ | Total Δ |
+|-------|---------|-----------|---------|
+| 100/0 | -0.44pp | 0.00pp | -0.2pp |
+| 80/20 | -2.16pp | -0.78pp | -1.5pp |
+| 50/50 | -2.31pp | -0.11pp | -1.2pp |
+| 20/80 | -2.38pp | -0.09pp | -1.2pp |
+| 0/100 | +1.73pp | +1.20pp | +1.5pp |
+
+**Structural observations**:
+| Niche | Exp 8 avg conn | Exp 12 avg conn | Δ | Spread vs 100/0 |
+|-------|---------------|----------------|---|-----------------|
+| 100/0 | 858 | 872 | +14 | baseline |
+| 80/20 | 861 | 863 | +2 | -9 |
+| 50/50 | 864 | 868 | +4 | -4 |
+| 20/80 | 875 | 862 | -13 | -10 |
+| 0/100 | 862 | 864 | +2 | -8 |
+
+**Analysis**:
+
+1. **Extended warm-up HURT most niches**: All mixed niches lost 1.2-1.5pp total accuracy. MNIST accuracy was hit hardest (-0.44 to -2.38pp). Only the 0/100 niche improved (+1.5pp total), continuing the pattern from Experiments 9-11 where changes benefit pure-Fashion but hurt multi-task niches.
+
+2. **The warm-up quality paradox**: Higher warm-up fitness (0.7439 at 670K vs ~0.72 at 600K) didn't translate to better post-split performance. The extra 7 evolution cycles in warm-up produced a population that's more optimized for MNIST-only at the cost of plasticity. When the niches split and Fashion data is introduced, the population may be too "set in its ways" to adapt.
+
+3. **Structural divergence collapsed**: The 20/80 niche, which was the clear structural outlier in Exp 8 (875 connections, +17 over 100/0), lost its structural uniqueness entirely (862, -10 below 100/0's 872). The extra warm-up may homogenize the population's topology, making it harder for the niche phase to drive differentiation. The 100/0 niche ended up as the most complex (872), suggesting the MNIST-optimized warm-up topology persists most in the pure-MNIST niche while other niches can't effectively build on it.
+
+4. **More warm-up evolve steps = more structural convergence**: The 7 extra evolution cycles in warm-up (gen 66 vs 59 in Exp 8) provide more selection pressure toward MNIST-optimal topology. By the time niches split, the population has less topological diversity to work with, and the LR decay in the niche phase can't create new diversity fast enough.
+
+5. **The 0/100 niche's improvement is consistent**: +1.20pp Fashion and +1.73pp on accidental MNIST transfer (4.41% vs 2.68%). A more thoroughly warm-up-trained population seems to provide slightly better MNIST "features" that happen to transfer to Fashion classification, even though the 0/100 niche never trains on MNIST.
+
+**Key insight**: There's a warm-up sweet spot — enough to initialize good weights, but not so much that the population over-fits to the warm-up distribution. The 600K-step warm-up (which didn't stabilize in Exp 8) was better than the 670K stabilized warm-up, because the still-improving population retained more plasticity. The stabilization detector may be triggering at precisely the wrong moment — when the population is "good enough" but also locked into MNIST-specific patterns.
+
+**Conclusion**: The 600K max_steps warm-up (Experiment 8's setting) is better than extended warm-up. Revert max_steps to 600K. The warm-up phase benefits from being slightly "under-cooked" — leaving the population hungry and adaptable rather than satisfied and rigid.
+
+**Emerging meta-pattern from Experiments 9-12**: Every variation from Experiment 8's defaults has been a net negative. The system is at or near a local optimum for its current architecture. Future improvements likely require architectural changes (network expressiveness, fitness function design) rather than hyperparameter tuning.

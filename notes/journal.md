@@ -405,3 +405,39 @@ Qualitatively different directions to consider:
 2. **Population 200** — the last time we increased pop (50→100 in Exp 5) it gave +4-6pp. Diminishing returns are likely but worth measuring.
 3. **Fitness landscape redesign** — the current fitness function doesn't explicitly reward multi-task breadth. A 50/50 niche individual that gets 72% on both tasks has the same fitness as one that gets 80% on one and 64% on the other. An entropy bonus or breadth reward could drive more balanced multi-task learning.
 4. **Architecture change** — move beyond per-connection evolution to something that can express more complex functions (attention, gating, modularity).
+
+---
+
+## Experiment 12: Extended Warm-Up — the plasticity trap
+
+### Counter-intuitive result: more warm-up hurts
+
+Extended max_steps from 600K to 1M. Warm-up stabilized at 670K (avg fitness 0.7439, 66 generations). All mixed niches lost 1-2pp accuracy despite starting from a higher warm-up fitness. Only 0/100 Fashion improved (+1.2pp).
+
+### The plasticity hypothesis
+
+A population that's "fully trained" on MNIST-only is over-specialized. When split into niches with Fashion data, the population's topology and weight patterns are optimized for MNIST digit features. The Fashion-containing niches (80/20, 50/50, 20/80) need to partially unlearn MNIST specialization and develop Fashion features — harder when the starting point is more deeply entrenched.
+
+In Experiment 8, the population was still improving at 600K steps. This "still learning" state means the population retains **plasticity** — it hasn't settled into a deep MNIST-specific optimum. The niche split catches the population in a more adaptable state.
+
+### Structural convergence: warm-up homogenizes topology
+
+The extra 7 evolution cycles in warm-up produced MORE MNIST-optimal topology convergence. 20/80 lost its structural uniqueness (862 vs 875 in Exp 8). With less starting topology diversity, niche-phase LR decay can't recreate the divergence.
+
+### The stabilization detector is a false positive indicator
+
+The detector triggers when avg fitness delta < 0.01 for 3 intervals. But "stabilized" doesn't mean "optimized for niche split." It means "the population has stopped improving on MNIST-only." This is exactly the wrong moment to split — it means the population has maximally specialized on the warm-up task and minimally retains plasticity for the new data.
+
+The BETTER warm-up exit is the one in Exp 8: hitting max_steps while still improving. The population is "good enough" at MNIST but not over-committed.
+
+### Implications for warm-up design
+
+The ideal warm-up duration is NOT "until convergence." It's "long enough to learn useful features, short enough to retain adaptability." For this system, that's roughly 400K-600K steps. The stabilization detector should perhaps be replaced with a fixed warm-up duration.
+
+### The experiments 9-12 pattern
+
+Four consecutive experiments (migration, aggressive mutation, aggressive LR decay, extended warm-up) have all been net-negative vs Experiment 8. The system is at a local optimum for hyperparameter tuning. The next breakthrough requires a **qualitative change**, not a quantitative one.
+
+Top candidates:
+1. **Fitness function redesign** — reward multi-task breadth explicitly
+2. **Population 200** — last known positive intervention type (pop 50→100 gave +4-6pp)
