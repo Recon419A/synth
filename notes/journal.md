@@ -441,3 +441,38 @@ Four consecutive experiments (migration, aggressive mutation, aggressive LR deca
 Top candidates:
 1. **Fitness function redesign** — reward multi-task breadth explicitly
 2. **Population 200** — last known positive intervention type (pop 50→100 gave +4-6pp)
+
+---
+
+## Experiment 13: Population 200 — the first positive result since Experiment 8
+
+### Finally, an improvement
+
+After four consecutive negative experiments (9-12), population 200 broke through:
+- 100/0: 77.78% MNIST (+2.77pp) — new best
+- 50/50: 74.34% MNIST (+1.97pp) + 72.93% Fashion (+0.29pp) = 73.6% total — new best multi-task
+- 0/100: 75.45% Fashion (+0.70pp) + 6.48% accidental MNIST transfer (vs 2.68%) — highest cross-task leak ever
+
+### Diminishing returns are real but manageable
+
+Pop 50→100 gave +4-6pp (Experiment 5). Pop 100→200 gives +0.5-2.2pp (this experiment). Returns roughly halved. Prediction: pop 200→400 would give +0.2-1pp — probably still worth it if compute allows.
+
+### Smaller networks with bigger populations
+
+Counter-intuitive: pop 200 networks average 824-842 connections, while pop 100 networks average 858-875. More individuals = stronger selection pressure = leaner survivors. The energy penalty (connections × 1e-6) becomes a stronger differentiator when competition is fiercer. This means more population → more efficient networks, not just better networks.
+
+### Population size: the ONLY consistently positive lever
+
+Across all experiments:
+- Pop 50→100: +4-6pp (Exp 5 vs 4)
+- Pop 100→200: +0.5-2.2pp (Exp 13 vs 8)
+- Migration: negative (Exp 9)
+- Aggressive mutation: negative (Exp 10)
+- Aggressive LR decay: negative (Exp 11)
+- Extended warm-up: negative (Exp 12)
+
+Population size is uniquely positive because it improves evolutionary search quality without changing the learning dynamics. More individuals = better sampling of the fitness landscape = better selection = better offspring. Every other change we tried altered the learning dynamics (LR, mutation, warm-up) and disrupted the balance.
+
+### Adopting pop 200 as new default
+
+The ~2x compute cost (5.5min vs 3min) is acceptable for +1-2pp accuracy. Updating the default.

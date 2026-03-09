@@ -729,3 +729,73 @@ Warm-up stabilized at 670K steps (avg fitness 0.7439, 66 warmup generations). In
 **Conclusion**: The 600K max_steps warm-up (Experiment 8's setting) is better than extended warm-up. Revert max_steps to 600K. The warm-up phase benefits from being slightly "under-cooked" — leaving the population hungry and adaptable rather than satisfied and rigid.
 
 **Emerging meta-pattern from Experiments 9-12**: Every variation from Experiment 8's defaults has been a net negative. The system is at or near a local optimum for its current architecture. Future improvements likely require architectural changes (network expressiveness, fitness function design) rather than hyperparameter tuning.
+
+---
+
+## Experiment 13: Population 200
+
+**Date**: 2026-03-08
+**Goal**: Test diminishing returns on population size. Experiment 5 showed that 50→100 gave +4-6pp accuracy. Does 100→200 give a similar boost, or are returns diminishing?
+
+**Changes from Experiment 8**:
+- population_size: 100 → 200
+
+**Parameters**: Pop 200, decoupled LR 0.01→0.001, 5 niches, 1.8M total steps. Same seed.
+
+**Results** (1.8M total steps: 600K warmup + 1.2M niche, 179 generations):
+
+Warm-up reached max_steps (600K) without stabilizing — same as Experiment 8.
+
+**Cross-evaluation (full dataset accuracy)**:
+| Niche | MNIST (60K) | Fashion (60K) | Total / 120K |
+|-------|------------|--------------|-------------|
+| 100/0 | 77.78% (46666) | 0.00% (0) | 38.9% |
+| 80/20 | 76.12% (45672) | 66.61% (39965) | 71.4% |
+| 50/50 | 74.34% (44605) | 72.93% (43761) | 73.6% |
+| 20/80 | 72.10% (43260) | 73.45% (44068) | 72.8% |
+| 0/100 | 6.48% (3887) | 75.45% (45271) | 40.9% |
+
+**Comparison with Experiment 8 (pop 100)**:
+| Niche | MNIST Δ | Fashion Δ | Total Δ |
+|-------|---------|-----------|---------|
+| 100/0 | +2.77pp | 0.00pp | +1.4pp |
+| 80/20 | +1.38pp | -0.48pp | +0.5pp |
+| 50/50 | +1.97pp | +0.29pp | +1.1pp |
+| 20/80 | +2.91pp | -1.73pp | +0.6pp |
+| 0/100 | +3.80pp | +0.70pp | +2.2pp |
+
+**Structural observations**:
+| Niche | Exp 8 avg conn | Exp 13 avg conn | Δ | Spread vs 100/0 |
+|-------|---------------|----------------|---|-----------------|
+| 100/0 | 858 | 838 | -20 | baseline |
+| 80/20 | 861 | 833 | -28 | -5 |
+| 50/50 | 864 | 825 | -39 | -13 |
+| 20/80 | 875 | 840 | -35 | +2 |
+| 0/100 | 862 | 832 | -30 | -6 |
+
+**Analysis**:
+
+1. **MNIST accuracy improves across the board**: +1.4 to +2.9pp MNIST in all mixed niches. The 100/0 niche hit 77.78% — the highest MNIST cross-eval accuracy ever. The 50/50 niche's 74.34% MNIST is also a new record for mixed niches.
+
+2. **Fashion accuracy is mixed**: 50/50 and 0/100 improved (+0.29pp, +0.70pp) but 80/20 and 20/80 slightly declined (-0.48pp, -1.73pp). The MNIST gains dominate overall — total accuracy improved for all niches.
+
+3. **Diminishing returns confirmed**: Pop 50→100 (Exp 5) gave +4-6pp. Pop 100→200 gives +0.5-2.2pp total. The return halved to quartered. Each additional individual contributes less genetic diversity because the population is already large enough to represent the useful topology variants.
+
+4. **Networks are SMALLER with larger population**: Avg connections dropped from 858-875 (Exp 8) to 824-842 (Exp 13). More individuals means more competition → stronger selection → leaner networks survive. The energy penalty (active_connections × 1e-6) has more bite when there are more competitors.
+
+5. **Structural divergence maintained**: 18-connection spread (824 to 842), comparable to Experiment 8's 17-connection spread (858 to 875). The 20/80 niche is again among the most complex (840, +2 above 100/0's 838), though the effect is much weaker than Exp 8 where 20/80 led by +17.
+
+6. **Accidental cross-task transfer spiked**: 0/100 niche scored 6.48% MNIST (3887/60000) — the highest accidental MNIST transfer ever (vs 2.68% in Exp 8). With a larger population, the pure-Fashion niche retains more MNIST-relevant features from the warm-up simply because more diverse topologies survive selection.
+
+7. **The 50/50 niche breaks the 73% total barrier**: 74.34% MNIST + 72.93% Fashion = 73.6% total — the best multi-task performance ever. The larger population provides more topological diversity for multi-task learning.
+
+**Key insight**: Population size remains the single most impactful hyperparameter for this system. Larger populations provide more genetic diversity for selection, enabling both better accuracy and leaner networks. The diminishing returns from 100→200 (~1pp average vs ~5pp for 50→100) suggest that population ~200-300 is near the useful limit for this network architecture and task complexity.
+
+**Runtime impact**: With 200 individuals × 5 niches = 1000 networks, rayon parallelism kept runtime manageable. The per-individual online training (each sees 1 example per step) means 2x population doesn't double compute — it's already parallelized. Runtime was ~5.5 minutes (vs ~3 minutes for pop 100).
+
+**Recommendation**: Keep pop 200 as the new default. The accuracy gain justifies the modest compute increase. Consider pop 300 as a future experiment to find the inflection point.
+
+**Next experiments to consider**:
+1. Population 300 — find the population size inflection point
+2. Fitness function redesign — reward multi-task breadth explicitly
+3. Population 200 + more aggressive LR decay (0.01→0.003) — combine the two positive levers

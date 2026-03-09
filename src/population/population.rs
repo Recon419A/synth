@@ -19,7 +19,7 @@ pub struct EvolutionConfig {
 impl Default for EvolutionConfig {
     fn default() -> Self {
         EvolutionConfig {
-            population_size: 100,
+            population_size: 200,
             cull_fraction: 0.3,
             tournament_size: 3,
             mutation: MutationConfig::default(),
