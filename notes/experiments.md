@@ -603,3 +603,68 @@ Warm-up stabilized at 580K steps (avg fitness 0.7171), 57 warmup generations. No
 2. Longer warm-up (800K-1M steps) — test if more warm-up training improves post-split accuracy
 3. Population 200 — test diminishing returns on population size
 4. Adaptive mutation rates — increase structural mutation only when fitness stagnates
+
+---
+
+## Experiment 11: Aggressive LR Decay (0.01→0.0001)
+
+**Date**: 2026-03-08
+**Goal**: Test whether stronger LR decay in the niche phase amplifies structural divergence between niches. Experiment 7-8 showed moderate LR decay (0.01→0.001) produced topological differentiation — does a 10x stronger decay (0.01→0.0001) amplify this effect?
+
+**Changes from Experiment 8**:
+- learning_rate_end: 0.001 → 0.0001
+
+**Parameters**: Pop 100, decoupled LR 0.01→0.0001, 5 niches, 1.8M total steps. Same seed.
+
+**Results** (1.8M total steps: 600K warmup + 1.2M niche, 179 generations):
+
+Warm-up reached max_steps (600K) without stabilizing — same as Experiment 8.
+
+**Cross-evaluation (full dataset accuracy)**:
+| Niche | MNIST (60K) | Fashion (60K) | Total / 120K |
+|-------|------------|--------------|-------------|
+| 100/0 | 74.07% (44444) | 0.00% (0) | 37.0% |
+| 80/20 | 73.01% (43803) | 66.46% (39876) | 69.7% |
+| 50/50 | 70.13% (42081) | 70.96% (42575) | 70.5% |
+| 20/80 | 67.24% (40345) | 72.49% (43492) | 69.9% |
+| 0/100 | 1.42% (854) | 75.53% (45318) | 38.5% |
+
+**Comparison with Experiment 8 (LR 0.01→0.001)**:
+| Niche | MNIST Δ | Fashion Δ | Total Δ |
+|-------|---------|-----------|---------|
+| 100/0 | -0.94pp | 0.00pp | -0.5pp |
+| 80/20 | -1.73pp | -0.63pp | -1.2pp |
+| 50/50 | -2.24pp | -1.68pp | -2.0pp |
+| 20/80 | -1.95pp | -2.69pp | -2.3pp |
+| 0/100 | — | +0.78pp | -0.2pp |
+
+**Structural observations**:
+| Niche | Exp 8 avg conn | Exp 11 avg conn | Δ | Exp 8 spread | Exp 11 spread |
+|-------|---------------|----------------|---|-------------|--------------|
+| 100/0 | 858 | 861 | +3 | baseline | baseline |
+| 80/20 | 861 | 862 | +1 | +3 | +1 |
+| 50/50 | 864 | 851 | -13 | +6 | -10 |
+| 20/80 | 875 | 864 | -11 | +17 | +3 |
+| 0/100 | 862 | 865 | +3 | +4 | +4 |
+
+**Analysis**:
+
+1. **Aggressive LR decay hurts accuracy significantly**: Every mixed niche lost 1.2-2.3pp total accuracy. The 20/80 niche was hit hardest (-2.3pp), losing 1.95pp MNIST and 2.69pp Fashion. With LR decaying to 0.0001, networks essentially stop learning new patterns in the final ~300K steps. The training signal becomes too weak for SGD to adapt weights, even on correctly-classified examples.
+
+2. **Structural divergence DECREASED, not increased**: The inter-niche connection spread collapsed from 17 (Exp 8: 858-875) to 14 (Exp 11: 851-865). The 50/50 niche actually LOST connections (851 vs 864 in Exp 8), while 20/80 lost its structural outlier status (864 vs 875). The hypothesis that "stronger LR decay → more structural divergence" is **wrong**.
+
+3. **Why the hypothesis failed**: The mechanism in Experiment 7-8 was NOT "low LR makes structural mutations matter more." Instead, the moderate LR decay (0.01→0.001) kept the LR in a sweet spot where SGD was slow enough for structural differences to persist, but fast enough to still train effectively. With 0.01→0.0001, the LR drops below the effectiveness threshold. In late training, both structural AND weight mutations are effectively neutral — nothing moves fitness, so selection has no signal to differentiate niches. The very low LR creates a "frozen landscape" where all networks plateau identically.
+
+4. **The 0/100 niche again benefits**: +0.78pp Fashion — the only positive delta. This recurring pattern (pure 0/100 benefits from changes that hurt mixed niches) may reflect Fashion-MNIST being a simpler task that doesn't need ongoing fine-tuning. The reduced late-phase LR prevents catastrophic forgetting of already-learned Fashion features.
+
+5. **50/50 niche lost connections (851)**: This is the lowest connection count for any niche across all experiments. With aggressive LR decay, the multi-task niche can't effectively train new connections, so the added structural complexity becomes dead weight and gets culled. The energy penalty (active_connections × 1e-6) may play a role here — untrained connections that don't help fitness get penalized.
+
+**Key insight**: There's a "Goldilocks zone" for LR decay. Too little (constant 0.01, Experiment 5): no structural divergence. Just right (0.01→0.001, Experiment 8): moderate structural divergence with preserved accuracy. Too much (0.01→0.0001, Experiment 11): frozen fitness landscape, accuracy loss, structural convergence. The optimal niche-phase LR should decay enough to slow weight adaptation but not so much that it stops entirely.
+
+**Conclusion**: LR decay to 0.001 is near-optimal. Going to 0.0001 degrades accuracy by 1-2pp without improving structural divergence. Revert to 0.001.
+
+**Next experiments to consider**:
+1. Longer warm-up (800K-1M steps) — test if more warm-up training improves post-split accuracy
+2. Population 200 — test diminishing returns on population size
+3. Shorter niche phase with stronger selection — instead of 1.2M steps, try 600K steps with more aggressive culling
+4. Fitness landscape change — reward breadth across both tasks explicitly

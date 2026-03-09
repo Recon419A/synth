@@ -366,3 +366,42 @@ In Experiment 8, 20/80 was the clear structural outlier at 875 avg connections (
 ### Reverting to default rates
 
 Structural mutation at 0.20/0.15 is near-optimal. The path to more divergence is through the LR schedule (stronger decay) or selection pressure (fitness landscape changes), not through mutation rate.
+
+---
+
+## Experiment 11: Aggressive LR Decay — the Goldilocks lesson
+
+### The hypothesis was wrong
+
+Predicted that stronger LR decay (0.01→0.0001 vs 0.01→0.001) would amplify the structural divergence seen in Experiments 7-8 by making structural mutations even more influential relative to weight learning. Instead, accuracy dropped 1-2pp across all mixed niches and structural divergence actually decreased (14-conn spread vs 17 in Exp 8).
+
+### Why too-aggressive LR decay hurts everything
+
+With LR decaying to 0.0001, networks in the last ~300K niche steps are effectively frozen. SGD updates move weights by < 0.0001 per example — negligible for any single training sample. This creates a "frozen landscape":
+- Weight mutations can't improve fitness (SGD too slow to train new weights)
+- Structural mutations can't improve fitness (added connections can't learn useful weights)
+- Selection has no signal (everything is near-equal fitness)
+- Niches can't differentiate (no differential selection pressure)
+
+### The Goldilocks zone for LR decay
+
+Three data points now:
+- Constant lr=0.01 (Exp 5): Good accuracy, no structural divergence
+- Decay to 0.001 (Exp 8): Good accuracy, moderate structural divergence (17-conn spread)
+- Decay to 0.0001 (Exp 11): Bad accuracy (-2pp), less structural divergence (14-conn spread)
+
+The sweet spot is around 0.001. The LR needs to be low enough that structural changes matter but high enough that networks can still learn. The window is roughly 0.001-0.005 for the final LR.
+
+### Recurring pattern: pure 0/100 niche benefits from degraded learning
+
+For the third consecutive experiment (9, 10, 11), the pure Fashion niche is the only one that improves. Pattern: any change that slows/disrupts late-phase learning helps 0/100 but hurts mixed niches. This may indicate that Fashion-MNIST features are "fragile" — once learned, they're easily overwritten by continued training on the same distribution. Lower late LR protects them. Mixed niches can't benefit because they need ongoing adaptation to handle both tasks.
+
+### Next direction: try something qualitatively different
+
+Experiments 9-11 all explored "more of the same" — more migration, more mutation, more decay — and all produced diminishing or negative returns. The system may be near a local optimum for the current architecture (sparse linear classifiers with NEAT topology evolution + SGD weight training).
+
+Qualitatively different directions to consider:
+1. **Longer warm-up** — push from 600K to 1M steps. This is the most reliable positive intervention (Exp 5 vs 6-7 showed warm-up quality dominates).
+2. **Population 200** — the last time we increased pop (50→100 in Exp 5) it gave +4-6pp. Diminishing returns are likely but worth measuring.
+3. **Fitness landscape redesign** — the current fitness function doesn't explicitly reward multi-task breadth. A 50/50 niche individual that gets 72% on both tasks has the same fitness as one that gets 80% on one and 64% on the other. An entropy bonus or breadth reward could drive more balanced multi-task learning.
+4. **Architecture change** — move beyond per-connection evolution to something that can express more complex functions (attention, gating, modularity).
