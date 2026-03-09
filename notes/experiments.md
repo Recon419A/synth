@@ -473,3 +473,67 @@ Warm-up ran to max_steps (600K) without stabilizing — same as Experiment 5. Th
 3. Population 200 — test diminishing returns on population size
 4. Adaptive mutation rates — increase structural mutation when fitness stagnates
 5. Activation function diversity — currently all nodes are linear/identity; adding tanh/ReLU could create more interesting hidden representations
+
+---
+
+## Experiment 9: Cross-Niche Ring Migration
+
+**Date**: 2026-03-08
+**Commit**: (pending)
+**Goal**: Test whether inter-niche migration improves multi-task learning. Ring topology: best individual from each niche migrates to the next niche every 100K niche-phase steps.
+
+**Changes from Experiment 8**:
+- Added ring migration: every 100K niche steps, best individual from niche[i] replaces worst in niche[(i+1) % 5]
+- Migration topology: 100/0→80/20→50/50→20/80→0/100→100/0
+- Migrant gets fresh fitness tracker (must prove itself in new niche)
+- 12 migration events over 1.2M niche steps
+
+**Parameters**: Same as Experiment 8 (pop 100, decoupled LR 0.01→0.001, 5 niches, 1.8M total steps).
+
+**Results** (1.8M total steps: 600K warmup + 1.2M niche, 179 generations):
+
+**Cross-evaluation (full dataset accuracy)**:
+| Niche | MNIST (60K) | Fashion (60K) | Total / 120K |
+|-------|------------|--------------|-------------|
+| 100/0 | 73.90% (44339) | 0.00% (0) | 36.9% |
+| 80/20 | 73.59% (44157) | 66.00% (39598) | 69.8% |
+| 50/50 | 70.70% (42417) | 71.17% (42699) | 70.9% |
+| 20/80 | 67.24% (40342) | 75.16% (45095) | 71.2% |
+| 0/100 | 3.33% (1997) | 76.35% (45810) | 39.8% |
+
+**Comparison with Experiment 8 (no migration)**:
+| Niche | MNIST Δ | Fashion Δ | Total Δ |
+|-------|---------|-----------|---------|
+| 100/0 | -1.11pp | 0.00pp | -0.6pp |
+| 80/20 | -1.15pp | -1.09pp | -1.1pp |
+| 50/50 | -1.67pp | -1.47pp | -1.6pp |
+| 20/80 | -1.95pp | -0.02pp | -1.0pp |
+| 0/100 | +0.65pp | +1.60pp | +1.1pp |
+
+**Structural observations**:
+| Niche | Exp 8 avg conn | Exp 9 avg conn | Δ |
+|-------|---------------|---------------|---|
+| 100/0 | 858 | 857 | -1 |
+| 80/20 | 861 | 868 | +7 |
+| 50/50 | 864 | 856 | -8 |
+| 20/80 | 875 | 857 | -18 |
+| 0/100 | 862 | 862 | 0 |
+
+**Analysis**:
+
+1. **Ring migration is net-negative**: 4/5 niches lost 0.6-1.6pp total accuracy. The 50/50 balanced niche suffered most (-1.6pp). Migration disrupts niche-specific ecological adaptation rather than enhancing it.
+
+2. **Only the 0/100 niche benefited** (+1.6pp Fashion, +1.1pp total): It receives migrants from 20/80, which trains on 80% Fashion data. These migrants arrive pre-adapted to the target distribution, providing useful genetic diversity. This is the only migration direction where source and destination have substantial distribution overlap.
+
+3. **Migration reduces structural divergence**: Experiment 8 showed a 17-connection spread (858 to 875). Experiment 9 collapsed to 11-connection spread (856 to 868). Migration homogenizes topology across niches, counteracting the structural specialization we want.
+
+4. **The 20/80 niche lost the most structural complexity**: From 875 avg connections (Exp 8, highest) to 857 (Exp 9, tied lowest). This is likely because it receives migrants from 50/50, which has different structural needs. The forced injection of foreign topology destroys the niche's own structural evolution.
+
+5. **MNIST accuracy hurt more than Fashion**: Average MNIST delta across mixed niches: -1.59pp. Average Fashion delta: -0.86pp. The ring sends Fashion-adapted individuals into MNIST-heavier niches (80/20, 50/50), directly diluting MNIST capability.
+
+**Key insight**: Ring migration violates the core principle of ecological speciation. The system works precisely because each niche evolves independently under its own data distribution. Forcing individuals across distribution boundaries disrupts this specialization. The only beneficial migration is between similar distributions (20/80→0/100), suggesting that **similarity-based or adjacent-only migration** might work where ring migration fails.
+
+**Conclusion**: No migration remains the superior configuration. If revisiting migration:
+- Try adjacent-only bidirectional migration (100/0↔80/20, 80/20↔50/50, etc.)
+- Try migration via crossover instead of replacement (breed migrant with native)
+- Try lower frequency (every 200K-300K steps) to give niches more time to re-adapt

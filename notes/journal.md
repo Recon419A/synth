@@ -328,3 +328,19 @@ Three optimizations applied:
 Result: 15min → 3min 7sec (4.8x). Total: 70min → 3min (22.5x).
 
 Cross-evaluation results are consistent with previous experiments — no accuracy regression from optimizations.
+
+---
+
+## Experiment 9: Ring migration — a clear negative result
+
+Implemented ring migration (best individual from niche[i] → niche[(i+1) % 5] every 100K steps). The hypothesis was that sharing successful genomes between niches could enable knowledge transfer.
+
+**Result**: Migration hurt 4/5 niches (-0.6pp to -1.6pp). Only the 0/100 niche benefited (+1.1pp), because its migrants come from 20/80 which trains on mostly Fashion data — the distributions overlap.
+
+**Why it fails**: Ring migration forces distribution-mismatched individuals into foreign niches. A Fashion specialist in a MNIST niche either dies (wasting evolutionary bandwidth) or dilutes the gene pool with maladapted features. The 50/50 balanced niche suffered most (-1.6pp), perhaps because it's equidistant from both extremes and gets the most disruptive migrants.
+
+**Structural homogenization**: Migration also collapsed the structural divergence from 17-connection spread (Exp 8) to 11-connection spread. It actively counteracts topological specialization.
+
+**Takeaway**: Ecological speciation works BECAUSE niches are isolated. Simple migration breaks the isolation without compensating benefits. If migration is worth revisiting, it should be similarity-aware (adjacent niches only) and breed-based (crossover with a native) rather than replacement-based.
+
+Reverting migration_interval to 0 (disabled) for future experiments.

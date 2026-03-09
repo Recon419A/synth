@@ -8,6 +8,7 @@ use synth::config::Config;
 use synth::data::mnist::MnistDataset;
 use synth::data::stream::{DataStream, Dataset};
 use synth::genome::innovation::InnovationTracker;
+use synth::population::individual::Individual;
 use synth::population::niche::{clone_population, Niche};
 use synth::population::population::Population;
 
@@ -219,6 +220,47 @@ fn main() {
             for niche in &mut niches {
                 niche.evolve(&mut tracker, &config.evolution);
             }
+        }
+
+        // Ring migration: best from niche[i] → replaces worst in niche[(i+1) % n]
+        if config.migration_interval > 0
+            && niche_step % config.migration_interval == 0
+            && niche_step < config.niche_steps
+        {
+            // Write weights back for the best individual in each niche
+            for niche in &mut niches {
+                let best_idx = niche.population.individuals.iter()
+                    .enumerate()
+                    .max_by(|a, b| a.1.fitness_score().partial_cmp(&b.1.fitness_score()).unwrap())
+                    .unwrap().0;
+                let ind = &mut niche.population.individuals[best_idx];
+                ind.network.write_weights_to_genome(&mut ind.genome);
+            }
+
+            // Collect best genomes
+            let best_genomes: Vec<_> = niches.iter()
+                .map(|n| n.best_individual().genome.clone())
+                .collect();
+
+            // Inject into next niche (ring topology)
+            let n = niches.len();
+            let num_datasets = niches[0].population.individuals[0].fitness.num_datasets();
+            for i in 0..n {
+                let target = (i + 1) % n;
+                let worst_idx = niches[target].population.individuals.iter()
+                    .enumerate()
+                    .min_by(|a, b| a.1.fitness_score().partial_cmp(&b.1.fitness_score()).unwrap())
+                    .unwrap().0;
+                let id = niches[target].population.next_individual_id;
+                niches[target].population.next_individual_id += 1;
+                niches[target].population.individuals[worst_idx] = Individual::from_genome(
+                    best_genomes[i].clone(),
+                    id,
+                    config.evolution.fitness_window,
+                    num_datasets,
+                );
+            }
+            println!("  [migration] Ring migration at niche step {}", niche_step);
         }
 
         if niche_step >= config.niche_steps {

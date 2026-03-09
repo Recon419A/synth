@@ -22,6 +22,8 @@ pub struct Config {
     /// evolve intervals triggers the split.
     pub stabilization_threshold: f32,
     pub stabilization_patience: u32,
+    /// Ring migration every N niche-phase steps (0 = disabled).
+    pub migration_interval: u64,
     pub evolution: EvolutionConfig,
 }
 
@@ -45,6 +47,7 @@ impl Default for Config {
             min_warmup_steps: 400_000,
             stabilization_threshold: 0.01,
             stabilization_patience: 3,
+            migration_interval: 0, // disabled — Experiment 9 showed ring migration hurts
             evolution: EvolutionConfig::default(),
         }
     }
