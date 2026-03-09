@@ -344,3 +344,25 @@ Implemented ring migration (best individual from niche[i] → niche[(i+1) % 5] e
 **Takeaway**: Ecological speciation works BECAUSE niches are isolated. Simple migration breaks the isolation without compensating benefits. If migration is worth revisiting, it should be similarity-aware (adjacent niches only) and breed-based (crossover with a native) rather than replacement-based.
 
 Reverting migration_interval to 0 (disabled) for future experiments.
+
+---
+
+## Experiment 10: Aggressive Structural Mutation — diminishing returns
+
+Doubled both structural mutation rates (add_node: 0.20→0.30, add_connection: 0.15→0.30). The prediction was that more structural mutations would drive more topological divergence between niches.
+
+**Result**: More bulk complexity (+30 connections across all niches), but LESS inter-niche divergence (10-connection spread vs 17 in Experiment 8). The pure-task niches improved slightly (+1.4pp average) but mixed niches degraded slightly (-0.5pp average).
+
+### Why more mutation doesn't mean more divergence
+
+The key insight: structural divergence between niches comes from **differential selection** on structural variants, not from **more structural variants**. With 30% add_node/add_conn, every niche generates enormous structural novelty — but selection applies the same culling pressure everywhere, washing out most of it identically. The ecological differentiation in Experiments 7-8 came from LR decay making structural changes matter more to fitness, not from generating more of them.
+
+Analogy: increasing mutation rate is like adding more paint cans. Structural divergence requires different niches to *paint different pictures* — that comes from different selection pressures, not more paint.
+
+### The 20/80 niche lost its structural uniqueness
+
+In Experiment 8, 20/80 was the clear structural outlier at 875 avg connections (+17 over 100/0). With aggressive mutation, it's actually the LEAST complex at 887 (-10 below 100/0's 897). High mutation rate overwhelms the ecological signal that previously drove 20/80 to accumulate more capacity. The biological analogy: if every organism mutates aggressively, the subtle fitness differences between niches get drowned in noise.
+
+### Reverting to default rates
+
+Structural mutation at 0.20/0.15 is near-optimal. The path to more divergence is through the LR schedule (stronger decay) or selection pressure (fitness landscape changes), not through mutation rate.

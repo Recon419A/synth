@@ -537,3 +537,69 @@ Warm-up ran to max_steps (600K) without stabilizing — same as Experiment 5. Th
 - Try adjacent-only bidirectional migration (100/0↔80/20, 80/20↔50/50, etc.)
 - Try migration via crossover instead of replacement (breed migrant with native)
 - Try lower frequency (every 200K-300K steps) to give niches more time to re-adapt
+
+---
+
+## Experiment 10: Aggressive Structural Mutation Rates
+
+**Date**: 2026-03-08
+**Goal**: Test whether doubling structural mutation rates (add_node and add_connection) produces more topological divergence between niches and whether this improves or hurts accuracy.
+
+**Changes from Experiment 8**:
+- add_node_prob: 0.20 → 0.30
+- add_connection_prob: 0.15 → 0.30
+
+**Parameters**: Pop 100, decoupled LR 0.01→0.001, 5 niches. Same seed.
+
+**Results** (1.78M total steps: 580K warmup + 1.2M niche, 176 generations):
+
+Warm-up stabilized at 580K steps (avg fitness 0.7171), 57 warmup generations. Notably, warmup took fewer steps than Experiment 8's 600K — either faster convergence or earlier flatline due to structural noise.
+
+**Cross-evaluation (full dataset accuracy)**:
+| Niche | MNIST (60K) | Fashion (60K) | Total / 120K |
+|-------|------------|--------------|-------------|
+| 100/0 | 76.62% (45973) | 0.00% (2) | 38.3% |
+| 80/20 | 73.88% (44331) | 67.02% (40213) | 70.5% |
+| 50/50 | 72.24% (43345) | 72.31% (43387) | 72.3% |
+| 20/80 | 68.22% (40932) | 74.37% (44622) | 71.3% |
+| 0/100 | 1.15% (690) | 76.13% (45676) | 38.6% |
+
+**Comparison with Experiment 8 (add_node=0.20, add_conn=0.15)**:
+| Niche | MNIST Δ | Fashion Δ | Total Δ |
+|-------|---------|-----------|---------|
+| 100/0 | +1.61pp | 0.00pp | +0.8pp |
+| 80/20 | -0.86pp | -0.07pp | -0.4pp |
+| 50/50 | -0.13pp | -0.33pp | -0.2pp |
+| 20/80 | -0.97pp | -0.81pp | -0.9pp |
+| 0/100 | — | +1.38pp | -0.1pp |
+
+**Structural observations**:
+| Niche | Exp 8 avg conn | Exp 10 avg conn | Δ | Exp 10 nodes |
+|-------|---------------|----------------|---|-------------|
+| 100/0 | 858 | 897 | +39 | 827 |
+| 80/20 | 861 | 887 | +26 | 821 |
+| 50/50 | 864 | 895 | +31 | 826 |
+| 20/80 | 875 | 888 | +13 | 824 |
+| 0/100 | 862 | 892 | +30 | 825 |
+
+**Analysis**:
+
+1. **More connections, but LESS topological divergence**: Aggressive mutation pushed all niches to ~887-897 avg connections (+13 to +39 over Experiment 8). But the inter-niche spread is only 10 connections (887-897) vs 17 in Experiment 8 (858-875). Higher structural mutation rate homogenizes topology across niches rather than diversifying them.
+
+2. **Pure niches improved, mixed niches got slightly worse**: 100/0 gained +1.61pp MNIST, 0/100 gained +1.38pp Fashion. But mixed niches (80/20, 50/50, 20/80) lost 0.2-0.9pp total. The extra connections may help pure-task networks but create noise for multi-task networks that need to balance two tasks.
+
+3. **20/80 is no longer the most complex niche**: In Experiment 8, 20/80 was the structural outlier at 875 connections (+17 over 100/0). In Experiment 10, it's actually the LEAST complex at 887 (-10 below 100/0's 897). The higher structural mutation rate overwhelms the ecological signal that previously drove 20/80 to accumulate more capacity.
+
+4. **Fewer generations (176 vs 179)**: The faster warmup stabilization (580K vs 600K steps) means slightly fewer total generations, though the difference is small.
+
+5. **Cross-task transfer pattern unchanged**: 100/0 gets 0/60000 Fashion (0.00%), 0/100 gets 690/60000 MNIST (1.15%). Pure-task niches remain fully specialized regardless of mutation rate.
+
+**Key insight**: Aggressive structural mutation adds bulk complexity uniformly but actually *reduces* inter-niche structural divergence. The ecological differentiation observed in Experiments 7-8 comes from the LR decay giving structural mutations more relative influence — not from more frequent mutations. The niches differentiate because of differential selection pressure on structural variants, not because of more structural variants being generated. With 30% add_node/add_conn, every niche generates lots of structural novelty, but selection washes most of it out identically across niches.
+
+**Conclusion**: Structural mutation rates of 0.20/0.15 (add_node/add_conn) are already near-optimal. Aggressive rates (0.30/0.30) add ~30 connections of bulk complexity, slightly help pure-task niches (+1.4pp average), slightly hurt mixed niches (-0.5pp average), and reduce the structural divergence we want. Revert to default rates.
+
+**Next experiments to consider**:
+1. More aggressive LR decay (0.01→0.0001) in niche phase — strongest candidate for amplifying structural divergence
+2. Longer warm-up (800K-1M steps) — test if more warm-up training improves post-split accuracy
+3. Population 200 — test diminishing returns on population size
+4. Adaptive mutation rates — increase structural mutation only when fitness stagnates
