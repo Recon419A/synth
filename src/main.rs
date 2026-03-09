@@ -10,10 +10,9 @@ use synth::genome::innovation::InnovationTracker;
 use synth::population::niche::{clone_population, Niche};
 use synth::population::population::Population;
 
-/// Linear learning rate decay from lr_start to lr_end over total_steps.
-fn learning_rate(config: &Config, global_step: u64) -> f32 {
-    let total_steps = config.max_steps + config.niche_steps;
-    let t = (global_step as f32 / total_steps as f32).min(1.0);
+/// Learning rate schedule: constant during warm-up, linear decay during niche phase.
+fn niche_learning_rate(config: &Config, niche_step: u64) -> f32 {
+    let t = (niche_step as f32 / config.niche_steps as f32).min(1.0);
     config.learning_rate_start + (config.learning_rate_end - config.learning_rate_start) * t
 }
 
@@ -79,8 +78,7 @@ fn main() {
     let mut warmup_complete = false;
 
     loop {
-        let lr = learning_rate(&config, step);
-        warmup_niche.train_step(lr, &mut rng);
+        warmup_niche.train_step(config.learning_rate_start, &mut rng);
         step += 1;
 
         if step % config.log_interval == 0 {
@@ -91,7 +89,7 @@ fn main() {
                 warmup_niche.population.generation,
                 warmup_niche.best_fitness(),
                 warmup_niche.avg_fitness(),
-                lr,
+                config.learning_rate_start,
                 best.network.connection_count,
                 warmup_niche.avg_connections(),
                 best.genome.nodes.len(),
@@ -189,7 +187,7 @@ fn main() {
     let mut niche_step = 0u64;
 
     loop {
-        let lr = learning_rate(&config, step + niche_step);
+        let lr = niche_learning_rate(&config, niche_step);
         for niche in &mut niches {
             niche.train_step(lr, &mut rng);
         }

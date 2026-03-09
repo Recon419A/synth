@@ -266,3 +266,39 @@ This would give each niche the benefit of a fully-trained warm-up while still al
 1. Decouple warm-up LR from decay schedule
 2. Increase min_warmup_steps to match Experiment 5's effective warm-up
 3. Test more aggressive LR decay (0.01→0.0001) to amplify structural divergence
+
+---
+
+## 2026-03-08: Decoupled LR Schedule (Experiment 8)
+
+### Result: matches baseline accuracy, moderate structural divergence
+
+The decoupled LR schedule (constant lr=0.01 for warm-up, decay 0.01→0.001 in niche phase only) successfully recovers the accuracy that Experiments 6-7 lost due to premature/short warm-up.
+
+Cross-eval results nearly identical to Experiment 5 (constant lr=0.01):
+- 50/50 niche: 72.4% MNIST + 72.6% Fashion = 72.5% total (same as Exp 5)
+- 80/20 niche: 74.7% MNIST + 67.1% Fashion = 70.9% total (vs 71.1% in Exp 5)
+- 20/80 niche: 69.2% MNIST + 75.2% Fashion = 72.2% total (vs 72.1% in Exp 5)
+
+Structural divergence: 20/80 at 875 avg connections, 100/0 at 858 — a 17-connection spread. Less than Exp 7's 26-connection spread but more than Exp 5's negligible spread.
+
+### Key learning: warm-up quality dominates accuracy
+
+Across Experiments 5-8, the single most important variable for final cross-eval accuracy is warm-up duration/quality. Experiments 6 and 7 had shorter warm-ups (80K and 270K) and lost 1-3pp. Experiments 5 and 8 had 600K warm-ups and matched each other. The niche-phase LR decay is a secondary factor — it modestly helps structural divergence but doesn't meaningfully change accuracy when warm-up is adequate.
+
+### Design resolution
+
+Adopting decoupled LR (constant warm-up + niche-phase decay) as the default going forward. It gives us:
+- Same accuracy as constant-lr (Exp 5)
+- Moderate structural divergence (better than Exp 5, less than Exp 7)
+- Clean separation of concerns: warm-up phase optimizes for learning quality, niche phase optimizes for fine-tuning + structural differentiation
+
+### What's next: the system is converging
+
+After 8 experiments, the basic system design feels stable. The main hyperparameters are tuned (pop 100, lr 0.01→0.001, 1.8M total steps, 5 niches). The remaining design space to explore:
+1. **Structural diversity** — how to drive more topological specialization between niches
+2. **Inter-niche dynamics** — migration, competition, or resource sharing
+3. **Network expressiveness** — activation functions beyond identity (tanh, ReLU) for hidden nodes
+4. **Fitness landscape** — should multi-task breadth be explicitly rewarded?
+
+Each of these is a qualitative shift, not a hyperparameter tweak. Time to pick the highest-leverage one.

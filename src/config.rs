@@ -42,7 +42,7 @@ impl Default for Config {
             evolve_interval: 10_000,
             max_steps: 600_000,
             niche_steps: 1_200_000,
-            min_warmup_steps: 200_000,
+            min_warmup_steps: 400_000,
             stabilization_threshold: 0.01,
             stabilization_patience: 3,
             evolution: EvolutionConfig::default(),

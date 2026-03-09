@@ -396,3 +396,80 @@ Sparse linear classifier baseline works. The system evolves topology and trains 
 **Key insight**: LR decay appears to unlock structural divergence, even if it slightly hurts accuracy. The mechanism may be that reduced learning rate in later training makes SGD less dominant, giving structural mutations more relative influence on fitness. This is exactly what we want for ecological speciation — different niches should evolve different topologies. The trade-off is 1-2pp accuracy for significantly more structural differentiation.
 
 **Recommendation**: Keep LR decay for structural divergence benefits, but increase min_warmup_steps to 400K or even match Experiment 5's effective 600K warmup. Alternatively, decouple warm-up from the decay schedule — use constant lr=0.01 for warm-up, then start decay from niche split.
+
+---
+
+## Experiment 8: Decoupled Learning Rate Schedule
+
+**Date**: 2026-03-08
+**Goal**: Decouple warm-up LR from niche-phase decay — use constant lr=0.01 for warm-up, then linear decay from 0.01→0.001 during niche phase only. Also increase min_warmup_steps to 400K.
+
+**Changes from Experiment 7**:
+- Warm-up phase: constant lr=0.01 (no decay)
+- Niche phase: `niche_learning_rate()` decays linearly from 0.01→0.001 over niche_steps
+- min_warmup_steps: 200K → 400K
+
+**Parameters**: Pop 100, 1.2M niche steps, add_node_prob=0.20, 5 niches. Same seed.
+
+**Results** (1.8M total steps: 600K warmup + 1.2M niche, 179 generations):
+
+Warm-up ran to max_steps (600K) without stabilizing — same as Experiment 5. The min_warmup_steps=400K didn't matter because stabilization never triggered.
+
+**Cross-evaluation (full dataset accuracy)**:
+| Niche | MNIST (60K) | Fashion (60K) | Total / 120K |
+|-------|------------|--------------|-------------|
+| 100/0 | 75.01% (45005) | 0.00% (0) | 37.5% |
+| 80/20 | 74.74% (44845) | 67.09% (40255) | 70.9% |
+| 50/50 | 72.37% (43425) | 72.64% (43585) | 72.5% |
+| 20/80 | 69.19% (41516) | 75.18% (45106) | 72.2% |
+| 0/100 | 2.68% (1610) | 74.75% (44849) | 38.7% |
+
+**Comparison with Experiment 5 (constant lr=0.01, no decay)**:
+| Niche | MNIST Δ | Fashion Δ | Total Δ |
+|-------|---------|-----------|---------|
+| 100/0 | -0.28pp | — | -0.1pp |
+| 80/20 | -0.60pp | +0.22pp | -0.2pp |
+| 50/50 | -0.46pp | +0.49pp | 0.0pp |
+| 20/80 | +0.72pp | -0.46pp | +0.1pp |
+| 0/100 | — | -1.99pp | -3.5pp |
+
+**Comparison with Experiment 7 (coupled LR decay, 270K warmup)**:
+| Niche | MNIST Δ | Fashion Δ | Total Δ |
+|-------|---------|-----------|---------|
+| 100/0 | +0.81pp | — | +0.4pp |
+| 80/20 | +2.99pp | +0.60pp | +1.8pp |
+| 50/50 | +1.06pp | +1.75pp | +1.4pp |
+| 20/80 | +3.24pp | -0.52pp | +1.4pp |
+| 0/100 | — | -0.64pp | +0.8pp |
+
+**Structural divergence**:
+| Niche | Final avg conn | Final nodes | Conn spread vs 100/0 |
+|-------|---------------|-------------|---------------------|
+| 100/0 | 858 | 817 | baseline |
+| 80/20 | 861 | 812 | +3 |
+| 50/50 | 864 | 818 | +6 |
+| 20/80 | 875 | 818 | +17 |
+| 0/100 | 862 | 817 | +4 |
+
+**Analysis**:
+
+1. **Matches Experiment 5 accuracy**: The decoupled LR schedule essentially matches the constant-lr baseline. MNIST deltas are -0.28 to +0.72pp, Fashion deltas are -1.99 to +0.49pp. Within noise for all mixed niches. The warm-up fix (constant lr=0.01, 600K steps) successfully recovers the pre-training quality that Experiments 6-7 lost.
+
+2. **Structural divergence is moderate**: 20/80 at 875 avg connections is 17 above 100/0 (858). This is less than Experiment 7's 26-connection spread (878 vs 852) but more than Experiment 5's ~2 connection spread (866 vs 868). The LR decay in the niche phase is driving some structural differentiation, but less than when decay also affected warm-up.
+
+3. **The 0/100 niche is worse**: -1.99pp Fashion vs Experiment 5. This is the largest negative delta across mixed niches. The 0/100 niche gets 2.68% MNIST cross-eval (vs 7.60% in Exp 5) — the accidental transfer is lower. The LR decay may cause the pure-task niches to converge more narrowly to their single task, reducing any accidental multi-task features.
+
+4. **50/50 niche is the most consistent**: 72.37% MNIST + 72.64% Fashion = 72.5% total — identical to Experiment 5's 72.5%. The multi-task generalist is robust to LR schedule changes.
+
+5. **The structural divergence hypothesis partially confirmed**: Even with decoupled LR (only decaying during niche phase), the 20/80 niche still accumulates more connections (875) than others. The effect is smaller than Experiment 7 (where both warm-up and niche had decay), but present. This suggests LR decay specifically in the niche phase does contribute to structural differentiation — but the warm-up decay contributed too (perhaps by making the warm-up less effective, forcing more structural exploration in the niche phase).
+
+**Key insight**: The decoupled LR schedule achieves "the best of both worlds" — matching Experiment 5's accuracy while retaining moderate structural divergence from LR decay. However, the structural divergence is smaller than Experiment 7's, suggesting that some of Exp 7's topological differentiation came from the shorter/weaker warm-up forcing more structural exploration, not just from LR decay enabling topology to matter more.
+
+**Conclusion**: The decoupled LR schedule is a net improvement over both constant LR (adds structural divergence) and coupled decay (preserves accuracy). Adopt as the new default.
+
+**Next experiments to consider**:
+1. More aggressive LR decay (0.01→0.0001) in niche phase — amplify structural divergence
+2. Cross-niche migration — share successful genomes between niches
+3. Population 200 — test diminishing returns on population size
+4. Adaptive mutation rates — increase structural mutation when fitness stagnates
+5. Activation function diversity — currently all nodes are linear/identity; adding tanh/ReLU could create more interesting hidden representations
