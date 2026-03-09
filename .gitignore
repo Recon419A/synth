@@ -1,3 +1,6 @@
 /target
 /data
 .idea/
+/.cargo
+perf.data
+perf.data.old

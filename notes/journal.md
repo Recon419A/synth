@@ -476,3 +476,50 @@ Population size is uniquely positive because it improves evolutionary search qua
 ### Adopting pop 200 as new default
 
 The ~2x compute cost (5.5min vs 3min) is acceptable for +1-2pp accuracy. Updating the default.
+
+---
+
+## Experiment 14: Seeded Hidden Layer — 78% → 96% in one change
+
+### The breakthrough: architecture, not hyperparameters
+
+After 13 experiments of tuning hyperparameters within a sparse linear classifier architecture (best: 77.78% MNIST), one architectural change — seeding networks with a 784→32→10 hidden layer — jumped to **95.87% MNIST with ~2,943 connections**.
+
+This is +18pp in a single experiment. For comparison, all 12 previous hyperparameter experiments combined produced roughly +8pp improvement (from ~70% to ~78%).
+
+### Why this works
+
+The previous architecture was fundamentally a sparse logistic regression: ~830 random input→output connections, no nonlinearity on the path from input to output. Hidden nodes existed but were isolated (one input, one output from the connection split) and almost never enriched.
+
+The seeded hidden layer provides:
+1. **Nonlinear features**: 32 ReLU hidden nodes each seeing ~78 of 784 inputs. These can compute edges, corners, stroke detectors — the building blocks of digit recognition.
+2. **A trainable starting point**: SGD can immediately train useful features, unlike the old architecture where hidden nodes had to be grown one at a time by evolution.
+3. **A pruning/refinement problem for evolution**: Instead of "build a network from scratch," evolution now solves "which of these ~2,800 connections are useful?" — a much easier problem.
+
+### Training dynamics are completely different
+
+- **89% in 20K steps** (gen 1!) vs 65% at 20K before
+- **91% in 50K steps** vs ~70% at 50K before
+- **95% by 500K steps** — the old system never reached this
+- Convergence is essentially complete by step 1M; the remaining 800K steps provide <1pp marginal gain
+
+### Connection count equilibrium
+
+Started at ~2,760, stabilized at ~2,940-2,945. The remove_connection mutation (5%) and add_connection/add_node mutations roughly balance. Only +5 hidden nodes added over 179 generations — the 32 pre-seeded ones are sufficient.
+
+### Parameter efficiency
+
+2,943 connections at 95.87% vs:
+- Dense linear (7,840 weights): ~92% — we beat it with 37% of parameters
+- Dense 784→32→10 (25,760 weights): ~96-97% — we match it with 11.4% of parameters
+- Our previous sparse linear (830 weights): 78% — same system, just better starting topology
+
+### Implications
+
+1. **Architecture >> hyperparameters**: One structural change outweighed 12 experiments of tuning. This is the lesson of deep learning applied to neuroevolution — the topology matters more than the training schedule.
+
+2. **NEAT as subnetwork discovery**: With a seeded hidden layer, NEAT's role shifts from "evolve a network from scratch" to "discover the optimal sparse subnetwork within a given architecture." This is exactly the lottery ticket hypothesis — and evolutionary selection is a natural mechanism for finding winning tickets.
+
+3. **Multi-task potential**: The obvious next step is re-enabling 20 outputs and 5 niches with the seeded hidden layer. If the sparse linear system achieved 72-74% multi-task accuracy, a hidden-layer system might reach 90%+.
+
+4. **Deeper networks**: If 784→32→10 gets 96%, what about 784→64→32→10? The system already handles arbitrary DAG topologies — deeper initialization is a config change, not an architecture change.

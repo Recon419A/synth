@@ -39,7 +39,8 @@ impl Population {
         size: usize,
         input_count: u32,
         output_count: u32,
-        initial_connection_fraction: f32,
+        hidden_count: u32,
+        hidden_input_fraction: f32,
         fitness_window: usize,
         num_datasets: usize,
         tracker: &mut InnovationTracker,
@@ -47,10 +48,11 @@ impl Population {
     ) -> Self {
         let mut individuals = Vec::with_capacity(size);
         for i in 0..size {
-            let genome = Genome::new_minimal(
+            let genome = Genome::new_seeded(
                 input_count,
                 output_count,
-                initial_connection_fraction,
+                hidden_count,
+                hidden_input_fraction,
                 tracker,
                 rng,
             );

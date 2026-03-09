@@ -18,6 +18,7 @@ pub struct MutationConfig {
     pub weight_perturb_stddev: f32,
     pub weight_reset_prob: f32,
     pub toggle_connection_prob: f32,
+    pub remove_connection_prob: f32,
     pub mutate_activation_prob: f32,
 }
 
@@ -25,12 +26,13 @@ impl Default for MutationConfig {
     fn default() -> Self {
         MutationConfig {
             add_connection_prob: 0.15,
-            add_node_prob: 0.20,
+            add_node_prob: 0.10,
             mutate_weight_prob: 0.8,
             per_weight_perturb_prob: 0.10,
             weight_perturb_stddev: 0.1,
             weight_reset_prob: 0.01,
             toggle_connection_prob: 0.01,
+            remove_connection_prob: 0.05,
             mutate_activation_prob: 0.10,
         }
     }
@@ -207,6 +209,25 @@ pub fn toggle_connection(genome: &mut Genome, rng: &mut impl Rng) {
     genome.connections[idx].enabled = !genome.connections[idx].enabled;
 }
 
+/// Disable a random enabled connection (pruning mutation).
+pub fn remove_connection(genome: &mut Genome, rng: &mut impl Rng) -> bool {
+    let enabled_indices: Vec<usize> = genome
+        .connections
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| c.enabled)
+        .map(|(i, _)| i)
+        .collect();
+
+    if enabled_indices.is_empty() {
+        return false;
+    }
+
+    let &idx = enabled_indices.choose(rng).unwrap();
+    genome.connections[idx].enabled = false;
+    true
+}
+
 /// Change a random hidden node's activation function.
 pub fn mutate_activation(genome: &mut Genome, rng: &mut impl Rng) {
     let hidden_indices: Vec<usize> = genome
@@ -245,6 +266,9 @@ pub fn mutate(
     }
     if rng.random::<f32>() < config.toggle_connection_prob {
         toggle_connection(genome, rng);
+    }
+    if rng.random::<f32>() < config.remove_connection_prob {
+        remove_connection(genome, rng);
     }
     if rng.random::<f32>() < config.mutate_activation_prob {
         mutate_activation(genome, rng);
