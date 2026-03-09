@@ -1,4 +1,4 @@
-use rand::Rng;
+use rand::rngs::StdRng;
 
 use super::individual::Individual;
 use super::population::{EvolutionConfig, Population};
@@ -6,26 +6,30 @@ use crate::data::stream::DataStream;
 use crate::genome::innovation::InnovationTracker;
 
 /// An ecological niche: a population evolving under a specific data distribution.
+/// Each niche owns its own RNG for deterministic, thread-safe sampling.
 pub struct Niche {
     pub population: Population,
     pub stream: DataStream,
     pub name: String,
+    pub rng: StdRng,
 }
 
 impl Niche {
-    pub fn new(population: Population, stream: DataStream, name: String) -> Self {
+    pub fn new(population: Population, stream: DataStream, name: String, rng: StdRng) -> Self {
         Niche {
             population,
             stream,
             name,
+            rng,
         }
     }
 
     /// Train all individuals on one example drawn from this niche's data stream.
-    pub fn train_step(&mut self, learning_rate: f32, rng: &mut impl Rng) {
-        let example = self.stream.next_example(rng);
+    pub fn train_step(&mut self, learning_rate: f32) {
+        let sample = self.stream.sample(&mut self.rng);
+        let input = self.stream.get_input(&sample);
         self.population
-            .train_step(&example.input, example.label, learning_rate, example.dataset_id);
+            .train_step(input, sample.label, learning_rate, sample.dataset_id);
     }
 
     /// Run one evolutionary cycle on this niche's population.
@@ -33,9 +37,8 @@ impl Niche {
         &mut self,
         tracker: &mut InnovationTracker,
         config: &EvolutionConfig,
-        rng: &mut impl Rng,
     ) {
-        self.population.evolve(tracker, config, rng);
+        self.population.evolve(tracker, config, &mut self.rng);
     }
 
     pub fn best_fitness(&self) -> f32 {

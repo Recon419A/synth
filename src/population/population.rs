@@ -1,4 +1,5 @@
 use rand::Rng;
+use rayon::prelude::*;
 
 use super::individual::Individual;
 use super::selection::{cull, tournament_select};
@@ -63,11 +64,11 @@ impl Population {
         }
     }
 
-    /// Train all individuals on one example.
+    /// Train all individuals on one example (parallelized with rayon).
     pub fn train_step(&mut self, input: &[f32], label: usize, learning_rate: f32, dataset_id: usize) {
-        for individual in &mut self.individuals {
+        self.individuals.par_iter_mut().for_each(|individual| {
             individual.train_on_example(input, label, learning_rate, dataset_id);
-        }
+        });
     }
 
     /// Evolutionary step: cull bottom performers, breed replacements from top performers.

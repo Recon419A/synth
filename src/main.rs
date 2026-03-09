@@ -1,7 +1,8 @@
-use std::rc::Rc;
+use std::sync::Arc;
 
 use rand::rngs::StdRng;
-use rand::SeedableRng;
+use rand::{Rng, SeedableRng};
+use rayon::prelude::*;
 
 use synth::config::Config;
 use synth::data::mnist::MnistDataset;
@@ -32,7 +33,7 @@ fn main() {
     println!("Loaded {} Fashion-MNIST examples", fashion.images.len());
 
     // Shared dataset storage
-    let datasets = Rc::new(vec![
+    let datasets = Arc::new(vec![
         Dataset {
             images: mnist.images,
             labels: mnist.labels,
@@ -66,11 +67,12 @@ fn main() {
     // ===== Phase 1: Warm-up on MNIST-only =====
     println!("\n=== Phase 1: Warm-up (MNIST only) ===");
     let warmup_stream = DataStream::new(
-        Rc::clone(&datasets),
+        Arc::clone(&datasets),
         vec![1.0, 0.0], // 100% MNIST, 0% Fashion
         vec![0, 10],     // MNIST labels 0-9, Fashion labels 10-19
     );
-    let mut warmup_niche = Niche::new(population, warmup_stream, "warmup".into());
+    let warmup_rng = StdRng::seed_from_u64(rng.random());
+    let mut warmup_niche = Niche::new(population, warmup_stream, "warmup".into(), warmup_rng);
 
     let mut step = 0u64;
     let mut prev_avg_fitness = f32::NEG_INFINITY;
@@ -78,7 +80,7 @@ fn main() {
     let mut warmup_complete = false;
 
     loop {
-        warmup_niche.train_step(config.learning_rate_start, &mut rng);
+        warmup_niche.train_step(config.learning_rate_start);
         step += 1;
 
         if step % config.log_interval == 0 {
@@ -123,7 +125,7 @@ fn main() {
                 }
             }
 
-            warmup_niche.evolve(&mut tracker, &config.evolution, &mut rng);
+            warmup_niche.evolve(&mut tracker, &config.evolution);
         }
 
         if step >= config.max_steps {
@@ -165,17 +167,18 @@ fn main() {
                 &mut next_id,
             );
             let stream = DataStream::new(
-                Rc::clone(&datasets),
+                Arc::clone(&datasets),
                 ratios.clone(),
                 label_offsets.clone(),
             );
+            let niche_rng = StdRng::seed_from_u64(rng.random());
             println!(
                 "  Niche '{}': {} individuals, ratios={:?}",
                 name,
                 pop.individuals.len(),
                 ratios,
             );
-            Niche::new(pop, stream, name.to_string())
+            Niche::new(pop, stream, name.to_string(), niche_rng)
         })
         .collect();
 
@@ -188,9 +191,9 @@ fn main() {
 
     loop {
         let lr = niche_learning_rate(&config, niche_step);
-        for niche in &mut niches {
-            niche.train_step(lr, &mut rng);
-        }
+        niches.par_iter_mut().for_each(|niche| {
+            niche.train_step(lr);
+        });
         niche_step += 1;
 
         if niche_step % config.log_interval == 0 {
@@ -213,7 +216,7 @@ fn main() {
 
         if niche_step % config.evolve_interval == 0 && niche_step < config.niche_steps {
             for niche in &mut niches {
-                niche.evolve(&mut tracker, &config.evolution, &mut rng);
+                niche.evolve(&mut tracker, &config.evolution);
             }
         }
 

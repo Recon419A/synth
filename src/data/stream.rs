@@ -1,5 +1,5 @@
 use rand::Rng;
-use std::rc::Rc;
+use std::sync::Arc;
 
 /// A loaded dataset: images (as f32 pixel vectors) and their labels.
 pub struct Dataset {
@@ -7,18 +7,20 @@ pub struct Dataset {
     pub labels: Vec<u8>,
 }
 
-pub struct Example {
-    pub input: Vec<f32>,
+/// Result of sampling: indices into the shared dataset storage.
+/// Use with `DataStream::get_input()` to borrow the actual data.
+pub struct SampledExample {
+    pub dataset_idx: usize,
+    pub example_idx: usize,
     pub label: usize,
-    /// Which dataset this example came from (for analysis).
     pub dataset_id: usize,
 }
 
 /// Streams examples from multiple datasets according to configurable mix ratios.
-/// Datasets are shared via Rc so multiple DataStreams (one per niche) can reference
-/// the same underlying data without cloning.
+/// Datasets are shared via Arc so multiple DataStreams (one per niche) can reference
+/// the same underlying data without cloning, and can be sent across threads.
 pub struct DataStream {
-    datasets: Rc<Vec<Dataset>>,
+    datasets: Arc<Vec<Dataset>>,
     /// Mix ratios (must sum to ~1.0). E.g. [0.8, 0.2] for 80% dataset 0, 20% dataset 1.
     ratios: Vec<f32>,
     /// Cumulative ratios for weighted random selection. E.g. [0.8, 1.0].
@@ -30,7 +32,7 @@ pub struct DataStream {
 impl DataStream {
     /// Create a stream with explicit mix ratios and label offsets.
     pub fn new(
-        datasets: Rc<Vec<Dataset>>,
+        datasets: Arc<Vec<Dataset>>,
         ratios: Vec<f32>,
         label_offsets: Vec<usize>,
     ) -> Self {
@@ -60,8 +62,8 @@ impl DataStream {
         }
     }
 
-    /// Pick a random example according to the mix ratios.
-    pub fn next_example(&self, rng: &mut impl Rng) -> Example {
+    /// Pick a random example — returns indices for zero-copy access.
+    pub fn sample(&self, rng: &mut impl Rng) -> SampledExample {
         // Pick dataset by weighted random selection
         let roll: f32 = rng.random();
         let ds_idx = self
@@ -74,11 +76,17 @@ impl DataStream {
         let dataset = &self.datasets[ds_idx];
         let ex_idx = rng.random_range(0..dataset.images.len());
 
-        Example {
-            input: dataset.images[ex_idx].clone(),
+        SampledExample {
+            dataset_idx: ds_idx,
+            example_idx: ex_idx,
             label: dataset.labels[ex_idx] as usize + self.label_offsets[ds_idx],
             dataset_id: ds_idx,
         }
+    }
+
+    /// Borrow the input data for a sampled example.
+    pub fn get_input(&self, sample: &SampledExample) -> &[f32] {
+        &self.datasets[sample.dataset_idx].images[sample.example_idx]
     }
 
     pub fn total_examples(&self) -> usize {
@@ -88,5 +96,10 @@ impl DataStream {
     /// Returns the mix ratios.
     pub fn ratios(&self) -> &[f32] {
         &self.ratios
+    }
+
+    /// Borrow the underlying datasets (for cross-evaluation etc).
+    pub fn datasets(&self) -> &[Dataset] {
+        &self.datasets
     }
 }
