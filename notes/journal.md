@@ -604,3 +604,32 @@ The system now supports arbitrary layer specs, which opens the design space the 
 Two directions to explore:
 1. **Deeper standard architectures**: [128, 64], [128, 64, 32] — push the depth scaling
 2. **Re-enable Fashion-MNIST ecological pressure**: With the seeded hidden layer, multi-task learning should be dramatically better than the old 72-74%
+
+---
+
+## Experiment 19: Multi-task with hidden layer — the system works
+
+### The numbers are dramatic
+
+50/50 niche accuracy with sparse linear classifiers (Exp 13): 74.34% MNIST + 72.93% Fashion
+50/50 niche accuracy with seeded hidden layer (Exp 19): **94.14% MNIST + 83.80% Fashion**
+
+That's +20pp MNIST and +11pp Fashion. The hidden layer is even more impactful for multi-task learning than single-task. Why? Because sparse linear features can't learn task-agnostic representations. A direct input→output connection is specific to one output class. A hidden node with ReLU can detect an edge or texture useful for BOTH MNIST digits and Fashion-MNIST categories.
+
+### Cross-task transfer is now positive
+
+In the old system, pure niches had zero cross-task transfer. Now the 20/80 niche gets 92.35% MNIST despite only seeing 20% MNIST data. The warm-up phase (MNIST-only) trains general features that persist through niche-phase specialization. The hidden layer's features are partly task-agnostic.
+
+### Fashion-MNIST is the bigger beneficiary
+
+Fashion gained more than MNIST from the hidden layer:
+- MNIST: 74% → 94% = +20pp (27% of the gap to 100%)
+- Fashion: 73% → 84% = +11pp (41% of the gap to 100%)
+
+But Fashion still trails MNIST by ~10pp. Fashion-MNIST categories (T-shirt vs coat, sandal vs sneaker) have more inter-class similarity than MNIST digits, requiring finer feature discrimination. A wider hidden layer might help Fashion more than MNIST.
+
+### The system is now genuinely useful
+
+A network with 3,230 connections that gets 94% MNIST + 84% Fashion simultaneously is a real multi-task learning result. The ecological speciation creates natural specialization — pure-task niches achieve near-peak single-task accuracy (95.5% MNIST, 86.3% Fashion) while mixed niches learn to balance both tasks.
+
+Next: try wider hidden layers (64 or 128 nodes) in multi-task mode. If single-task scaled from 96%→99%, multi-task might scale from 88%→95%+.

@@ -1089,3 +1089,75 @@ Warm-up reached max_steps (600K) without stabilizing — same as Experiment 8.
 **Key insight**: At a given parameter budget, depth is more efficient than width. A 784→64→32→10 network (7.5K connections, 98.3%) beats both a 784→64→10 (5.7K, 97.2%) and is competitive with 784→128→10 (11.5K, 98.7%) while using far fewer parameters. This suggests the next frontier is deeper architectures — 784→128→64→10 or even 784→128→64→32→10.
 
 **Conclusion**: Multi-layer support works. Depth provides better parameter efficiency than width alone. The generalized `new_seeded` now accepts arbitrary layer specs, enabling exploration of architectures like [128, 64], [256, 128, 64], etc.
+
+---
+
+## Experiment 19: Multi-Task with Seeded Hidden Layer
+
+**Date**: 2026-03-20
+**Goal**: Re-enable ecological speciation (5 niches, MNIST + Fashion-MNIST) with the seeded hidden layer architecture. The old system (Experiments 1-13) used sparse linear classifiers and peaked at ~74% MNIST + ~73% Fashion for the 50/50 niche. How much does the hidden layer help multi-task learning?
+
+**Changes from Experiment 14**:
+- Re-enabled Fashion-MNIST loading and 5-niche ecological speciation
+- output_count: 10 → 20 (10 MNIST + 10 Fashion)
+- Two-phase training: warm-up (MNIST-only) → niche split
+- hidden_layers: [32], hidden_input_fraction: 0.10
+
+**Parameters**: Pop 200, hidden=[32] with 20 outputs, decoupled LR (constant 0.01 warm-up, 0.01→0.001 niche phase), 5 niches (100/0, 80/20, 50/50, 20/80, 0/100).
+
+**Results** (1.63M total steps: 430K warmup + 1.2M niche, 162 generations):
+
+Warm-up stabilized at 430K steps — earlier than the old system's 600K. The hidden layer learns MNIST faster.
+
+**Cross-evaluation (full dataset accuracy)**:
+| Niche | MNIST (60K) | Fashion (60K) | Total / 120K |
+|-------|------------|--------------|-------------|
+| 100/0 | 95.48% (57287) | 0.00% (0) | 47.7% |
+| 80/20 | 94.96% (56976) | 81.59% (48957) | 88.3% |
+| 50/50 | 94.14% (56487) | 83.80% (50281) | 88.9% |
+| 20/80 | 92.35% (55408) | 86.01% (51605) | 89.2% |
+| 0/100 | 0.21% (125) | 86.30% (51783) | 43.3% |
+
+**Comparison with Experiment 13 (sparse linear, pop 200)**:
+| Niche | MNIST Δ | Fashion Δ | Total Δ |
+|-------|---------|-----------|---------|
+| 100/0 | **+17.70pp** | 0.00pp | +9.8pp |
+| 80/20 | **+18.84pp** | **+14.98pp** | +16.9pp |
+| 50/50 | **+19.80pp** | **+10.87pp** | +15.3pp |
+| 20/80 | **+20.25pp** | **+12.56pp** | +16.4pp |
+| 0/100 | -6.27pp | **+10.85pp** | +2.4pp |
+
+**Structural observations**:
+| Niche | Init conn | Final conn | Δ | Nodes |
+|-------|-----------|-----------|---|-------|
+| 100/0 | ~3,090 | 3,220 | +130 | 839 |
+| 80/20 | ~3,090 | 3,216 | +126 | 839 |
+| 50/50 | ~3,090 | 3,230 | +140 | 841 |
+| 20/80 | ~3,090 | 3,222 | +132 | 841 |
+| 0/100 | ~3,090 | 3,225 | +135 | 841 |
+
+**Analysis**:
+
+1. **MASSIVE multi-task improvement**: The 50/50 niche went from 74.34%+72.93% (Exp 13) to 94.14%+83.80% — gains of +19.80pp MNIST and +10.87pp Fashion. The hidden layer is transformative for multi-task learning, not just single-task.
+
+2. **MNIST accuracy is remarkably robust to multi-task pressure**: The 100/0 niche achieves 95.48% MNIST — only 0.39pp below the pure-MNIST Experiment 14 (95.87%). Even the 20/80 niche (80% Fashion training) still gets 92.35% MNIST. The hidden layer features generalize across tasks much better than the sparse linear features did.
+
+3. **Fashion-MNIST benefits enormously**: The 0/100 niche's 86.30% Fashion is far above the old 75.45%. The hidden layer provides feature extraction that Fashion-MNIST benefits from even more than MNIST (in relative terms). Fashion categories (T-shirt, trouser, etc.) need texture/shape features that ReLU hidden nodes can detect.
+
+4. **Cross-task transfer has REVERSED**: In the old system, pure niches had zero cross-task transfer. Now the 20/80 niche gets 92.35% MNIST despite only seeing 20% MNIST data. The hidden layer features are partly task-agnostic — edges, textures, and shapes useful for both tasks are learned during warm-up and preserved.
+
+5. **The 50/50 niche approaches 90% on both tasks**: 94.14% MNIST + 83.80% Fashion = 88.9% total. This is a genuine multi-task learning success — a single network handling two distinct classification tasks at high accuracy with only ~3,230 connections.
+
+6. **Structural divergence is minimal**: Only 14-connection spread (3,216 to 3,230). With the hidden layer doing the heavy lifting, structural evolution is doing even less work than in the old system. The niches differentiate through weight specialization, not topology.
+
+7. **Warm-up was shorter**: 430K steps vs 600K in old experiments. The hidden layer enables faster MNIST learning, reaching the stabilization threshold earlier. This means less warm-up but still excellent post-split performance.
+
+**Key insight**: The seeded hidden layer is even more impactful for multi-task learning than for single-task. The old sparse linear system's multi-task ceiling (~74% per task) was due to representational poverty — sparse input→output connections can't learn shared features. The hidden layer provides a shared feature space that both MNIST and Fashion-MNIST can exploit. This is the fundamental advantage of representation learning in neural networks.
+
+**Comparison: best multi-task results across all experiments**:
+| Experiment | Architecture | 50/50 MNIST | 50/50 Fashion | Total |
+|-----------|-------------|------------|--------------|-------|
+| 13 | Sparse linear (pop 200) | 74.34% | 72.93% | 73.6% |
+| 19 | Hidden [32] (pop 200) | **94.14%** | **83.80%** | **88.9%** |
+
+**Conclusion**: The seeded hidden layer transforms multi-task ecological speciation from a proof of concept (~74% per task) into a genuinely capable system (~94% MNIST + ~84% Fashion). The next step is testing with wider/deeper hidden layers — if single-task accuracy scales to 98.7% with 128 nodes, multi-task may reach 90%+ on both tasks simultaneously.
