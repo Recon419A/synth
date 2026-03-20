@@ -523,3 +523,29 @@ Started at ~2,760, stabilized at ~2,940-2,945. The remove_connection mutation (5
 3. **Multi-task potential**: The obvious next step is re-enabling 20 outputs and 5 niches with the seeded hidden layer. If the sparse linear system achieved 72-74% multi-task accuracy, a hidden-layer system might reach 90%+.
 
 4. **Deeper networks**: If 784→32→10 gets 96%, what about 784→64→32→10? The system already handles arbitrary DAG topologies — deeper initialization is a config change, not an architecture change.
+
+---
+
+## Experiments 15-16: Width vs Density scaling
+
+### Width wins over density at the same parameter budget
+
+Two experiments at ~5,500 connections:
+- Exp 15: 64 nodes × 78 inputs each → **97.23%**
+- Exp 16: 32 nodes × 157 inputs each → **97.06%**
+
+More narrow feature detectors beat fewer wide ones. This makes intuitive sense — each hidden node is more useful when it specializes in detecting a specific pattern in a local input region. Wider receptive fields dilute the signal.
+
+### The ~97% single-layer ceiling
+
+Both configurations converge to ~97%. A fully-connected 784→64→10 gets ~97.5-98%. We're at ~97.2% with 11% of those parameters. The gap is closing but the last 0.5-1pp will be hard to get without depth.
+
+### Scaling trajectory
+
+| Hidden | Connections | MNIST | Δ from prev |
+|--------|-----------|-------|-------------|
+| 32 | 2,943 | 95.87% | (baseline) |
+| 64 | 5,673 | 97.23% | +1.36pp |
+| 128? | ~11,000? | 97.5-98%? | +0.3-0.8pp? |
+
+Prediction: 128 nodes will give ~97.5-97.8%, diminishing returns. Getting past 98% probably requires depth.
