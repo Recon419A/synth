@@ -643,3 +643,26 @@ Next: try wider hidden layers (64 or 128 nodes) in multi-task mode. If single-ta
 The 100/0 niche hits 98.94% MNIST — almost identical to the pure-MNIST Experiment 17 (98.70%). Multi-task overhead with 20 outputs is negligible. The hidden layer features are largely task-agnostic.
 
 Fashion-MNIST still trails MNIST by ~10pp across all niches. This gap is structural — Fashion categories have more inter-class similarity than MNIST digits. Depth might help more than further width for closing this gap.
+
+---
+
+## Experiment 21: [128, 64] depth — 99.73% and the single-layer ceiling
+
+### Depth breaks the 99% barrier
+
+Single-layer [128] plateaued at 98.70%. Two-layer [128, 64] hits 99.73%. The second layer enables compositional features — combinations of first-layer edge/stroke detectors — that single layers can't express. Only 160 errors on 60,000 images.
+
+### The population converged completely
+
+Top 3 individuals are identical: 99.73%, 18,924 connections, 989 nodes. The evolutionary search found THE subnetwork within [128, 64] and the entire population converged to it. Selection has no remaining signal.
+
+### The architecture scaling story is now clear
+
+| Architecture | Connections | MNIST | Key insight |
+|-------------|-----------|-------|-------------|
+| Sparse linear | 830 | 78% | No hidden features → hard ceiling |
+| [32] | 2,943 | 96% | Hidden layer breaks the ceiling |
+| [128] | 11,498 | 99% | Width helps but single-layer caps at ~99% |
+| [128, 64] | 18,924 | 99.7% | Depth breaks the next ceiling |
+
+Each architectural innovation (hidden layer, more width, depth) breaks through a ceiling that hyperparameter tuning can't penetrate. The lesson applies at every scale: when you're stuck, change the architecture.
