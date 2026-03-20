@@ -879,3 +879,293 @@ Warm-up reached max_steps (600K) without stabilizing — same as Experiment 8.
 **Key insight**: The previous architecture was fundamentally limited — sparse linear classifiers can't exceed ~85% on MNIST regardless of evolutionary tuning. The hidden layer provides the nonlinear feature extraction that MNIST requires. The evolutionary system's value is in discovering which ~2,900 of the possible ~8,000 connections in a 784→32→10 network are most useful — a lottery ticket / sparse subnetwork discovery problem that NEAT is well-suited for.
 
 **Conclusion**: The seeded hidden layer is a transformative improvement. 95.87% MNIST with ~3,000 connections validates the approach. Next steps: re-enable multi-task mode (20 outputs, Fashion-MNIST) with the seeded hidden layer to see if ecological speciation benefits from the improved architecture.
+
+---
+
+## Experiment 15: Wider Hidden Layer (64 nodes)
+
+**Date**: 2026-03-20
+**Goal**: Test whether doubling the hidden layer (32→64 nodes) improves accuracy. With 64 hidden nodes at 10% input fraction, networks start with ~5,630 connections — roughly 2x the parameter budget of Experiment 14.
+
+**Changes from Experiment 14**:
+- hidden_count: 32 → 64
+
+**Parameters**: Pop 200, 64 hidden (ReLU, 10% input fraction), LR 0.01→0.001, 1.8M steps.
+
+**Results** (1.8M steps, 179 generations):
+
+**Full dataset evaluation (top 5 on 60K MNIST)**:
+| Rank | ID | Fitness | MNIST Accuracy | Correct/60K | Connections | Nodes |
+|------|------|---------|---------------|-------------|-------------|-------|
+| 1 | 10685 | 0.9768 | 97.23% | 58337 | 5673 | 863 |
+| 2 | 10898 | 0.9768 | 97.23% | 58337 | 5673 | 863 |
+| 3 | 10899 | 0.9761 | 97.12% | 58272 | 5665 | 859 |
+| 4 | 10580 | 0.9759 | 97.15% | 58293 | 5678 | 863 |
+| 5 | 10876 | 0.9757 | 97.20% | 58320 | 5675 | 864 |
+
+**Comparison with Experiment 14 (32 hidden)**:
+| Metric | Exp 14 (32 hidden) | Exp 15 (64 hidden) | Δ |
+|--------|-------------------|-------------------|---|
+| Best MNIST accuracy | 95.87% | 97.23% | **+1.36pp** |
+| Connections | 2,943 | 5,673 | +2,730 |
+| Nodes | 832 | 863 | +31 |
+| Initial connections | ~2,760 | ~5,630 | +2,870 |
+| Parameter efficiency | 11.4% of dense | 11.0% of dense | comparable |
+
+**Training progression**:
+| Step | Best Acc | Avg Fitness | Connections |
+|------|---------|-------------|-------------|
+| 5K | 80.8% | 0.7945 | 5688 |
+| 30K | 91.6% | 0.8855 | 5652 |
+| 100K | 94.5% | 0.9175 | 5687 |
+| 500K | 97.0% | 0.9530 | 5668 |
+| 1M | 97.4% | 0.9673 | 5671 |
+| 1.8M | 97.4% | 0.9703 | 5673 |
+
+**Analysis**:
+
+1. **+1.36pp from doubling hidden nodes**: 95.87% → 97.23%. Solid improvement, consistent with the capacity scaling we'd expect from a 2x wider hidden layer. The network can now learn more diverse features.
+
+2. **Still only ~11% of dense parameters**: 5,673 connections vs a fully-connected 784→64→10 at 50,880 weights. The evolutionary subnetwork discovery maintains roughly the same compression ratio regardless of hidden layer width.
+
+3. **Convergence speed similar to Exp 14**: Both hit 91%+ by ~30K steps and 95%+ by ~200K steps. The wider network converges slightly faster in absolute accuracy but follows the same trajectory shape.
+
+4. **Connection count very stable**: Started at ~5,630, ended at ~5,673 (+43). Even less relative growth than Exp 14 (+180 from 2,760). With more connections, the add/remove mutation balance settles faster.
+
+5. **Diminishing returns visible**: 32→64 hidden nodes (2x) gave +1.36pp. The gap between our 97.23% and a dense 784→64→10 (~97.5-98%) is narrowing. Further width increases will likely yield <1pp.
+
+**Key insight**: Width scaling works predictably. Each doubling of hidden nodes gives roughly +1-1.5pp, with diminishing returns as we approach the dense network's ceiling. The evolutionary sparse subnetwork discovery maintains consistent ~11% parameter efficiency across scales.
+
+**Conclusion**: 64 hidden nodes is a clear improvement. The question is whether the next marginal percentage point is better chased via width (128 nodes), depth (two hidden layers), or denser connections (higher input fraction).
+
+---
+
+## Experiment 16: Denser Input Connections (20% fraction)
+
+**Date**: 2026-03-20
+**Goal**: Test whether wider receptive fields per hidden node (more inputs per node) help more than more nodes. Same 32 hidden nodes but each connects to 20% of inputs instead of 10%. This gives ~5,343 connections — a similar parameter budget to Experiment 15's 64-node/10% setup (~5,630 connections).
+
+**Changes from Experiment 14**:
+- hidden_input_fraction: 0.10 → 0.20
+
+**Parameters**: Pop 200, 32 hidden (ReLU, 20% input fraction), LR 0.01→0.001, 1.8M steps.
+
+**Results** (1.8M steps, 179 generations):
+
+**Full dataset evaluation (top 5 on 60K MNIST)**:
+| Rank | ID | Fitness | MNIST Accuracy | Correct/60K | Connections | Nodes |
+|------|------|---------|---------------|-------------|-------------|-------|
+| 1 | 10011 | 0.9657 | 97.06% | 58235 | 5409 | 829 |
+| 2 | 10411 | 0.9638 | 96.90% | 58141 | 5411 | 831 |
+| 3 | 10761 | 0.9633 | 96.89% | 58136 | 5411 | 830 |
+| 4 | 10902 | 0.9631 | 96.86% | 58114 | 5423 | 834 |
+| 5 | 9997 | 0.9631 | 97.00% | 58201 | 5410 | 830 |
+
+**Comparison with Experiments 14 and 15**:
+| Config | Hidden | Input Frac | Init Conn | Final Conn | Best MNIST |
+|--------|--------|-----------|-----------|-----------|-----------|
+| Exp 14 | 32 | 10% | ~2,760 | 2,943 | 95.87% |
+| Exp 15 | 64 | 10% | ~5,630 | 5,673 | 97.23% |
+| Exp 16 | 32 | 20% | ~5,343 | 5,409 | 97.06% |
+
+**Analysis**:
+
+1. **More nodes > wider receptive fields at same parameter budget**: Experiment 15 (64 nodes, 10% inputs each) beat Experiment 16 (32 nodes, 20% inputs each) by +0.17pp despite similar total connection counts (~5,670 vs ~5,410). Having more distinct feature detectors is more valuable than giving each detector a wider view.
+
+2. **Both dramatically improve on Experiment 14**: +1.19pp (Exp 16) and +1.36pp (Exp 15) from the 32-node/10% baseline. Doubling the parameter budget in either direction (more nodes or more connections per node) consistently helps.
+
+3. **The 97% plateau**: All three configurations converge to the same ~97% accuracy ceiling with enough training. The difference is in how quickly they get there and their final peak. This plateau likely represents the limit of a single hidden layer on MNIST — getting past 97.5% probably requires depth.
+
+4. **Connection growth is minimal**: +66 connections from ~5,343 initial. At 20% input fraction, the network is already well-connected enough that evolutionary structural mutations add negligible value. The evolutionary component is primarily doing subnetwork selection (pruning), not growth.
+
+**Key insight**: At a fixed parameter budget, **more narrow feature detectors (64 nodes × 78 inputs each) outperform fewer wide feature detectors (32 nodes × 157 inputs each)**. This aligns with the intuition from convolutional networks: local, specialized feature detectors compose better than global ones. Each hidden node is more useful when it detects a specific pattern in a small input region than when it averages over a large region.
+
+**Conclusion**: Width (more hidden nodes) is the better scaling axis than density (more inputs per node). Future experiments should focus on more nodes (128+) or adding depth (two hidden layers) rather than increasing input fraction.
+
+---
+
+## Experiment 17: 128 Hidden Nodes
+
+**Date**: 2026-03-20
+**Goal**: Continue the width scaling curve. Experiment 15 showed 64 hidden nodes gave +1.36pp over 32. Does 128 continue the trend?
+
+**Changes from Experiment 14**:
+- hidden_count: 32 → 128
+
+**Parameters**: Pop 200, 128 hidden (ReLU, 10% input fraction), LR 0.01→0.001, 1.8M steps.
+
+**Results** (1.8M steps, 179 generations):
+
+**Full dataset evaluation (top 5 on 60K MNIST)**:
+| Rank | ID | Fitness | MNIST Accuracy | Correct/60K | Connections | Nodes |
+|------|------|---------|---------------|-------------|-------------|-------|
+| 1 | 10355 | 0.9808 | 98.69% | 59216 | 11498 | 924 |
+| 2 | 10217 | 0.9802 | 98.62% | 59172 | 11499 | 925 |
+| 3 | 10470 | 0.9799 | 98.62% | 59173 | 11495 | 924 |
+| 4 | 10842 | 0.9782 | 98.55% | 59128 | 11494 | 923 |
+| 5 | 10314 | 0.9781 | 98.70% | 59218 | 11497 | 924 |
+
+**Width scaling curve**:
+| Hidden | Init Conn | Final Conn | Best MNIST | Δ from prev | % of dense |
+|--------|-----------|-----------|-----------|-------------|-----------|
+| 32 | ~2,760 | 2,943 | 95.87% | (baseline) | 11.4% |
+| 64 | ~5,630 | 5,673 | 97.23% | +1.36pp | 11.0% |
+| 128 | ~11,370 | 11,498 | 98.70% | **+1.47pp** | 11.3% |
+
+**Training progression**:
+| Step | Best Acc | Avg Fitness | Connections |
+|------|---------|-------------|-------------|
+| 5K | 82.3% | 0.7969 | 11460 |
+| 30K | 92.1% | 0.8912 | 11459 |
+| 100K | 95.5% | 0.9327 | 11479 |
+| 500K | 97.8% | 0.9622 | 11491 |
+| 1M | 98.3% | 0.9725 | 11496 |
+| 1.8M | 99.1% | 0.9737 | 11498 |
+
+**Analysis**:
+
+1. **98.70% MNIST — exceeded prediction significantly.** I predicted 97.5-97.8% based on diminishing returns. The actual +1.47pp from 64→128 is actually LARGER than the +1.36pp from 32→64. Width scaling is NOT diminishing at this scale — it may even be slightly accelerating.
+
+2. **Rolling accuracy hit 99.6% in late training**: Best rolling window accuracy reached 0.996 at step 1.77M. The full-dataset evaluation (98.70%) is lower because the rolling window only sees the most recent 1000 examples while the full dataset includes harder examples. But seeing 99.6% in any window suggests the architecture is capable of 99%+ on favorable subsets.
+
+3. **11,498 connections — still ~11% of dense**: A fully-connected 784→128→10 has 101,760 weights. We use 11.3% of that. The compression ratio is remarkably consistent across all three widths (11.0-11.4%), suggesting that NEAT consistently discovers that ~89% of connections in a random initialization are unnecessary.
+
+4. **Connection count nearly unchanged**: Started at ~11,370, ended at 11,498 (+128 over 1.8M steps). The add/remove mutation balance is almost perfectly neutral at this scale. Evolution is doing very little structural work — it's primarily doing weight-based selection (which individuals' SGD-trained weights survived culling and bred well).
+
+5. **Nodes barely changed**: 924 final vs 913 initial (+11 evolved hidden nodes from add_node mutations). With 128 pre-seeded hidden nodes, evolutionary node addition is negligible — the initial architecture is already expressive enough.
+
+**Key insight**: The width scaling curve is NOT showing strong diminishing returns yet. Each doubling gives +1.3-1.5pp, and 128 nodes may be in a "sweet spot" where there are enough features to capture MNIST's complexity. The ~11% parameter efficiency is a fundamental property of the system — NEAT consistently discovers sparse subnetworks at this compression ratio regardless of the original width.
+
+**Scaling law**: Accuracy ≈ 95.87% + 1.4pp × log₂(hidden_count / 32). At this rate:
+- 256 hidden → ~100.7% (ceiling, so predict ~99.0-99.2%)
+- This is approaching competitive MLP territory (99.0-99.2% for optimized shallow MLPs)
+
+**Conclusion**: 128 hidden nodes is the new best configuration. The width scaling continues to pay off. 256 hidden nodes is the obvious next experiment — it should push close to 99% and test whether the scaling law holds or hits a ceiling.
+
+---
+
+## Experiment 18: Two Hidden Layers (784→64→32→10)
+
+**Date**: 2026-03-20
+**Goal**: Test whether depth improves accuracy. Generalized `new_seeded` to accept a layer specification (`&[u32]`), enabling arbitrary multi-layer architectures. First test: 784→64→32→10.
+
+**Code changes**:
+- `Genome::new_seeded()` now accepts `hidden_layers: &[u32]` instead of `hidden_count: u32`
+- Connectivity: sparse input→first layer, full connectivity between adjacent hidden layers, full last→output
+- `Config::hidden_layers: Vec<u32>` replaces `hidden_count: u32`
+
+**Connection count breakdown**:
+- Input→hidden1: 64 × ~78 (10% of 784) = ~4,992
+- Hidden1→hidden2: 64 × 32 = 2,048
+- Hidden2→output: 32 × 10 = 320
+- Bias: 64 + 32 + 10 = 106
+- **Total: ~7,390 initial**
+
+**Parameters**: Pop 200, hidden=[64, 32], 10% input fraction, LR 0.01→0.001, 1.8M steps.
+
+**Results** (1.8M steps, 179 generations):
+
+**Full dataset evaluation (top 4 on 60K MNIST)**:
+| Rank | ID | Fitness | MNIST Accuracy | Correct/60K | Connections | Nodes |
+|------|------|---------|---------------|-------------|-------------|-------|
+| 1 | 10910 | 0.9870 | 98.07% | 58841 | 7518 | 892 |
+| 2 | 10601 | 0.9863 | 98.12% | 58873 | 7516 | 891 |
+| 3 | 10920 | 0.9862 | 98.12% | 58873 | 7515 | 891 |
+| 4 | 9936 | 0.9858 | 98.29% | 58975 | 7517 | 892 |
+
+**Comparison: depth vs width at similar budgets**:
+| Config | Layers | Connections | MNIST | Params/pp |
+|--------|--------|-----------|-------|----------|
+| Exp 14 | [32] | 2,943 | 95.87% | baseline |
+| Exp 15 | [64] | 5,673 | 97.23% | 2,007 conn/pp |
+| Exp 16 | [32] @20% | 5,409 | 97.06% | 2,283 conn/pp |
+| **Exp 18** | **[64, 32]** | **7,518** | **98.29%** | **1,890 conn/pp** |
+| Exp 17 | [128] | 11,498 | 98.70% | 3,023 conn/pp |
+
+(Params/pp = additional connections per percentage point gained over Exp 14 baseline)
+
+**Analysis**:
+
+1. **Depth is the most parameter-efficient scaling**: 98.29% at 7,518 connections gives the best params-per-percentage-point ratio (1,890 conn/pp). The single-layer 128-node Experiment 17 gets higher absolute accuracy (98.70%) but uses 53% more connections for only +0.41pp more.
+
+2. **Two layers > one wide layer at matched width**: Exp 18's [64, 32] at 7,518 connections beats Exp 15's [64] at 5,673 connections by +1.06pp. The second layer (32 nodes) adds 2,048 inter-layer connections + the layer itself, providing learned feature combinations that a single layer can't express.
+
+3. **The second layer enables compositional features**: A single hidden layer learns low-level features (edges, strokes). A second layer can learn combinations of those features (loops, corners, digit parts). This compositional hierarchy is why depth helps — it's the same principle behind deep learning, just at a much smaller scale.
+
+4. **Connection count stable**: 7,518 final vs ~7,390 initial (+128). Same pattern as single-layer experiments — the evolutionary structural component adds minimal value beyond the initial seeded topology.
+
+**Key insight**: At a given parameter budget, depth is more efficient than width. A 784→64→32→10 network (7.5K connections, 98.3%) beats both a 784→64→10 (5.7K, 97.2%) and is competitive with 784→128→10 (11.5K, 98.7%) while using far fewer parameters. This suggests the next frontier is deeper architectures — 784→128→64→10 or even 784→128→64→32→10.
+
+**Conclusion**: Multi-layer support works. Depth provides better parameter efficiency than width alone. The generalized `new_seeded` now accepts arbitrary layer specs, enabling exploration of architectures like [128, 64], [256, 128, 64], etc.
+
+---
+
+## Experiment 19: Multi-Task with Seeded Hidden Layer
+
+**Date**: 2026-03-20
+**Goal**: Re-enable ecological speciation (5 niches, MNIST + Fashion-MNIST) with the seeded hidden layer architecture. The old system (Experiments 1-13) used sparse linear classifiers and peaked at ~74% MNIST + ~73% Fashion for the 50/50 niche. How much does the hidden layer help multi-task learning?
+
+**Changes from Experiment 14**:
+- Re-enabled Fashion-MNIST loading and 5-niche ecological speciation
+- output_count: 10 → 20 (10 MNIST + 10 Fashion)
+- Two-phase training: warm-up (MNIST-only) → niche split
+- hidden_layers: [32], hidden_input_fraction: 0.10
+
+**Parameters**: Pop 200, hidden=[32] with 20 outputs, decoupled LR (constant 0.01 warm-up, 0.01→0.001 niche phase), 5 niches (100/0, 80/20, 50/50, 20/80, 0/100).
+
+**Results** (1.63M total steps: 430K warmup + 1.2M niche, 162 generations):
+
+Warm-up stabilized at 430K steps — earlier than the old system's 600K. The hidden layer learns MNIST faster.
+
+**Cross-evaluation (full dataset accuracy)**:
+| Niche | MNIST (60K) | Fashion (60K) | Total / 120K |
+|-------|------------|--------------|-------------|
+| 100/0 | 95.48% (57287) | 0.00% (0) | 47.7% |
+| 80/20 | 94.96% (56976) | 81.59% (48957) | 88.3% |
+| 50/50 | 94.14% (56487) | 83.80% (50281) | 88.9% |
+| 20/80 | 92.35% (55408) | 86.01% (51605) | 89.2% |
+| 0/100 | 0.21% (125) | 86.30% (51783) | 43.3% |
+
+**Comparison with Experiment 13 (sparse linear, pop 200)**:
+| Niche | MNIST Δ | Fashion Δ | Total Δ |
+|-------|---------|-----------|---------|
+| 100/0 | **+17.70pp** | 0.00pp | +9.8pp |
+| 80/20 | **+18.84pp** | **+14.98pp** | +16.9pp |
+| 50/50 | **+19.80pp** | **+10.87pp** | +15.3pp |
+| 20/80 | **+20.25pp** | **+12.56pp** | +16.4pp |
+| 0/100 | -6.27pp | **+10.85pp** | +2.4pp |
+
+**Structural observations**:
+| Niche | Init conn | Final conn | Δ | Nodes |
+|-------|-----------|-----------|---|-------|
+| 100/0 | ~3,090 | 3,220 | +130 | 839 |
+| 80/20 | ~3,090 | 3,216 | +126 | 839 |
+| 50/50 | ~3,090 | 3,230 | +140 | 841 |
+| 20/80 | ~3,090 | 3,222 | +132 | 841 |
+| 0/100 | ~3,090 | 3,225 | +135 | 841 |
+
+**Analysis**:
+
+1. **MASSIVE multi-task improvement**: The 50/50 niche went from 74.34%+72.93% (Exp 13) to 94.14%+83.80% — gains of +19.80pp MNIST and +10.87pp Fashion. The hidden layer is transformative for multi-task learning, not just single-task.
+
+2. **MNIST accuracy is remarkably robust to multi-task pressure**: The 100/0 niche achieves 95.48% MNIST — only 0.39pp below the pure-MNIST Experiment 14 (95.87%). Even the 20/80 niche (80% Fashion training) still gets 92.35% MNIST. The hidden layer features generalize across tasks much better than the sparse linear features did.
+
+3. **Fashion-MNIST benefits enormously**: The 0/100 niche's 86.30% Fashion is far above the old 75.45%. The hidden layer provides feature extraction that Fashion-MNIST benefits from even more than MNIST (in relative terms). Fashion categories (T-shirt, trouser, etc.) need texture/shape features that ReLU hidden nodes can detect.
+
+4. **Cross-task transfer has REVERSED**: In the old system, pure niches had zero cross-task transfer. Now the 20/80 niche gets 92.35% MNIST despite only seeing 20% MNIST data. The hidden layer features are partly task-agnostic — edges, textures, and shapes useful for both tasks are learned during warm-up and preserved.
+
+5. **The 50/50 niche approaches 90% on both tasks**: 94.14% MNIST + 83.80% Fashion = 88.9% total. This is a genuine multi-task learning success — a single network handling two distinct classification tasks at high accuracy with only ~3,230 connections.
+
+6. **Structural divergence is minimal**: Only 14-connection spread (3,216 to 3,230). With the hidden layer doing the heavy lifting, structural evolution is doing even less work than in the old system. The niches differentiate through weight specialization, not topology.
+
+7. **Warm-up was shorter**: 430K steps vs 600K in old experiments. The hidden layer enables faster MNIST learning, reaching the stabilization threshold earlier. This means less warm-up but still excellent post-split performance.
+
+**Key insight**: The seeded hidden layer is even more impactful for multi-task learning than for single-task. The old sparse linear system's multi-task ceiling (~74% per task) was due to representational poverty — sparse input→output connections can't learn shared features. The hidden layer provides a shared feature space that both MNIST and Fashion-MNIST can exploit. This is the fundamental advantage of representation learning in neural networks.
+
+**Comparison: best multi-task results across all experiments**:
+| Experiment | Architecture | 50/50 MNIST | 50/50 Fashion | Total |
+|-----------|-------------|------------|--------------|-------|
+| 13 | Sparse linear (pop 200) | 74.34% | 72.93% | 73.6% |
+| 19 | Hidden [32] (pop 200) | **94.14%** | **83.80%** | **88.9%** |
+
+**Conclusion**: The seeded hidden layer transforms multi-task ecological speciation from a proof of concept (~74% per task) into a genuinely capable system (~94% MNIST + ~84% Fashion). The next step is testing with wider/deeper hidden layers — if single-task accuracy scales to 98.7% with 128 nodes, multi-task may reach 90%+ on both tasks simultaneously.

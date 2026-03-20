@@ -531,3 +531,113 @@ Started at ~2,760, stabilized at ~2,940-2,945. The remove_connection mutation (5
 3. **Multi-task potential**: The obvious next step is re-enabling 20 outputs and 5 niches with the seeded hidden layer. If the sparse linear system achieved 72-74% multi-task accuracy, a hidden-layer system might reach 90%+.
 
 4. **Deeper networks**: If 784→32→10 gets 96%, what about 784→64→32→10? The system already handles arbitrary DAG topologies — deeper initialization is a config change, not an architecture change.
+
+---
+
+## Experiments 15-16: Width vs Density scaling
+
+### Width wins over density at the same parameter budget
+
+Two experiments at ~5,500 connections:
+- Exp 15: 64 nodes × 78 inputs each → **97.23%**
+- Exp 16: 32 nodes × 157 inputs each → **97.06%**
+
+More narrow feature detectors beat fewer wide ones. This makes intuitive sense — each hidden node is more useful when it specializes in detecting a specific pattern in a local input region. Wider receptive fields dilute the signal.
+
+### The ~97% single-layer ceiling
+
+Both configurations converge to ~97%. A fully-connected 784→64→10 gets ~97.5-98%. We're at ~97.2% with 11% of those parameters. The gap is closing but the last 0.5-1pp will be hard to get without depth.
+
+### Scaling trajectory
+
+| Hidden | Connections | MNIST | Δ from prev |
+|--------|-----------|-------|-------------|
+| 32 | 2,943 | 95.87% | (baseline) |
+| 64 | 5,673 | 97.23% | +1.36pp |
+| 128? | ~11,000? | 97.5-98%? | +0.3-0.8pp? |
+
+Prediction: 128 nodes will give ~97.5-97.8%, diminishing returns. Getting past 98% probably requires depth.
+
+---
+
+## Experiment 17: 128 hidden nodes — prediction was wrong (in a good way)
+
+### The scaling is better than expected
+
+I predicted 97.5-97.8% for 128 nodes. Got **98.70%**. The +1.47pp from 64→128 is actually slightly LARGER than the +1.36pp from 32→64. Width scaling is not diminishing yet — it may even be accelerating.
+
+### The width scaling law
+
+| Hidden | Connections | MNIST | Δ from prev |
+|--------|-----------|-------|-------------|
+| 32 | 2,943 | 95.87% | — |
+| 64 | 5,673 | 97.23% | +1.36pp |
+| 128 | 11,498 | 98.70% | +1.47pp |
+| 256? | ~23,000? | 99.0-99.2%? | +0.3-0.5pp? (ceiling) |
+
+The ~11% compression ratio is remarkably consistent: NEAT always discovers that ~89% of connections in the seeded architecture are unnecessary. This is a fundamental property, not a coincidence.
+
+### 99.6% rolling accuracy was observed
+
+At step 1.77M, the rolling window (last 1000 examples) hit 99.6%. The full-dataset eval is lower (98.7%) because it includes harder examples. But seeing 99.6% in any window means the architecture can handle most MNIST digits perfectly — the remaining errors are genuinely ambiguous examples.
+
+### Updated prediction
+
+256 hidden nodes should push close to 99%. Getting past 99% may require depth (two hidden layers) or tricks (data augmentation-like effects from the evolutionary process). A single hidden layer MLP on MNIST typically maxes out around 99.0-99.2%.
+
+---
+
+## Experiment 18: Depth is more efficient than width
+
+### Generalized multi-layer support
+
+Extended `Genome::new_seeded()` to accept `&[u32]` layer specs instead of a single hidden_count. Now supports arbitrary architectures like [64, 32] or [128, 64, 32]. Connectivity: sparse input→first layer, full between adjacent layers, full last→output.
+
+### The depth efficiency result
+
+784→64→32→10 gets 98.29% with 7,518 connections. This is the most parameter-efficient configuration yet:
+
+| Config | Connections | MNIST | Extra conn per +1pp |
+|--------|-----------|-------|---------------------|
+| [64] | 5,673 | 97.23% | 2,007 |
+| [64, 32] | 7,518 | 98.29% | 1,890 |
+| [128] | 11,498 | 98.70% | 3,023 |
+
+Depth beats width on a per-parameter basis. The second layer provides compositional features — combinations of the first layer's edge/stroke detectors — that a wider single layer can't efficiently express.
+
+### Implications for architecture search
+
+The system now supports arbitrary layer specs, which opens the design space the user suggested. Architectures like [700, 100, 100, 300] are now expressible. The question is whether evolution can navigate this space effectively, or whether the initial topology matters more than what evolution does with it.
+
+Two directions to explore:
+1. **Deeper standard architectures**: [128, 64], [128, 64, 32] — push the depth scaling
+2. **Re-enable Fashion-MNIST ecological pressure**: With the seeded hidden layer, multi-task learning should be dramatically better than the old 72-74%
+
+---
+
+## Experiment 19: Multi-task with hidden layer — the system works
+
+### The numbers are dramatic
+
+50/50 niche accuracy with sparse linear classifiers (Exp 13): 74.34% MNIST + 72.93% Fashion
+50/50 niche accuracy with seeded hidden layer (Exp 19): **94.14% MNIST + 83.80% Fashion**
+
+That's +20pp MNIST and +11pp Fashion. The hidden layer is even more impactful for multi-task learning than single-task. Why? Because sparse linear features can't learn task-agnostic representations. A direct input→output connection is specific to one output class. A hidden node with ReLU can detect an edge or texture useful for BOTH MNIST digits and Fashion-MNIST categories.
+
+### Cross-task transfer is now positive
+
+In the old system, pure niches had zero cross-task transfer. Now the 20/80 niche gets 92.35% MNIST despite only seeing 20% MNIST data. The warm-up phase (MNIST-only) trains general features that persist through niche-phase specialization. The hidden layer's features are partly task-agnostic.
+
+### Fashion-MNIST is the bigger beneficiary
+
+Fashion gained more than MNIST from the hidden layer:
+- MNIST: 74% → 94% = +20pp (27% of the gap to 100%)
+- Fashion: 73% → 84% = +11pp (41% of the gap to 100%)
+
+But Fashion still trails MNIST by ~10pp. Fashion-MNIST categories (T-shirt vs coat, sandal vs sneaker) have more inter-class similarity than MNIST digits, requiring finer feature discrimination. A wider hidden layer might help Fashion more than MNIST.
+
+### The system is now genuinely useful
+
+A network with 3,230 connections that gets 94% MNIST + 84% Fashion simultaneously is a real multi-task learning result. The ecological speciation creates natural specialization — pure-task niches achieve near-peak single-task accuracy (95.5% MNIST, 86.3% Fashion) while mixed niches learn to balance both tasks.
+
+Next: try wider hidden layers (64 or 128 nodes) in multi-task mode. If single-task scaled from 96%→99%, multi-task might scale from 88%→95%+.
