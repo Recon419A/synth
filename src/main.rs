@@ -71,7 +71,10 @@ fn main() {
         population.individuals[0].network.connection_count,
     );
 
-    let batch_size: u64 = 100;
+    // Scale batch size with network complexity to amortize rayon overhead.
+    // Must divide evenly into log_interval and evolve_interval.
+    let conn_count = population.individuals[0].network.connection_count;
+    let batch_size: u64 = if conn_count > 5000 { 500 } else { 100 };
 
     if multi_task {
         run_multi_task(config, population, datasets, tracker, rng, batch_size);

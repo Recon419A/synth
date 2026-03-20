@@ -3,12 +3,13 @@ use std::collections::HashMap;
 use crate::genome::genome::Genome;
 use crate::genome::node::{Activation, NodeKind};
 
+/// Hot-path connection data: 8 bytes, cache-friendly.
+/// Weight is stored inline to avoid a separate random access.
 #[derive(Clone, Debug)]
-pub struct CompiledConnection {
-    pub from_idx: usize,
-    pub to_idx: usize,
-    pub weight_idx: usize,
-    pub genome_conn_index: usize,
+#[repr(C)]
+pub struct HotConnection {
+    pub from_idx: u32,
+    pub weight: f32,
 }
 
 pub struct Network {
@@ -19,10 +20,13 @@ pub struct Network {
     pub input_bias_count: usize,
     pub activations: Vec<Activation>,
     pub node_kinds: Vec<NodeKind>,
-    pub connections: Vec<CompiledConnection>,
+    /// Hot-path connection data (from_idx + inline weight), sorted by target node.
+    pub connections: Vec<HotConnection>,
     /// For each topo index, the range [start, end) into `connections` that feed into it.
     pub conn_ranges: Vec<(usize, usize)>,
-    pub weights: Vec<f32>,
+    /// Cold-path: maps each compiled connection back to its genome connection index.
+    /// Same length and order as `connections`. Only used in write_weights_to_genome().
+    pub genome_conn_indices: Vec<u32>,
     pub pre_activations: Vec<f32>,
     pub post_activations: Vec<f32>,
     pub gradients: Vec<f32>,
@@ -140,37 +144,48 @@ impl Network {
             .map(|&id| node_kind_map[&id])
             .collect();
 
-        // Compile connections
-        let mut compiled = Vec::with_capacity(enabled_conns.len());
-        let mut weights = Vec::with_capacity(enabled_conns.len());
-        for (genome_idx, conn) in &enabled_conns {
-            let from_idx = node_index[&conn.from_node];
-            let to_idx = node_index[&conn.to_node];
-            let weight_idx = weights.len();
-            weights.push(conn.weight);
-            compiled.push(CompiledConnection {
-                from_idx,
-                to_idx,
-                weight_idx,
-                genome_conn_index: *genome_idx,
-            });
+        // Compile connections: sort by to_idx for conn_ranges grouping
+        struct TempConn {
+            from_idx: u32,
+            to_idx: u32,
+            weight: f32,
+            genome_idx: u32,
         }
-        compiled.sort_by_key(|c| c.to_idx);
+        let mut temp: Vec<TempConn> = enabled_conns
+            .iter()
+            .map(|&(genome_idx, conn)| TempConn {
+                from_idx: node_index[&conn.from_node] as u32,
+                to_idx: node_index[&conn.to_node] as u32,
+                weight: conn.weight,
+                genome_idx: genome_idx as u32,
+            })
+            .collect();
+        temp.sort_by_key(|c| c.to_idx);
+
+        let mut connections = Vec::with_capacity(temp.len());
+        let mut genome_conn_indices = Vec::with_capacity(temp.len());
+        for tc in &temp {
+            connections.push(HotConnection {
+                from_idx: tc.from_idx,
+                weight: tc.weight,
+            });
+            genome_conn_indices.push(tc.genome_idx);
+        }
 
         // Build per-node connection ranges
         let node_count = topo_order.len();
         let mut conn_ranges = vec![(0usize, 0usize); node_count];
         let mut i = 0;
-        while i < compiled.len() {
-            let to = compiled[i].to_idx;
+        while i < temp.len() {
+            let to = temp[i].to_idx as usize;
             let start = i;
-            while i < compiled.len() && compiled[i].to_idx == to {
+            while i < temp.len() && temp[i].to_idx as usize == to {
                 i += 1;
             }
             conn_ranges[to] = (start, i);
         }
 
-        let connection_count = compiled.len();
+        let connection_count = connections.len();
 
         Network {
             input_count,
@@ -179,9 +194,9 @@ impl Network {
             input_bias_count,
             activations,
             node_kinds,
-            connections: compiled,
+            connections,
             conn_ranges,
-            weights,
+            genome_conn_indices,
             pre_activations: vec![0.0; node_count],
             post_activations: vec![0.0; node_count],
             gradients: vec![0.0; node_count],
@@ -193,8 +208,8 @@ impl Network {
 
     /// Write trained weights back to the genome for crossover/mutation.
     pub fn write_weights_to_genome(&self, genome: &mut Genome) {
-        for conn in &self.connections {
-            genome.connections[conn.genome_conn_index].weight = self.weights[conn.weight_idx];
+        for (conn, &genome_idx) in self.connections.iter().zip(self.genome_conn_indices.iter()) {
+            genome.connections[genome_idx as usize].weight = conn.weight;
         }
     }
 }

@@ -17,7 +17,6 @@ impl Network {
 
         // Reverse topo order: only hidden and output nodes (input/bias are contiguous at front)
         for ni in (self.input_bias_count..self.node_count).rev() {
-            // Safety: ni < node_count, all arrays have node_count entries
             let act_deriv = unsafe {
                 self.activations.get_unchecked(ni).derivative(
                     *self.pre_activations.get_unchecked(ni),
@@ -28,19 +27,17 @@ impl Network {
 
             let (start, end) = unsafe { *self.conn_ranges.get_unchecked(ni) };
             for j in start..end {
-                // Safety: j in valid connection range, from_idx < node_count, weight_idx < weights.len()
                 unsafe {
-                    let conn = self.connections.get_unchecked(j);
-                    let from_idx = conn.from_idx;
-                    let w_idx = conn.weight_idx;
-                    let old_weight = *self.weights.get_unchecked(w_idx);
+                    let conn = self.connections.get_unchecked_mut(j);
+                    let from_idx = conn.from_idx as usize;
+                    let old_weight = conn.weight;
 
-                    // Propagate gradient upstream before modifying weight
+                    // Propagate gradient upstream
                     *self.gradients.get_unchecked_mut(from_idx) += delta * old_weight;
 
-                    // SGD weight update
+                    // SGD weight update (inline)
                     let dw = delta * *self.post_activations.get_unchecked(from_idx);
-                    *self.weights.get_unchecked_mut(w_idx) -= learning_rate * dw;
+                    conn.weight -= learning_rate * dw;
                 }
             }
         }

@@ -7,7 +7,6 @@ impl Network {
         debug_assert_eq!(input.len(), self.input_count);
 
         // Set input node activations (contiguous at start of topo order)
-        // Safety: input.len() == input_count, pre/post arrays have node_count >= input_count + 1
         unsafe {
             for i in 0..self.input_count {
                 let val = *input.get_unchecked(i);
@@ -19,20 +18,17 @@ impl Network {
             *self.post_activations.get_unchecked_mut(self.input_count) = 1.0;
         }
 
-        // Hidden + output nodes: all need weighted-sum computation (no match needed)
+        // Hidden + output nodes: weighted-sum computation
         for i in self.input_bias_count..self.node_count {
-            // Safety: i < node_count, conn_ranges has node_count entries
             let (start, end) = unsafe { *self.conn_ranges.get_unchecked(i) };
             let mut sum = 0.0f32;
             for j in start..end {
-                // Safety: j in valid connection range, from_idx < node_count, weight_idx < weights.len()
                 unsafe {
                     let conn = self.connections.get_unchecked(j);
-                    sum += self.post_activations.get_unchecked(conn.from_idx)
-                        * self.weights.get_unchecked(conn.weight_idx);
+                    sum += *self.post_activations.get_unchecked(conn.from_idx as usize)
+                        * conn.weight;
                 }
             }
-            // Safety: i < node_count
             unsafe {
                 *self.pre_activations.get_unchecked_mut(i) = sum;
                 *self.post_activations.get_unchecked_mut(i) =
