@@ -6,7 +6,8 @@ pub struct Config {
     pub mnist_labels_path: String,
     pub input_count: u32,
     pub output_count: u32,
-    pub hidden_count: u32,
+    /// Hidden layer sizes, e.g. vec![64, 32] for a 784→64→32→10 topology.
+    pub hidden_layers: Vec<u32>,
     pub hidden_input_fraction: f32,
     pub learning_rate_start: f32,
     pub learning_rate_end: f32,
@@ -24,7 +25,7 @@ impl Default for Config {
             mnist_labels_path: "data/train-labels-idx1-ubyte".into(),
             input_count: 784,
             output_count: 10,
-            hidden_count: 32,
+            hidden_layers: vec![32],
             hidden_input_fraction: 0.10,
             learning_rate_start: 0.01,
             learning_rate_end: 0.001,

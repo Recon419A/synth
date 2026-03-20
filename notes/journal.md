@@ -576,3 +576,31 @@ At step 1.77M, the rolling window (last 1000 examples) hit 99.6%. The full-datas
 ### Updated prediction
 
 256 hidden nodes should push close to 99%. Getting past 99% may require depth (two hidden layers) or tricks (data augmentation-like effects from the evolutionary process). A single hidden layer MLP on MNIST typically maxes out around 99.0-99.2%.
+
+---
+
+## Experiment 18: Depth is more efficient than width
+
+### Generalized multi-layer support
+
+Extended `Genome::new_seeded()` to accept `&[u32]` layer specs instead of a single hidden_count. Now supports arbitrary architectures like [64, 32] or [128, 64, 32]. Connectivity: sparse input→first layer, full between adjacent layers, full last→output.
+
+### The depth efficiency result
+
+784→64→32→10 gets 98.29% with 7,518 connections. This is the most parameter-efficient configuration yet:
+
+| Config | Connections | MNIST | Extra conn per +1pp |
+|--------|-----------|-------|---------------------|
+| [64] | 5,673 | 97.23% | 2,007 |
+| [64, 32] | 7,518 | 98.29% | 1,890 |
+| [128] | 11,498 | 98.70% | 3,023 |
+
+Depth beats width on a per-parameter basis. The second layer provides compositional features — combinations of the first layer's edge/stroke detectors — that a wider single layer can't efficiently express.
+
+### Implications for architecture search
+
+The system now supports arbitrary layer specs, which opens the design space the user suggested. Architectures like [700, 100, 100, 300] are now expressible. The question is whether evolution can navigate this space effectively, or whether the initial topology matters more than what evolution does with it.
+
+Two directions to explore:
+1. **Deeper standard architectures**: [128, 64], [128, 64, 32] — push the depth scaling
+2. **Re-enable Fashion-MNIST ecological pressure**: With the seeded hidden layer, multi-task learning should be dramatically better than the old 72-74%

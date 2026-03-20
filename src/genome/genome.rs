@@ -70,14 +70,22 @@ impl Genome {
         Genome { nodes, connections }
     }
 
-    /// Create a seeded genome with a sparse hidden layer: input→hidden→output.
-    /// Each hidden node connects to a random subset of inputs (fraction = hidden_input_fraction).
-    /// All hidden nodes connect to all outputs. No direct input→output skip connections.
+    /// Create a seeded genome with one or more hidden layers.
+    ///
+    /// `hidden_layers` specifies the size of each hidden layer, e.g. `&[64, 32]`
+    /// creates a 784→64→32→10 topology.
+    ///
+    /// Connectivity:
+    /// - Input→first hidden: sparse (each hidden node connects to `input_fraction` of inputs)
+    /// - Between adjacent hidden layers: full connectivity
+    /// - Last hidden→output: full connectivity
+    /// - Bias connects to all hidden and output nodes
+    /// - No skip connections (evolution can add them)
     pub fn new_seeded(
         input_count: u32,
         output_count: u32,
-        hidden_count: u32,
-        hidden_input_fraction: f32,
+        hidden_layers: &[u32],
+        input_fraction: f32,
         tracker: &mut InnovationTracker,
         rng: &mut impl Rng,
     ) -> Self {
@@ -100,18 +108,23 @@ impl Genome {
             activation: Activation::Identity,
         });
 
-        // Hidden nodes: IDs input_count+1 .. input_count+1+hidden_count
-        let hidden_start = input_count + 1;
-        for i in 0..hidden_count {
-            nodes.push(NodeGene {
-                id: hidden_start + i,
-                kind: NodeKind::Hidden,
-                activation: Activation::ReLU,
-            });
+        // Hidden layers: contiguous IDs after bias
+        let mut layer_starts: Vec<u32> = Vec::new();
+        let mut next_id = input_count + 1;
+        for &layer_size in hidden_layers {
+            layer_starts.push(next_id);
+            for i in 0..layer_size {
+                nodes.push(NodeGene {
+                    id: next_id + i,
+                    kind: NodeKind::Hidden,
+                    activation: Activation::ReLU,
+                });
+            }
+            next_id += layer_size;
         }
 
-        // Output nodes: IDs input_count+1+hidden_count .. input_count+1+hidden_count+output_count
-        let output_start = hidden_start + hidden_count;
+        // Output nodes
+        let output_start = next_id;
         for i in 0..output_count {
             nodes.push(NodeGene {
                 id: output_start + i,
@@ -122,16 +135,39 @@ impl Genome {
 
         let mut connections = Vec::new();
 
-        // Sparse input→hidden: each hidden node connects to a random subset of inputs
-        for h in 0..hidden_count {
-            let hidden_id = hidden_start + h;
-            for inp in 0..input_count {
-                if rng.random::<f32>() < hidden_input_fraction {
-                    let innov = tracker.get_connection_innovation(inp, hidden_id);
+        // Input→first hidden layer: sparse
+        if let Some(&first_layer_size) = hidden_layers.first() {
+            let first_start = layer_starts[0];
+            for h in 0..first_layer_size {
+                let hidden_id = first_start + h;
+                for inp in 0..input_count {
+                    if rng.random::<f32>() < input_fraction {
+                        let innov = tracker.get_connection_innovation(inp, hidden_id);
+                        connections.push(ConnectionGene {
+                            innovation: innov,
+                            from_node: inp,
+                            to_node: hidden_id,
+                            weight: rng.random::<f32>() * 2.0 - 1.0,
+                            enabled: true,
+                        });
+                    }
+                }
+            }
+        }
+
+        // Between adjacent hidden layers: full connectivity
+        for l in 0..hidden_layers.len().saturating_sub(1) {
+            let from_start = layer_starts[l];
+            let from_size = hidden_layers[l];
+            let to_start = layer_starts[l + 1];
+            let to_size = hidden_layers[l + 1];
+            for f in 0..from_size {
+                for t in 0..to_size {
+                    let innov = tracker.get_connection_innovation(from_start + f, to_start + t);
                     connections.push(ConnectionGene {
                         innovation: innov,
-                        from_node: inp,
-                        to_node: hidden_id,
+                        from_node: from_start + f,
+                        to_node: to_start + t,
                         weight: rng.random::<f32>() * 2.0 - 1.0,
                         enabled: true,
                     });
@@ -139,43 +175,44 @@ impl Genome {
             }
         }
 
-        // Bias→hidden: bias connects to all hidden nodes
-        for h in 0..hidden_count {
-            let hidden_id = hidden_start + h;
-            let innov = tracker.get_connection_innovation(bias_id, hidden_id);
-            connections.push(ConnectionGene {
-                innovation: innov,
-                from_node: bias_id,
-                to_node: hidden_id,
-                weight: rng.random::<f32>() * 2.0 - 1.0,
-                enabled: true,
-            });
+        // Last hidden→output: full connectivity
+        if let Some(&last_layer_size) = hidden_layers.last() {
+            let last_start = layer_starts[hidden_layers.len() - 1];
+            for h in 0..last_layer_size {
+                for o in 0..output_count {
+                    let innov =
+                        tracker.get_connection_innovation(last_start + h, output_start + o);
+                    connections.push(ConnectionGene {
+                        innovation: innov,
+                        from_node: last_start + h,
+                        to_node: output_start + o,
+                        weight: rng.random::<f32>() * 2.0 - 1.0,
+                        enabled: true,
+                    });
+                }
+            }
         }
 
-        // Full hidden→output: all hidden nodes connect to all output nodes
-        for h in 0..hidden_count {
-            let hidden_id = hidden_start + h;
-            for o in 0..output_count {
-                let output_id = output_start + o;
-                let innov = tracker.get_connection_innovation(hidden_id, output_id);
+        // Bias→all hidden and output nodes
+        for (l, &layer_size) in hidden_layers.iter().enumerate() {
+            let start = layer_starts[l];
+            for h in 0..layer_size {
+                let innov = tracker.get_connection_innovation(bias_id, start + h);
                 connections.push(ConnectionGene {
                     innovation: innov,
-                    from_node: hidden_id,
-                    to_node: output_id,
+                    from_node: bias_id,
+                    to_node: start + h,
                     weight: rng.random::<f32>() * 2.0 - 1.0,
                     enabled: true,
                 });
             }
         }
-
-        // Bias→output: bias connects to all output nodes
         for o in 0..output_count {
-            let output_id = output_start + o;
-            let innov = tracker.get_connection_innovation(bias_id, output_id);
+            let innov = tracker.get_connection_innovation(bias_id, output_start + o);
             connections.push(ConnectionGene {
                 innovation: innov,
                 from_node: bias_id,
-                to_node: output_id,
+                to_node: output_start + o,
                 weight: rng.random::<f32>() * 2.0 - 1.0,
                 enabled: true,
             });
@@ -184,5 +221,10 @@ impl Genome {
         connections.sort_by_key(|c| c.innovation);
 
         Genome { nodes, connections }
+    }
+
+    /// Total number of hidden node IDs reserved for a given layer specification.
+    pub fn total_hidden_nodes(hidden_layers: &[u32]) -> u32 {
+        hidden_layers.iter().sum()
     }
 }

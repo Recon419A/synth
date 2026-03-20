@@ -6,6 +6,7 @@ use rand::{Rng, SeedableRng};
 use synth::config::Config;
 use synth::data::mnist::MnistDataset;
 use synth::data::stream::{DataStream, Dataset};
+use synth::genome::genome::Genome;
 use synth::genome::innovation::InnovationTracker;
 use synth::population::niche::Niche;
 use synth::population::population::Population;
@@ -32,8 +33,9 @@ fn main() {
         labels: mnist.labels,
     }]);
 
+    let total_hidden = Genome::total_hidden_nodes(&config.hidden_layers);
     let mut tracker = InnovationTracker::new(
-        config.input_count + 1 + config.hidden_count + config.output_count,
+        config.input_count + 1 + total_hidden + config.output_count,
     );
 
     let num_datasets = datasets.len();
@@ -41,17 +43,18 @@ fn main() {
         config.evolution.population_size,
         config.input_count,
         config.output_count,
-        config.hidden_count,
+        &config.hidden_layers,
         config.hidden_input_fraction,
         config.evolution.fitness_window,
         num_datasets,
         &mut tracker,
         &mut rng,
     );
+    let layers_str: Vec<String> = config.hidden_layers.iter().map(|s| s.to_string()).collect();
     println!(
-        "Population: {} individuals, {} hidden + {} outputs, ~{} connections each",
+        "Population: {} individuals, hidden=[{}] + {} outputs, ~{} connections each",
         config.evolution.population_size,
-        config.hidden_count,
+        layers_str.join(", "),
         config.output_count,
         population.individuals[0].network.connection_count,
     );

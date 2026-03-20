@@ -39,7 +39,7 @@ impl Population {
         size: usize,
         input_count: u32,
         output_count: u32,
-        hidden_count: u32,
+        hidden_layers: &[u32],
         hidden_input_fraction: f32,
         fitness_window: usize,
         num_datasets: usize,
@@ -51,7 +51,7 @@ impl Population {
             let genome = Genome::new_seeded(
                 input_count,
                 output_count,
-                hidden_count,
+                hidden_layers,
                 hidden_input_fraction,
                 tracker,
                 rng,
