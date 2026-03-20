@@ -1,0 +1,53 @@
+---
+layout: default
+title: Home
+nav_order: 1
+---
+
+# Synth: An LLM Ran My Research
+
+**Synth** is a neuroevolution system written in Rust. It evolves neural network topologies using NEAT-style genetic algorithms while training weights via online stochastic gradient descent. Over 14 experiments, it went from 78% to 96% MNIST accuracy — discovering that architecture matters more than hyperparameters, that NEAT naturally finds sparse "lottery ticket" subnetworks, and that four consecutive negative results can teach you more than one positive one.
+
+The unusual part: **Claude Code designed and ran all 14 experiments autonomously.** It wrote the code, chose what to test, ran the experiments, analyzed the results, decided what to try next, and wrote up the findings. The human's role was to review plans, give go/no-go decisions, and occasionally ask "what if we tried X?"
+
+The even more unusual part: the only thing that made this work was **a lab notebook.**
+
+---
+
+## The Headline Numbers
+
+| Metric | Before (Exp 13) | After (Exp 14) |
+|--------|-----------------|-----------------|
+| MNIST accuracy | 77.78% | 95.87% |
+| Connections | 837 | 2,943 |
+| Architecture | Sparse linear (input→output) | Seeded hidden layer (784→32→10) |
+
+A fully-connected 784→32→10 network has 25,760 weights and gets ~96-97%. Synth achieves 95.87% with **11.4% of those parameters** — the evolutionary system discovers which ~3,000 connections matter most.
+
+---
+
+## What's Here
+
+- **[The Notebook Method](method)** — How giving an LLM a simple lab notebook solves most problems with autonomous research. The low-tech solution that actually works.
+
+- **[What We Found](research)** — The research results across 14 experiments. Architecture vs. hyperparameters, negative results that shaped the design, and NEAT as a sparse subnetwork discovery mechanism.
+
+- **[Raw Experiment Notes](experiments)** — The unedited experiment records that Claude wrote after each run. Every hypothesis, every result, every analysis — exactly as the LLM produced them.
+
+- **[Raw Journal](journal)** — The chronological research journal. Design decisions, debugging stories, meta-observations about the research process itself.
+
+- **[Source Code](https://github.com/Recon419A/synth)** — The full Rust codebase. ~2,000 lines, no dependencies beyond `rand` and `byteorder`.
+
+---
+
+## Why This Matters
+
+Andrej Karpathy's [AutoResearch](https://github.com/karpathy/autoresearch) vision imagines LLMs running scientific research autonomously. The hard problem isn't getting an LLM to write code or run experiments — it's keeping it coherent across sessions, preventing it from repeating failed approaches, and building on prior results instead of starting fresh each time.
+
+Synth demonstrates that the solution is embarrassingly simple: **give the LLM a lab notebook.** A `journal.md` for chronological observations and an `experiments.md` for structured records. The LLM reads these at the start of each session, picks up where it left off, and adds its new findings. No vector databases, no RAG pipelines, no special memory systems. Just markdown files in a `notes/` directory.
+
+The notebook works because it does exactly what a lab notebook does for a human researcher: it externalizes working memory into a persistent, structured, reviewable format. The LLM doesn't need to "remember" what it tried — it reads its own notes.
+
+---
+
+*This project was a collaboration between a human (project setup, direction, review) and Claude Code (experiment design, implementation, execution, analysis, and writing — including this site). The [commit history](https://github.com/Recon419A/synth/commits/main) shows the full arc.*

@@ -1,0 +1,11 @@
+title: "Synth: LLM-Driven Neuroevolution Research"
+description: "14 experiments designed and run by Claude Code, guided by nothing more than a lab notebook."
+theme: minima
+baseurl: "/synth"
+
+header_pages:
+  - index.md
+  - method.md
+  - research.md
+  - experiments.md
+  - journal.md

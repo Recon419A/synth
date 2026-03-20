@@ -22,7 +22,7 @@ No tests yet. Validation is done by running and observing output behavior.
 - `write_weights_to_genome()` must be called before crossover/mutation so trained weights are preserved.
 - Connections are sorted by innovation number in the genome (required for O(n+m) crossover).
 - Output nodes use Identity activation — softmax is applied collectively in forward pass.
-- Datasets shared via `Rc<Vec<Dataset>>` across niches to avoid cloning ~94MB of image data.
+- Datasets shared via `Arc<Vec<Dataset>>` for thread-safe sharing across rayon parallel iterators.
 
 ## Research Notes
 This is a research project. When running experiments or observing behaviors, ALWAYS record observations in `notes/journal.md` (chronological entries) and structured experiment records in `notes/experiments.md`. Include:
