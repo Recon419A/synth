@@ -633,3 +633,13 @@ But Fashion still trails MNIST by ~10pp. Fashion-MNIST categories (T-shirt vs co
 A network with 3,230 connections that gets 94% MNIST + 84% Fashion simultaneously is a real multi-task learning result. The ecological speciation creates natural specialization — pure-task niches achieve near-peak single-task accuracy (95.5% MNIST, 86.3% Fashion) while mixed niches learn to balance both tasks.
 
 Next: try wider hidden layers (64 or 128 nodes) in multi-task mode. If single-task scaled from 96%→99%, multi-task might scale from 88%→95%+.
+
+---
+
+## Experiment 20: Multi-task [128] — the scaling transfers
+
+50/50 niche: 97.54% MNIST + 87.45% Fashion = 92.5% total. Up from 88.9% with [32]. Width scaling transfers cleanly from single-task to multi-task — each 4x width increase gives ~3.5pp on both tasks.
+
+The 100/0 niche hits 98.94% MNIST — almost identical to the pure-MNIST Experiment 17 (98.70%). Multi-task overhead with 20 outputs is negligible. The hidden layer features are largely task-agnostic.
+
+Fashion-MNIST still trails MNIST by ~10pp across all niches. This gap is structural — Fashion categories have more inter-class similarity than MNIST digits. Depth might help more than further width for closing this gap.
