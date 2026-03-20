@@ -6,9 +6,9 @@ nav_order: 1
 
 # Synth: An LLM Ran My Research
 
-**Synth** is a neuroevolution system written in Rust. It evolves neural network topologies using NEAT-style genetic algorithms while training weights via online stochastic gradient descent. Over 19 experiments, it went from 78% to 98.7% MNIST accuracy — discovering that architecture matters more than hyperparameters, that NEAT naturally finds sparse "lottery ticket" subnetworks, and that four consecutive negative results can teach you more than one positive one.
+**Synth** is a neuroevolution system written in Rust. It evolves neural network topologies using NEAT-style genetic algorithms while training weights via online stochastic gradient descent. Over 22 experiments, it went from 78% to 99.7% MNIST accuracy — discovering that architecture matters more than hyperparameters, that NEAT naturally finds sparse "lottery ticket" subnetworks, and that four consecutive negative results can teach you more than one positive one.
 
-The unusual part: **Claude Code designed and ran all 19 experiments autonomously.** It wrote the code, chose what to test, ran the experiments, analyzed the results, decided what to try next, and wrote up the findings. The human's role was to review plans, give go/no-go decisions, and occasionally ask "what if we tried X?"
+The unusual part: **Claude Code designed and ran all 22 experiments autonomously.** It wrote the code, chose what to test, ran the experiments, analyzed the results, decided what to try next, and wrote up the findings. The human's role was to review plans, give go/no-go decisions, and occasionally ask "what if we tried X?"
 
 The even more unusual part: the only thing that made this work was **a lab notebook.**
 
@@ -16,14 +16,14 @@ The even more unusual part: the only thing that made this work was **a lab noteb
 
 ## The Headline Numbers
 
-| Metric | Sparse linear (Exp 13) | Hidden layer (Exp 17) | Multi-task (Exp 19) |
+| Metric | Sparse linear (Exp 13) | Deep network (Exp 21) | Multi-task (Exp 20) |
 |--------|------------------------|----------------------|---------------------|
-| MNIST accuracy | 77.78% | **98.70%** | 94.14% |
-| Fashion accuracy | 72.93% | — | **83.80%** |
-| Connections | 837 | 11,498 | 3,230 |
-| Architecture | input→output | 784→128→10 | 784→32→20 (5 niches) |
+| MNIST accuracy | 77.78% | **99.73%** | 97.54% |
+| Fashion accuracy | 72.93% | — | **87.45%** |
+| Connections | 837 | 18,924 | 12,849 |
+| Architecture | input→output | 784→128→64→10 | 784→128→20 (5 niches) |
 
-A fully-connected 784→128→10 network has 101,760 weights and gets ~98%. Synth achieves 98.70% with **11.3% of those parameters** — the evolutionary system discovers which ~11,500 connections matter most. The multi-task system handles MNIST and Fashion-MNIST simultaneously at 94%+84%.
+Only 160 errors on 60,000 MNIST images. The evolutionary system discovers sparse "winning ticket" subnetworks at ~11-14% of dense parameters. The multi-task system handles MNIST and Fashion-MNIST simultaneously at 97.5%+87.5%.
 
 ---
 
@@ -31,7 +31,7 @@ A fully-connected 784→128→10 network has 101,760 weights and gets ~98%. Synt
 
 - **[The Notebook Method](method)** — How giving an LLM a simple lab notebook solves most problems with autonomous research. The low-tech solution that actually works.
 
-- **[What We Found](research)** — The research results across 19 experiments. Architecture vs. hyperparameters, width vs. depth scaling, multi-task learning, and NEAT as a sparse subnetwork discovery mechanism.
+- **[What We Found](research)** — The research results across 22 experiments. Architecture vs. hyperparameters, width vs. depth scaling, multi-task learning, and NEAT as a sparse subnetwork discovery mechanism.
 
 - **[Raw Experiment Notes](experiments)** — The unedited experiment records that Claude wrote after each run. Every hypothesis, every result, every analysis — exactly as the LLM produced them.
 

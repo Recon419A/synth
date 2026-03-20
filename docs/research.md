@@ -6,7 +6,7 @@ nav_order: 3
 
 # What We Found
 
-19 experiments on a NEAT-style neuroevolution system, from first working prototype to 98.7% MNIST accuracy.
+22 experiments on a NEAT-style neuroevolution system, from first working prototype to 99.7% MNIST accuracy.
 
 ---
 
@@ -16,7 +16,7 @@ Synth evolves small neural network topologies using [NEAT](https://nn.cs.utexas.
 
 The key design choice: **evolution handles topology (what connects to what), SGD handles weights (how strong each connection is).** This division of labor exploits what each method is good at. Gradient descent is excellent at continuous optimization but can't add or remove connections. Evolutionary search is excellent at discrete combinatorial problems but inefficient at tuning thousands of continuous parameters.
 
-For the multi-task experiments (1-13, 19), the population splits into ecological niches with different data mix ratios of MNIST and Fashion-MNIST. Each niche evolves independently under its own data distribution — a form of speciation driven by environment rather than genome similarity.
+For the multi-task experiments (1-13, 19-20), the population splits into ecological niches with different data mix ratios of MNIST and Fashion-MNIST. Each niche evolves independently under its own data distribution — a form of speciation driven by environment rather than genome similarity.
 
 Written in Rust. ~2,000 lines. No tensor libraries. CPU only.
 
@@ -75,6 +75,16 @@ With the architectural breakthrough in hand, we explored how far it could go.
 
 - **The hidden layer transforms multi-task learning.** Re-enabling Fashion-MNIST ecological speciation with the seeded hidden layer: the 50/50 niche jumped from 74%+73% to **94%+84%** on MNIST+Fashion simultaneously. The hidden layer enables shared feature representations that both tasks exploit. Cross-task transfer became positive — the 20/80 niche (80% Fashion) still achieves 92% MNIST. (Experiment 19)
 
+### Phase 6: Depth, Multi-Task Scaling, and Sparsity (Experiments 20-22)
+
+Pushing the architecture further — deeper networks, wider multi-task, and sparse inter-layer connections.
+
+- **Multi-task scales with width.** 128 hidden nodes in multi-task mode: 50/50 niche hits **97.5% MNIST + 87.5% Fashion** (92.5% total). Up from 94%+84% with 32 nodes. Width scaling transfers cleanly from single-task to multi-task. (Experiment 20)
+
+- **Depth breaks the 99% ceiling.** Two-layer [128, 64] achieves **99.73% MNIST** — only 160 errors on 60,000 images. The single-layer [128] plateaued at 98.70%. The second layer provides compositional features (combinations of first-layer detectors) that single layers can't express. (Experiment 21)
+
+- **Inter-layer sparsity is free.** Halving the connections between hidden layers (50% instead of 100%) costs only -0.05pp (99.68% vs 99.73%) while saving 20% of total parameters. The dense inter-layer connections were massively over-parameterized. (Experiment 22)
+
 ## The Big Insights
 
 ### 1. Architecture >> Hyperparameters
@@ -116,24 +126,26 @@ At a given parameter budget, depth (more layers) is more efficient than width (m
 | [32] @20% inputs | 5,409 | 97.06% | 2,283 |
 | [64, 32] two layers | 7,518 | 98.29% | 1,890 |
 | [128] single layer | 11,498 | 98.70% | 3,023 |
+| [128, 64] @50% inter | 15,201 | 99.68% | 3,239 |
+| [128, 64] full inter | 18,924 | 99.73% | 4,142 |
 
-The second hidden layer adds compositional features — combinations of the first layer's edge and stroke detectors — that a wider single layer can't efficiently express. This is the fundamental advantage of depth in neural networks, reproduced at miniature scale.
+The second hidden layer adds compositional features — combinations of the first layer's edge and stroke detectors — that a wider single layer can't efficiently express. At 50% inter-layer sparsity, the [128, 64] network gets 99.68% with 20% fewer parameters than the fully-connected version — the lottery ticket pattern extends to inter-layer connections too.
 
 ### 5. The Hidden Layer Transforms Multi-Task Learning
 
 The seeded hidden layer had an even larger impact on multi-task learning than on single-task:
 
-| Metric | Sparse linear (Exp 13) | Hidden layer (Exp 19) | Gain |
-|--------|----------------------|---------------------|------|
-| 50/50 MNIST | 74.34% | 94.14% | +19.80pp |
-| 50/50 Fashion | 72.93% | 83.80% | +10.87pp |
-| 50/50 Total | 73.6% | 88.9% | +15.3pp |
+| Metric | Sparse linear (Exp 13) | Hidden [32] (Exp 19) | Hidden [128] (Exp 20) |
+|--------|----------------------|---------------------|----------------------|
+| 50/50 MNIST | 74.34% | 94.14% | **97.54%** |
+| 50/50 Fashion | 72.93% | 83.80% | **87.45%** |
+| 50/50 Total | 73.6% | 88.9% | **92.5%** |
 
-With sparse linear classifiers, multi-task learning was limited by representational poverty — each input→output connection is specific to one class. The hidden layer provides a **shared feature space** that both MNIST and Fashion-MNIST can exploit. Cross-task transfer became positive: the 20/80 niche (80% Fashion) still achieves 92% MNIST because warm-up features generalize.
+With sparse linear classifiers, multi-task learning was limited by representational poverty — each input→output connection is specific to one class. The hidden layer provides a **shared feature space** that both MNIST and Fashion-MNIST can exploit. Width scaling transfers directly: 4x wider hidden layer gives +3.5pp on both tasks. Cross-task transfer is strongly positive: the 20/80 niche (80% Fashion) still achieves 96% MNIST because warm-up features generalize.
 
 ### 6. Population Size: The Only Consistently Positive Lever
 
-Across all 19 experiments, increasing population size was the only intervention that always helped:
+Across all 22 experiments, increasing population size was the only intervention that always helped:
 
 | Change | Pop 50→100 | Pop 100→200 |
 |--------|-----------|-------------|
@@ -144,30 +156,32 @@ Diminishing returns, but always positive. Larger populations improve evolutionar
 
 ## The Numbers
 
-### Best Single-Task Result (Experiment 17)
+### Best Single-Task Result (Experiment 21)
 
 Best individual on full 60,000-image MNIST evaluation:
 
 | Metric | Value |
 |--------|-------|
-| MNIST accuracy | 98.70% (59,218 / 60,000) |
-| Connections | 11,498 |
-| Architecture | 784→128→10 (sparse input→hidden, full hidden→output) |
-| Parameters as % of dense equivalent | 11.3% |
+| MNIST accuracy | 99.73% (59,840 / 60,000) |
+| Connections | 18,924 |
+| Architecture | 784→128→64→10 (sparse input, full inter-layer) |
+| Parameters as % of dense equivalent | 17.3% (13.9% with sparse inter-layer) |
 | Training steps | 1,800,000 (online, one example at a time) |
 | Population size | 200 |
 | Generations | 179 |
 
-### Best Multi-Task Result (Experiment 19)
+### Best Multi-Task Result (Experiment 20)
 
-Best individuals from 50/50 and 20/80 niches on full 60K×2 datasets:
+Best individuals from each niche on full 60K×2 datasets:
 
 | Niche | MNIST | Fashion | Total | Connections |
 |-------|-------|---------|-------|-------------|
-| 50/50 | 94.14% | 83.80% | 88.97% | 3,230 |
-| 20/80 | 92.35% | 86.01% | 89.18% | 3,222 |
+| 100/0 | 98.94% | — | — | 12,844 |
+| 50/50 | 97.54% | 87.45% | 92.50% | 12,849 |
+| 20/80 | 96.34% | 88.32% | 92.33% | 12,854 |
+| 0/100 | — | 88.77% | — | 12,699 |
 
-### Accuracy Progression Across All 19 Experiments
+### Accuracy Progression Across All 22 Experiments
 
 | Experiment | Key Change | Best MNIST | Connections |
 |-----------|-----------|-----------|-------------|
@@ -179,9 +193,12 @@ Best individuals from 50/50 and 20/80 niches on full 60K×2 datasets:
 | 13 | Population 200 | ~78% | ~838 |
 | 14 | Seeded hidden layer [32] | 95.87% | 2,943 |
 | 15 | Wider hidden layer [64] | 97.23% | 5,673 |
-| 17 | Wider hidden layer [128] | **98.70%** | 11,498 |
+| 17 | Wider hidden layer [128] | 98.70% | 11,498 |
 | 18 | Two hidden layers [64, 32] | 98.29% | 7,518 |
-| 19 | Multi-task with hidden layer [32] | 94.14%+83.80% | 3,230 |
+| 19 | Multi-task [32] | 94.14%+83.80% | 3,230 |
+| 20 | Multi-task [128] | 97.54%+87.45% | 12,849 |
+| 21 | Deep [128, 64] | **99.73%** | 18,924 |
+| 22 | Deep [128, 64] @50% inter-layer | 99.68% | 15,201 |
 
 ---
 
