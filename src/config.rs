@@ -11,6 +11,8 @@ pub struct Config {
     /// Hidden layer sizes, e.g. vec![64, 32] for a 784→64→32→10 topology.
     pub hidden_layers: Vec<u32>,
     pub hidden_input_fraction: f32,
+    /// Fraction of connections between adjacent hidden layers (1.0 = fully connected).
+    pub interlayer_fraction: f32,
     pub learning_rate_start: f32,
     pub learning_rate_end: f32,
     pub log_interval: u64,
@@ -38,6 +40,7 @@ impl Default for Config {
             output_count: 10,
             hidden_layers: vec![32],
             hidden_input_fraction: 0.10,
+            interlayer_fraction: 1.0,
             learning_rate_start: 0.01,
             learning_rate_end: 0.001,
             log_interval: 5000,

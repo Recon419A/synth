@@ -56,6 +56,7 @@ fn main() {
         config.output_count,
         &config.hidden_layers,
         config.hidden_input_fraction,
+        config.interlayer_fraction,
         config.evolution.fitness_window,
         num_datasets,
         &mut tracker,

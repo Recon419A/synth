@@ -666,3 +666,11 @@ Top 3 individuals are identical: 99.73%, 18,924 connections, 989 nodes. The evol
 | [128, 64] | 18,924 | 99.7% | Depth breaks the next ceiling |
 
 Each architectural innovation (hidden layer, more width, depth) breaks through a ceiling that hyperparameter tuning can't penetrate. The lesson applies at every scale: when you're stuck, change the architecture.
+
+---
+
+## Experiment 22: Sparse inter-layer connections — free parameter savings
+
+Halved the 128→64 inter-layer connections (50% instead of 100%). Result: 99.68% vs 99.73% — only 0.05pp cost for 20% fewer total connections (15.2K vs 18.9K). The dense inter-layer was massively over-parameterized.
+
+This confirms the lottery ticket pattern extends to inter-layer connections, not just input→hidden. The optimal inter-layer density is probably 25-50%, not 100%. Compression ratio improved from 17.3% to 13.9% of the dense equivalent.

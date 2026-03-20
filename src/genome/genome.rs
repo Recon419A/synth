@@ -76,8 +76,8 @@ impl Genome {
     /// creates a 784→64→32→10 topology.
     ///
     /// Connectivity:
-    /// - Input→first hidden: sparse (each hidden node connects to `input_fraction` of inputs)
-    /// - Between adjacent hidden layers: full connectivity
+    /// - Input→first hidden: sparse (`input_fraction` of inputs per hidden node)
+    /// - Between adjacent hidden layers: sparse (`interlayer_fraction`, 1.0 = full)
     /// - Last hidden→output: full connectivity
     /// - Bias connects to all hidden and output nodes
     /// - No skip connections (evolution can add them)
@@ -86,6 +86,7 @@ impl Genome {
         output_count: u32,
         hidden_layers: &[u32],
         input_fraction: f32,
+        interlayer_fraction: f32,
         tracker: &mut InnovationTracker,
         rng: &mut impl Rng,
     ) -> Self {
@@ -155,7 +156,7 @@ impl Genome {
             }
         }
 
-        // Between adjacent hidden layers: full connectivity
+        // Between adjacent hidden layers: sparse (or full if interlayer_fraction >= 1.0)
         for l in 0..hidden_layers.len().saturating_sub(1) {
             let from_start = layer_starts[l];
             let from_size = hidden_layers[l];
@@ -163,14 +164,16 @@ impl Genome {
             let to_size = hidden_layers[l + 1];
             for f in 0..from_size {
                 for t in 0..to_size {
-                    let innov = tracker.get_connection_innovation(from_start + f, to_start + t);
-                    connections.push(ConnectionGene {
-                        innovation: innov,
-                        from_node: from_start + f,
-                        to_node: to_start + t,
-                        weight: rng.random::<f32>() * 2.0 - 1.0,
-                        enabled: true,
-                    });
+                    if interlayer_fraction >= 1.0 || rng.random::<f32>() < interlayer_fraction {
+                        let innov = tracker.get_connection_innovation(from_start + f, to_start + t);
+                        connections.push(ConnectionGene {
+                            innovation: innov,
+                            from_node: from_start + f,
+                            to_node: to_start + t,
+                            weight: rng.random::<f32>() * 2.0 - 1.0,
+                            enabled: true,
+                        });
+                    }
                 }
             }
         }

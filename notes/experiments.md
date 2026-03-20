@@ -1286,3 +1286,60 @@ Warm-up stabilized at 430K steps — earlier than the old system's 600K. The hid
 | **21** | **[128, 64]** | **99.73%** | **18,924** |
 
 **Conclusion**: 99.73% MNIST with ~19K connections is an excellent result. The system is now operating at the accuracy frontier for shallow (2-layer) MLPs on MNIST. Further improvements would likely require either 3+ layers, convolutional structure, or data augmentation.
+
+---
+
+## Experiment 22: Sparse Inter-Layer Connections ([128, 64] @50%)
+
+**Date**: 2026-03-20
+**Goal**: Test whether the inter-layer connections (128→64 = 8,192 fully connected) are over-parameterized. In Experiment 21, inter-layer connections were 43% of total parameters but fully dense — no evolutionary pruning opportunity. Adding `interlayer_fraction` to `new_seeded` enables sparse inter-layer connectivity.
+
+**Code changes**:
+- Added `interlayer_fraction: f32` parameter to `Genome::new_seeded()` and `Population::new()`
+- Added `interlayer_fraction` to `Config` (default 1.0 = fully connected, backward compatible)
+- Inter-layer connections now sampled probabilistically when fraction < 1.0
+
+**Parameters**: Pop 200, hidden=[128, 64], input_fraction=0.10, **interlayer_fraction=0.50**, LR 0.01→0.001, 1.8M steps, pure MNIST.
+
+**Connection count breakdown**:
+| Layer | Exp 21 (100%) | Exp 22 (50%) | Δ |
+|-------|-------------|-------------|---|
+| Input→Hidden1 | ~10,035 | ~10,035 | 0 |
+| Hidden1→Hidden2 | 8,192 | ~4,096 | **-4,096** |
+| Hidden2→Output | 640 | 640 | 0 |
+| Bias | 202 | 202 | 0 |
+| **Total initial** | **~19,069** | **~14,933** | **-4,136** |
+| **Total final** | **18,924** | **15,201** | **-3,723** |
+
+**Results** (1.8M steps, 179 generations):
+
+**Full dataset evaluation (top 5 on 60K MNIST)**:
+| Rank | ID | Fitness | MNIST Accuracy | Correct/60K | Connections | Nodes |
+|------|------|---------|---------------|-------------|-------------|-------|
+| 1 | 5754 | 0.9797 | 99.68% | 59809 | 15201 | 989 |
+| 2 | 10593 | 0.9790 | 99.57% | 59740 | 15199 | 987 |
+| 3 | 6309 | 0.9786 | 99.66% | 59799 | 15196 | 987 |
+| 4 | 10267 | 0.9785 | 99.60% | 59759 | 15198 | 988 |
+| 5 | 10114 | 0.9784 | 99.63% | 59776 | 15197 | 987 |
+
+**Comparison with Experiment 21 (fully connected inter-layer)**:
+| Metric | Exp 21 (100%) | Exp 22 (50%) | Δ |
+|--------|-------------|-------------|---|
+| Best MNIST | 99.73% | 99.68% | **-0.05pp** |
+| Connections | 18,924 | 15,201 | **-3,723 (-20%)** |
+| Compression ratio | 17.3% | 13.9% | -3.4pp |
+| Errors on 60K | 160 | 191 | +31 |
+
+**Analysis**:
+
+1. **Half the inter-layer connections, negligible accuracy cost.** 99.68% vs 99.73% — only 31 more errors on 60,000 images. The 8,192 fully-connected inter-layer connections in Experiment 21 were heavily over-parameterized; ~4,096 random connections carry almost all the information.
+
+2. **Compression ratio improved from 17.3% to 13.9%.** Getting closer to the ~11% we see with single-layer architectures. The remaining gap is because the inter-layer connections at 50% are still denser than the input layer at 10%. Further reduction (25%?) might bring it closer to 11%.
+
+3. **Connection count grew more during training.** Started at ~14,933, ended at 15,201 (+268). This is more growth than Experiment 21 (-125), suggesting that with sparser inter-layer connections, evolution found opportunities to add useful connections — possibly restoring some of the pruned inter-layer connections or adding cross-layer skip connections.
+
+4. **The top individual (id=5754) survived from generation ~57.** Much earlier than Experiment 21's top individuals (all from gen ~74-107). With sparser connectivity, the evolutionary search found the winning subnetwork sooner and maintained it longer.
+
+**Key insight**: Dense inter-layer connectivity is wasteful. Half the connections can be removed with virtually no accuracy loss. This confirms that NEAT's lottery ticket discovery extends to inter-layer connections — only ~50% of the possible 128×64 connections are needed. The optimal inter-layer density is probably somewhere between 25-50%.
+
+**Conclusion**: Sparse inter-layer connections are a free parameter savings. The `interlayer_fraction` parameter should be < 1.0 for deep architectures. Next experiment: try 25% inter-layer to see if the savings continue.

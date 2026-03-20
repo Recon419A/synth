@@ -41,6 +41,7 @@ impl Population {
         output_count: u32,
         hidden_layers: &[u32],
         hidden_input_fraction: f32,
+        interlayer_fraction: f32,
         fitness_window: usize,
         num_datasets: usize,
         tracker: &mut InnovationTracker,
@@ -53,6 +54,7 @@ impl Population {
                 output_count,
                 hidden_layers,
                 hidden_input_fraction,
+                interlayer_fraction,
                 tracker,
                 rng,
             );
