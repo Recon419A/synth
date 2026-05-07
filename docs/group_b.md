@@ -37,7 +37,9 @@ Prove the inductive bias pays *before* building evolutionary machinery for typed
 | B8 | Trained patches, sweep size × count      | 98.04% |
 | B9 | Rectangular patches, single seed         | (suggestive, retracted) |
 | B9-stats | Same with 5-seed paired stats     | 97.38% (5×7 mean) |
-| **B10** | **Rectangular patches on Fashion-MNIST** | **86.53% (4×6 mean)** |
+| B10 | Rectangular patches on Fashion-MNIST    | 86.53% (4×6 mean) |
+| B11 | Rectangular patches on rotated MNIST    | sign of preference flipped (✓) |
+| B12 | Extreme aspect ratios (1:3 → 1:21)      | non-monotonic (1:9 null surprise) |
 
 The original Group B hypothesis — patch matchers as a learnable typed species — is supported. SGD-trained patches feeding a linear classifier reach 98.04% MNIST with 640 7×7 patches, approaching the main stream's [128] dense-hidden result (98.7%) but with locality as the inductive bias rather than dense connectivity.
 
@@ -47,6 +49,8 @@ Two methodological inflections worth noting:
 
 **B9's single-seed "5×7 N=320 = 97.66%" headline was a lucky-seed artifact.** The 5-seed mean is 97.38%, statistically tied with 6×6 (97.34%). B9-stats stood up reusable stats infrastructure (paired-t, Cohen's d_z) and corrected several B9 conclusions. Going forward, any quantitative claim about a sub-0.3pp difference in this codebase needs multi-seed paired stats.
 
-**The one rectangular-patch finding that survived rigor**: at extreme aspect ratios (1:3), wide patches significantly outperform tall patches. 3×9 vs 9×3 on MNIST: Δ=+0.51pp, t=4.22, d_z=1.89 (\*\*\*). On Fashion-MNIST: Δ=+0.93pp, t=3.32, d_z=1.48 (\*\*\*). The effect *replicates and strengthens* on a different task, refuting the digit-stroke mechanistic explanation and pointing at a more general principle: kernels should be perpendicular to the dominant feature orientation in the input. Both MNIST and Fashion have predominantly vertical structural features (digit strokes / garment major axes), and tall narrow patches lie *along* these features and waste capacity while wide flat patches cut *across* them.
+**The rectangular-patch arc**: at extreme aspect ratios (1:3) on MNIST, wide patches significantly outperform tall patches (3×9 vs 9×3: Δ=+0.51pp, t=4.22, d_z=1.89, \*\*\*). The effect *replicates and strengthens* on Fashion-MNIST (Δ=+0.93pp, \*\*\*), refuting the original "digit-stroke geometry" guess and pointing at a more general principle: kernels should be perpendicular to the dominant feature orientation. **B11 confirmed this mechanistically by rotating MNIST 90° CW** — the 3×9 vs 9×3 sign cleanly flipped to −0.40pp \*. The pattern moves with the data, ruling out architectural bias or placement-geometry artifact.
+
+**B12 added a surprise**: the wide-tall gap is *not* monotonic with aspect ratio. There's a null at 1:9 (1×9 vs 9×1: Δ=+0.01pp, ns) sandwiched between large effects at 1:3 and 1:15+. The mechanism turns out to be at least two phenomena: thick rectangular patches (≥3 px perpendicular) win wide because they cut across vertical features; long single-pixel-thick strips (1×15, 1×21) win wide because horizontal cross-sections are more discriminative for digit width than vertical cross-sections are for digit height. 1×9 has neither property — zero perpendicular extent and too short to be a discriminative cross-section sampler — so no preference appears.
 
 B8 adds a parameter-efficiency picture: smaller patches at high count win at low parameter budgets (coverage beats receptive field when params are scarce), 3×3 has a hard ceiling around 96.5%, and all sizes converge at 96.5%-98% by N=640. **Patch size is an axis to evolve, not a hyperparameter to fix.**

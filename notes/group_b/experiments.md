@@ -326,3 +326,67 @@ Structured experiment records. Each entry: hypothesis, setup, result, takeaway.
 **Refined hypothesis**: kernels should be perpendicular to the dominant feature orientation. Both MNIST and Fashion have predominantly vertical structural features; tall patches lie *along* these features and waste capacity, while wide patches cut *across* them and capture transitions. Classical filter-design wisdom rediscovered via SGD.
 
 **Status**: hypothesis is now directly testable — rotating the input 90° should flip the preference (B11 candidate), and a more granular aspect-ratio sweep should show the effect grows monotonically with ratio extremity (B12 candidate).
+
+---
+
+## B11: Rotated MNIST
+
+**Date**: 2026-05-07
+**Binary**: `src/bin/proto_patches_rect_rotated.rs`
+**Hypothesis**: if the wide preference is "kernels perpendicular to the dominant feature orientation," rotating MNIST 90° CW should flip the dominant feature orientation and the preference should reverse — tall > wide on rotated data.
+
+**Setup**: identical to B9-stats (8 shapes × 5 seeds at N=320) except every image is rotated 90° CW (`new[c][27-r] = old[r][c]`) at load time.
+
+**Per-shape mean ± std**: 5×5 97.04±0.15, 6×6 97.45±0.14, 4×6 97.02±0.15, 6×4 96.99±0.22, **3×9 96.67±0.21**, **9×3 97.07±0.23**, 5×7 97.34±0.06, 7×5 97.44±0.13.
+
+**Paired wide-minus-tall (rotated)**:
+
+| Pair | Δ | t | d_z | Sig | vs. upright |
+|--|--:|--:|--:|:-:|--|
+| 4×6 / 6×4 | +0.022 | 0.25 | 0.11 | ns | (was +0.18 ns) |
+| **3×9 / 9×3** | **−0.402** | **−2.27** | **−1.02** | **\*** | **was +0.51 ***, sign flipped** |
+| 5×7 / 7×5 | −0.106 | −1.77 | −0.79 | ns | was +0.04 ns, direction flipped |
+
+**Finding**: the 3×9 vs 9×3 effect cleanly reversed sign on rotated MNIST (Δ went from +0.51pp \*\*\* to −0.40pp \*). The pattern moves with the data — confirming the mechanistic claim that this is feature-orientation-driven, not architectural bias or placement geometry.
+
+**Magnitude is smaller after rotation** (0.40 vs 0.51): plausibly because rotated digits are slightly off-distribution (training-data conventions are axis-specific), or because vertical-feature dominance has a partly geometric component that rotation doesn't fully invert. The sign — what the hypothesis predicts — is unambiguous.
+
+**Status**: mechanistic hypothesis from B10 confirmed. The wide-vs-tall asymmetry is genuinely orientation-driven.
+
+---
+
+## B12: Extreme aspect ratios
+
+**Date**: 2026-05-07
+**Binary**: `src/bin/proto_patches_rect_aspect.rs`
+**Hypothesis**: the wide preference grows monotonically with aspect-ratio extremity — gap should increase 1:3 → 1:9 → 1:15 → 1:21.
+
+**Setup**: 9 shapes × 5 seeds at N=320 on MNIST. Mirror pairs at 1:3 (3×9/9×3, reference), 1:9 (1×9/9×1), 1:15, 1:21. Plus 5×5 baseline.
+
+**Per-shape mean ± std**: 5×5 97.06±0.14, 3×9 97.10±0.19, 9×3 96.60±0.16, **1×9 94.38±0.16**, **9×1 94.36±0.16**, 1×15 95.21±0.23, 15×1 94.70±0.06, 1×21 95.31±0.09, 21×1 94.62±0.25.
+
+**Paired wide-minus-tall**:
+
+| Pair | Aspect | Δ | t | d_z | Sig |
+|--|--|--:|--:|--:|:-:|
+| 3×9 / 9×3 | 1:3 | +0.506 | 4.22 | 1.89 | *** |
+| **1×9 / 9×1** | **1:9** | **+0.012** | **0.11** | **0.05** | **ns** |
+| 1×15 / 15×1 | 1:15 | +0.518 | 4.17 | 1.86 | *** |
+| 1×21 / 21×1 | 1:21 | +0.690 | 4.62 | 2.07 | *** |
+
+**Finding**: monotonicity prediction **refuted**. There is a null at 1:9 sandwiched between significant effects at 1:3 and 1:15+. The pattern is large → null → large → larger.
+
+**The 1×9 vs 9×1 pair is the only one with both zero perpendicular extent AND short length (9 px).** All other pairs have either ≥3 px perpendicular thickness (3×9, 9×3) or ≥15 px length (1×15, 1×21). Either property recovers the effect; having neither kills it.
+
+**Refined mechanistic story (post-B12)**: the wide preference at extreme aspect ratios is *at least two distinct phenomena*:
+1. For thick rectangular patches (≥3 px perpendicular extent): B10's perpendicular-to-feature argument.
+2. For 1-pixel-thick long strips: cross-section sampling — horizontal strips capture intensity profile across digit width (discriminative), vertical strips capture intensity profile across digit height (less discriminative because all digits are ~similar height).
+
+Both produce wide > tall on MNIST, but for different reasons.
+
+**Other observations**:
+- All single-pixel-thick patches cap at ~94-95%, regardless of length. Bandwidth-limited.
+- Adding a single perpendicular row (1×9 → 3×9) jumps accuracy from 94.4% to 97.1%. 1D → 2D internal structure is a phase transition for usefulness.
+- 9×3 in B12 reproduces B9-stats's 9×3 (96.60% mean, std 0.16) exactly — reproducibility check passed.
+
+**Status**: closes the rectangular-patches arc. Real mechanistic finding (B11 confirmed) with a richer-than-expected structure (B12 surprise: not single-mechanism). Worth banking; future work could disentangle the two mechanisms more cleanly but marginal value vs other Group B questions is small.
