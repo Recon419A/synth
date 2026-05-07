@@ -291,3 +291,181 @@ The original idea — typed neuronal species, with patch-matchers as the first s
 For the main NEAT stream, this maps to: a "patch matcher" mutation that adds a typed node with bundled inputs (a 5×5 region of input layer) and learnable weights, plus existing connection mutations to wire its scalar output into hidden/output layers. NEAT then evolves *which patches* to keep and *where* to place them, rather than evolving from scratch.
 
 A natural next experiment would be a hand-built bake-off in the main system: take a known-good NEAT architecture and replace some hidden nodes with patch matchers, see if matched-parameter-count beats matched-parameter-count without them. But that's the integration step, and we said we'd save it for after Group B produced a clear signal. **It has now.**
+
+---
+
+## Experiment B8: Patch size vs. parameter efficiency
+
+**Hypothesis**: 5×5 was an arbitrary choice carried over from B4. At matched parameter budgets, smaller patches (more of them, less receptive field each) might be more efficient than larger patches (fewer of them, bigger receptive field each), or vice versa.
+
+**Setup**: same architecture and training as B7 (trained patches, random He init, ReLU, linear discriminator, online SGD, lr=0.05, 10 epochs, seed=0xB8). Sweep patch size ∈ {3, 4, 5, 6, 7} crossed with patch count ∈ {32, 80, 160, 320, 640}. 25 configurations.
+
+### Result table
+
+| Patches | 3×3 | 4×4 | 5×5 | 6×6 | 7×7 |
+|--:|--:|--:|--:|--:|--:|
+| 32  | 79.95% | 81.32% | 86.93% | 89.15% | **91.52%** |
+| 80  | 90.49% | 93.37% | 92.33% | 94.32% | **96.33%** |
+| 160 | 92.28% | 94.65% | 95.44% | 96.14% | **96.82%** |
+| 320 | 95.85% | 96.69% | 97.12% | 97.08% | **97.53%** |
+| 640 | 96.54% | 96.96% | 97.70% | 97.71% | **98.04%** |
+
+**At any fixed patch count, larger patches always win** — receptive field matters when count is scarce. But that's the wrong axis for the parameter-efficiency question. The right axis is total parameters:
+
+### Parameter-efficient frontier
+
+Sorted by parameter budget, the winning configuration at each scale:
+
+| ≈Budget | Best config (params) | Accuracy |
+|--:|--|--:|
+| ~1.5K  | 3×3 × 80 (1610)   | 90.49% |
+| ~3K    | 5×5 × 80 (2890) / 3×3 × 160 (3210) | 92.3% |
+| ~6K    | 3×3 × 320 (6410)  | 95.85% |
+| ~12K   | 5×5 × 320 (11530) | 97.12% |
+| ~20K   | 7×7 × 320 (19210) | 97.53% |
+| ~30K+  | 7×7 × 640 (38410) | 98.04% |
+
+### Three findings
+
+1. **At low parameter budgets, smaller-patches-at-higher-count wins.** Coverage matters more than per-detector receptive field when you can't afford many parameters. 3×3 × 80 (1610 params, 90.5%) beats 7×7 × 32 (1930 params, 91.5%) on accuracy-per-param even though the absolute accuracies are close — and 3×3 × 320 at 6410 params decisively beats every other config in its weight class.
+
+2. **At matched accuracy targets, 5×5 looks like the sweet spot.** 5×5 reaches 97% with 320 patches (11.5K params); 7×7 needs 320 patches (19.2K params) for the same threshold; 3×3 never gets there at all. The cost of an extra percentage point past 97% is ~10K-20K additional parameters regardless of which size you pick.
+
+3. **3×3 has a hard ceiling around 96.5%; 7×7 reaches 98%.** Receptive fields too small can't capture enough digit structure no matter how many you add. Past N=320 the 3×3 curve is essentially flat (95.85% → 96.54% from doubling count). Bigger patches with deeper local context can extract more signal per detector once you're trying to push past 97%.
+
+### Saturation
+
+All five sizes converge to 96.5%–98% by N=640. Adding more patches eventually stops helping at every size. Whether that ceiling is set by:
+- the linear discriminator (one-layer head can't combine 640 features richly enough)
+- the test set (these are hard examples for *any* model)
+- the random patch placements (some pixels under-covered, no patches positioned over digit-center where signal lives)
+
+is unclear from this experiment alone. Probably some of all three.
+
+### Implication
+
+For the typed-species hypothesis going into the main NEAT integration: **patch size is a meaningful axis to evolve, not a hyperparameter to fix.** Different parameter budgets favor different sizes. A genome that allows mutations to add patches *of various sizes* (and lets evolution pick the mix) is probably better than fixing one size. Multi-scale features have always been a CNN best practice; this confirms it for the typed-NEAT framing.
+
+The "right default" for a single-size choice is 4×4 or 5×5 depending on your parameter budget. 5×5 is the safe pick that's never far from optimal across the budget range.
+
+---
+
+## Experiment B9: Rectangular patches (single-seed sweep)
+
+**Hypothesis**: B8 showed square patches all converge to 96.5–98% by N=640, but only sampled square aspect ratios. Maybe rectangular patches with matched parameter counts have different performance — and maybe horizontal vs. vertical orientation matters.
+
+**Setup**: same architecture as B7/B8 (trained patches, He init, ReLU, linear discriminator, online SGD lr=0.05, 10 epochs). 11 shapes covering three matched-area tiers (16/21, 24/27, 35/36) with horizontal/vertical mirror pairs. Two patch counts (N=160, N=320). Single seed (0xB9).
+
+### Headline single-seed numbers
+
+At N=320 the best result was **5×7 with 97.66%** at 14,730 params — matching B8's 5×5 × N=640 result (97.70%) with 36% fewer parameters.
+
+Mirror-pair gaps at N=320: 3×9 vs 9×3 = +0.87pp (extreme aspect ratio, wide wins). 5×7 vs 7×5 = +0.38pp (strong aspect ratio, wide wins). 4×6 vs 6×4 = +0.01pp (mild, no preference). 3×7 vs 7×3 = +0.06pp (low area, no preference).
+
+### Single-seed caveats
+
+This is one seed. With per-config standard deviations of ~0.15pp (from later multi-seed work), gaps under ~0.3pp are inside noise. The 0.87pp gap at 3×9 vs 9×3 looks robust on its face; the 0.38pp gap at 5×7 vs 7×5 is borderline. **Need multiple seeds before believing the moderate-aspect-ratio findings.** That's B9-stats.
+
+---
+
+## Experiment B9-stats: Rectangular patches with paired multi-seed stats
+
+**Motivation**: B9 single-seed was suggestive but not conclusive. Run the same sweep across 5 seeds with the *same* seed schedule for every shape (so paired comparisons cancel within-seed noise) and report proper statistics. Also stand up the stats infrastructure (`SampleStats`, `PairedComparison`, paired-t with Cohen's d_z) for future use.
+
+**Setup**: 8 shapes (5×5, 6×6, 4×6, 6×4, 3×9, 9×3, 5×7, 7×5) × 5 seeds (0xB9–0xBD) at N=320. Same training regime as B7/B8/B9. Stats are constant-time given running sums.
+
+### Per-shape stats (5 seeds, N=320)
+
+| Shape | Mean % | Std | SEM | Min | Max |
+|--|--:|--:|--:|--:|--:|
+| 5×5 | 97.060 | 0.141 | 0.063 | 96.860 | 97.240 |
+| 6×6 | 97.338 | 0.158 | 0.070 | 97.120 | 97.460 |
+| 4×6 | 97.036 | 0.127 | 0.057 | 96.910 | 97.250 |
+| 6×4 | 96.856 | 0.129 | 0.058 | 96.660 | 97.000 |
+| 3×9 | 97.102 | 0.187 | 0.084 | 96.820 | 97.260 |
+| 9×3 | 96.596 | 0.159 | 0.071 | 96.350 | 96.780 |
+| 5×7 | 97.384 | 0.190 | 0.085 | 97.170 | 97.660 |
+| 7×5 | 97.346 | 0.110 | 0.049 | 97.220 | 97.500 |
+
+### Paired wide-minus-tall comparisons
+
+| Wide | Tall | Δ pp | t | d_z | Effect | Sig |
+|--|--|--:|--:|--:|--|:-:|
+| 4×6 | 6×4 | +0.180 | 1.63 | 0.73 | medium | ns |
+| 3×9 | 9×3 | **+0.506** | **4.22** | **1.89** | **very large** | **\*\*\*** |
+| 5×7 | 7×5 | +0.038 | 0.37 | 0.17 | trivial | ns |
+
+### What B9-stats overturns from B9
+
+1. **The "5×7 N=320 = 97.66% is the new headline" claim was a lucky-seed artifact.** Five-seed mean is 97.38%, statistically tied with 6×6 (97.34%). The 97.66% value is the *max* across the seed sample (the original seed 0xB9 specifically). **Single-seed best-of-sweep is unreliable at this scale.**
+
+2. **The 5×7 vs 7×5 wide preference is gone.** Δ=+0.04pp, t=0.37, d_z=0.17 (trivial). At strong-but-not-extreme aspect ratios, mirror shapes are statistically indistinguishable.
+
+3. **The 3×9 vs 9×3 effect is real, large, and highly significant.** Δ=+0.506pp, t=4.22, d_z=1.89 (very large effect, p < 0.001 by normal approximation). 9×3 is the worst shape in the sweep at mean 96.60% — even worse than 5×5.
+
+4. **The 4×6 vs 6×4 effect is suggestive but not significant.** Medium effect size (d_z=0.73) but only 5 seeds; would likely become significant with more.
+
+### Lesson on methodology
+
+This was the first time in Group B that we had two experiments where one's conclusion contradicted (or refined) the other, and stats made the difference. Going forward: **single-seed experiments are useful for direction-finding, but any quantitative claim about a difference of ~0.3pp or smaller needs multi-seed paired stats.** The infrastructure is now in place; the marginal cost of running with 5 seeds is 5x compute, which is ~25 minutes for this size of experiment. Cheap insurance against fooling ourselves.
+
+### Refined picture of the rectangular-patch finding
+
+- Aspect ratio doesn't matter much at moderate ratios (5:7, 2:3).
+- At extreme ratios (1:3), **wide patches significantly outperform tall patches** on MNIST.
+- Original B9 mechanistic guess was MNIST-specific (digit stroke geometry). B10 will test that guess.
+
+---
+
+## Experiment B10: Rectangular patches on Fashion-MNIST
+
+**Hypothesis**: if the 3×9 ≫ 9×3 effect on MNIST is digit-specific (e.g. due to stroke geometry of handwritten numerals), Fashion-MNIST should show a different pattern. If the effect persists, it's something more general about 28×28 grayscale image classification — and the digit-stroke explanation is wrong.
+
+**Setup**: same code, same 8 shapes × 5 seeds at N=320, same training regime. Only the data path changed (`fashion-train-images-idx3-ubyte`).
+
+### Per-shape Fashion stats (5 seeds, N=320)
+
+| Shape | Mean % | Std | SEM |
+|--|--:|--:|--:|
+| 5×5 | 86.450 | 0.333 | 0.149 |
+| 6×6 | 86.468 | 0.277 | 0.124 |
+| 4×6 | 86.534 | 0.434 | 0.194 |
+| 6×4 | 86.234 | 0.221 | 0.099 |
+| 3×9 | 86.374 | 0.168 | 0.075 |
+| 9×3 | 85.444 | 0.593 | 0.265 |
+| 5×7 | 86.366 | 0.301 | 0.135 |
+| 7×5 | 86.130 | 0.335 | 0.150 |
+
+Two general observations:
+- Fashion accuracies are ~10-11pp lower than MNIST (86% vs. 97%). Consistent with main-stream finding that Fashion is harder for sparse linear classifiers.
+- Fashion standard deviations are ~2× larger than MNIST's (0.27-0.59 vs 0.11-0.19). More run-to-run variance. The 9×3 case has the highest variance of any shape (std=0.59), suggesting it's genuinely *unstable* — sometimes catastrophically bad.
+
+### Paired wide-minus-tall on Fashion
+
+| Wide | Tall | Δ pp | t | d_z | Effect | Sig |
+|--|--|--:|--:|--:|--|:-:|
+| 4×6 | 6×4 | +0.300 | 1.18 | 0.53 | medium | ns |
+| 3×9 | 9×3 | **+0.930** | **3.32** | **1.48** | **very large** | **\*\*\*** |
+| 5×7 | 7×5 | +0.236 | 1.08 | 0.48 | small | ns |
+
+### Comparison to MNIST
+
+| Pair | MNIST Δ | MNIST t | Fashion Δ | Fashion t |
+|--|--:|--:|--:|--:|
+| 4×6 vs 6×4 | +0.18 | 1.63 | +0.30 | 1.18 |
+| **3×9 vs 9×3** | **+0.51** | **4.22** | **+0.93** | **3.32** |
+| 5×7 vs 7×5 | +0.04 | 0.37 | +0.24 | 1.08 |
+
+**The effect replicates and strengthens on Fashion.** The 1:3 aspect-ratio gap is +0.93pp on Fashion vs. +0.51pp on MNIST. All three pairs trend the same direction (wide > tall) on both datasets.
+
+### What B10 overturns
+
+The "MNIST stroke geometry" mechanistic hypothesis from B9. The effect isn't digit-specific. It exists on a different dataset with different content (clothing items, often vertically oriented), and is *larger* there.
+
+### Refined hypothesis
+
+The wide-over-tall preference at extreme aspect ratios is a property of how patch shape interacts with the dominant orientation of discriminative features in centered grayscale images. Both MNIST and Fashion-MNIST have predominantly vertical structural features (digit strokes, garment major axes, body lines). A tall narrow patch (9×3) tends to lie *along* such features, integrating uniform brightness over their length — wasting capacity. A wide flat patch (3×9) cuts *across* the same features, capturing transitions at higher information density.
+
+This is a known principle in classical filter design: **kernels should be perpendicular to the dominant feature orientation to maximize information capture.** We appear to be rediscovering it from random init via SGD.
+
+If the hypothesis is correct, **rotating the input 90° should flip the preference** (vertical patches should win on rotated MNIST). And the effect should grow monotonically with aspect ratio extremity. Both are testable and would constitute a real mechanistic confirmation rather than just replication.

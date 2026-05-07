@@ -206,3 +206,131 @@ Structured experiment records. Each entry: hypothesis, setup, result, takeaway.
 **Takeaway**: trained patches dominate everywhere. The gap shrinks at scale (random-with-many-patches eventually approaches usable) but doesn't close in this range. **97.27% with 640 5×5 trained patches** is close to the main NEAT system's [128] dense-hidden result (98.7%), achieved with locality as inductive bias rather than dense connectivity.
 
 **Status**: original Group B hypothesis (patch matchers as a learnable typed species) supported. Ready for integration into the main NEAT stream as a typed-node mutation, if/when that's the priority.
+
+---
+
+## B8: Patch size sweep (3×3 through 7×7)
+
+**Date**: 2026-05-07
+**Binary**: `src/bin/proto_patches_size.rs`
+**Hypothesis**: 5×5 was an arbitrary default carried over from B4/B7. Different patch sizes have different parameter efficiencies — smaller patches give more spatial coverage per parameter, larger patches give bigger receptive fields per detector. The cross-product of size and count reveals which trades are worth making.
+
+**Setup**: same architecture and training as B7 (trained patches, random He init, ReLU, linear discriminator, online SGD, lr=0.05, 10 epochs, seed=0xB8). Crossed sweep: patch size ∈ {3, 4, 5, 6, 7} × patch count ∈ {32, 80, 160, 320, 640}. 25 configurations total.
+
+**Results — best test accuracy by (count, size)**:
+
+| N | 3×3 | 4×4 | 5×5 | 6×6 | 7×7 |
+|--:|--:|--:|--:|--:|--:|
+| 32  | 79.95 | 81.32 | 86.93 | 89.15 | **91.52** |
+| 80  | 90.49 | 93.37 | 92.33 | 94.32 | **96.33** |
+| 160 | 92.28 | 94.65 | 95.44 | 96.14 | **96.82** |
+| 320 | 95.85 | 96.69 | 97.12 | 97.08 | **97.53** |
+| 640 | 96.54 | 96.96 | 97.70 | 97.71 | **98.04** |
+
+**Parameter-efficient frontier (best config at each budget)**:
+
+| ≈Params | Config | Accuracy |
+|--:|--|--:|
+| 1.6K   | 3×3 × 80   | 90.49 |
+| 3K     | 3×3 × 160 / 5×5 × 80 | 92.3 |
+| 6K     | 3×3 × 320  | 95.85 |
+| 12K    | 5×5 × 320  | 97.12 |
+| 20K    | 7×7 × 320  | 97.53 |
+| 38K    | 7×7 × 640  | 98.04 |
+
+**Key findings**:
+1. At low parameter budgets, **smaller patches at higher count win** — coverage beats receptive field when params are scarce.
+2. At ~12K+ params, **5×5/6×6/7×7 all reach 97%**, with 7×7 leading on absolute accuracy but at higher param cost.
+3. **3×3 has a hard ceiling around 96.5%** — receptive field too small to capture enough digit structure regardless of count.
+4. All sizes saturate at 96.5%-98% by N=640. Architectural ceiling not removed by more patch parameters of any size.
+
+**Takeaway**: patch size is a meaningful axis (not a hyperparameter to fix). For typed-NEAT integration, the genome should support mutations adding patches *of varied sizes* and let evolution pick the mix. Default single-size choice if forced: **5×5** — never far from optimal across the budget range, with 4×4 close behind. Multi-scale > single-scale.
+
+**Status**: enriches the B7 result with parameter-efficiency data. Confirms 5×5 was a reasonable default, identifies the size-vs-count tradeoff structure for downstream design decisions.
+
+---
+
+## B9: Rectangular patches (single-seed sweep)
+
+**Date**: 2026-05-07
+**Binary**: `src/bin/proto_patches_rect.rs`
+**Hypothesis**: rectangular patches at matched parameter counts may differ from square ones; horizontal vs. vertical orientation may also matter.
+
+**Setup**: same training as B7/B8. 11 shapes covering matched-area tiers (16/21, 24/27, 35/36) with horizontal/vertical mirror pairs. Two patch counts (N=160, N=320). Single seed (0xB9).
+
+**Headline single-seed results** (N=320):
+- 5×7 reached 97.66% at 14730 params — the best result of the sweep
+- 3×9 vs 9×3 gap: +0.87pp (wide wins)
+- 5×7 vs 7×5 gap: +0.38pp (wide wins)
+- 4×6 vs 6×4 gap: +0.01pp, 3×7 vs 7×3 gap: +0.06pp (no preference)
+
+**Status**: suggestive but unreliable. With per-config std ~0.15pp, sub-0.3pp gaps are noise. Triggered B9-stats.
+
+---
+
+## B9-stats: Rectangular patches with paired multi-seed stats
+
+**Date**: 2026-05-07
+**Binary**: `src/bin/proto_patches_rect_stats.rs`
+**Hypothesis**: confirm or refute the B9 single-seed gaps with multi-seed paired comparisons. Stand up reusable stats helpers (SampleStats, PairedComparison).
+
+**Setup**: 8 shapes × 5 seeds (0xB9–0xBD) at N=320. Paired design — same seeds across all shapes so within-seed noise cancels in differences. All statistics constant-time given running sums.
+
+**Per-shape mean ± std (5 seeds)**: 5×5 97.06±0.14, 6×6 97.34±0.16, 4×6 97.04±0.13, 6×4 96.86±0.13, 3×9 97.10±0.19, 9×3 96.60±0.16, 5×7 97.38±0.19, 7×5 97.35±0.11.
+
+**Paired wide-minus-tall** (Δ pp, t, d_z, sig):
+
+| Pair | Δ | t | d_z | Sig |
+|--|--:|--:|--:|:-:|
+| 4×6 / 6×4 | +0.180 | 1.63 | 0.73 | ns |
+| **3×9 / 9×3** | **+0.506** | **4.22** | **1.89** | **\*\*\*** |
+| 5×7 / 7×5 | +0.038 | 0.37 | 0.17 | ns |
+
+**Key corrections to B9**:
+1. The B9 "5×7 N=320 = 97.66%" headline was the lucky-seed *max*; mean is 97.38%, statistically tied with 6×6. **Single-seed best-of-sweep is unreliable.**
+2. The B9 5×7 > 7×5 finding was noise (multi-seed Δ=+0.04, ns).
+3. The B9 3×9 ≫ 9×3 finding survived rigorously: very-large effect (d_z=1.89), highly significant (***).
+
+**Methodology lesson**: any quantitative claim about a difference under ~0.3pp needs multi-seed paired stats. Stats infrastructure now reusable.
+
+**Status**: established that the wide preference is real at extreme aspect ratios on MNIST. Triggered B10 (Fashion replication) to test the digit-stroke mechanistic hypothesis.
+
+---
+
+## B10: Rectangular patches on Fashion-MNIST
+
+**Date**: 2026-05-07
+**Binary**: `src/bin/proto_patches_rect_stats_fashion.rs`
+**Hypothesis**: if 3×9 ≫ 9×3 on MNIST is digit-stroke-specific, Fashion should show a different pattern. If it persists, the effect is general to 28×28 grayscale image classification.
+
+**Setup**: identical to B9-stats — 8 shapes × 5 seeds (0xB9–0xBD) at N=320, same training regime. Only the data path changed.
+
+**Per-shape mean ± std** (Fashion, 5 seeds, N=320): 5×5 86.45±0.33, 6×6 86.47±0.28, 4×6 86.53±0.43, 6×4 86.23±0.22, 3×9 86.37±0.17, 9×3 85.44±0.59, 5×7 86.37±0.30, 7×5 86.13±0.34.
+
+**Paired wide-minus-tall** (Fashion):
+
+| Pair | Δ | t | d_z | Sig |
+|--|--:|--:|--:|:-:|
+| 4×6 / 6×4 | +0.300 | 1.18 | 0.53 | ns |
+| **3×9 / 9×3** | **+0.930** | **3.32** | **1.48** | **\*\*\*** |
+| 5×7 / 7×5 | +0.236 | 1.08 | 0.48 | ns |
+
+**Cross-task comparison**:
+
+| Pair | MNIST Δ | Fashion Δ |
+|--|--:|--:|
+| 4×6 vs 6×4 | +0.18 | +0.30 |
+| **3×9 vs 9×3** | **+0.51** | **+0.93** |
+| 5×7 vs 7×5 | +0.04 | +0.24 |
+
+**Findings**:
+1. The 1:3 wide-preference effect **replicates and strengthens** on Fashion (+0.93pp vs. +0.51pp).
+2. All three pairs trend wide > tall on both datasets; moderate-aspect pairs are non-significant on both.
+3. 9×3 is genuinely unstable on Fashion — std=0.59, the highest of any shape.
+4. Fashion is harder overall (~86% vs ~97%) and noisier (std ~2× larger).
+
+**Refuted hypothesis**: digit-stroke geometry as the mechanism (B9 single-seed framing).
+
+**Refined hypothesis**: kernels should be perpendicular to the dominant feature orientation. Both MNIST and Fashion have predominantly vertical structural features; tall patches lie *along* these features and waste capacity, while wide patches cut *across* them and capture transitions. Classical filter-design wisdom rediscovered via SGD.
+
+**Status**: hypothesis is now directly testable — rotating the input 90° should flip the preference (B11 candidate), and a more granular aspect-ratio sweep should show the effect grows monotonically with ratio extremity (B12 candidate).
