@@ -37,6 +37,8 @@ Only 160 errors on 60,000 MNIST images. The evolutionary system discovers sparse
 
 - **[Raw Journal](journal)** — The chronological research journal. Design decisions, debugging stories, meta-observations about the research process itself.
 
+- **[Performance Journal](performance)** — Optimization measurements on the [128, 64] hot path. Includes a documented dead end where batched SoA autovectorized but lost to AoS on memory bandwidth.
+
 - **[Source Code](https://github.com/Recon419A/synth)** — The full Rust codebase. ~2,000 lines, no dependencies beyond `rand` and `byteorder`.
 
 ---

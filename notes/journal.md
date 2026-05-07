@@ -674,3 +674,47 @@ Each architectural innovation (hidden layer, more width, depth) breaks through a
 Halved the 128→64 inter-layer connections (50% instead of 100%). Result: 99.68% vs 99.73% — only 0.05pp cost for 20% fewer total connections (15.2K vs 18.9K). The dense inter-layer was massively over-parameterized.
 
 This confirms the lottery ticket pattern extends to inter-layer connections, not just input→hidden. The optimal inter-layer density is probably 25-50%, not 100%. Compression ratio improved from 17.3% to 13.9% of the dense equivalent.
+
+---
+
+## Performance, Phase 3: HotConnection — packing the hot path (commit ca3ecdd)
+
+The deeper architectures from Experiments 18-22 made runtime a problem again. [128, 64] at 1,000 steps/sec meant ~30 minutes for a 1.8M-step run. Profiled and rewrote the inner loop's data layout.
+
+### What changed
+
+The compiled phenotype previously stored `CompiledConnection { from_idx, to_idx, weight_idx, genome_conn_index }` (4 usizes = 32 bytes), with weights in a separate `Vec<f32>` indexed by `weight_idx`. That meant every connection in the forward inner loop did two random loads: one for the connection record, one for the weight. On a 15K-connection network, that's 30K dependent loads per forward pass.
+
+`HotConnection { from_idx: u32, weight: f32 }` (8 bytes) puts the weight inline. Cold-path data (`genome_conn_index`, used only during weight write-back) moved to a parallel `Vec`. The hot loop is now one sequential read of the connection array — `from_idx` still drives a random load into `post_activations`, but the weight rides along on the same cache line.
+
+### Result
+
+- Before: 1,000 steps/sec (~30 min for 1.8M steps)
+- After:  1,667 steps/sec (~18 min for 1.8M steps)
+- Speedup: 1.67×
+
+Also added adaptive batch sizing (500 examples per rayon dispatch for large networks, 100 for small) — negligible additional impact, but cheap to keep.
+
+### Why this was the right shape
+
+The original 22.5× speedup (Phase 1 + 2) was for the [32] architecture, where networks had ~3K connections and the working set fit comfortably anywhere. With [128, 64] at 15K connections, working-set size starts to matter: 15K × 32 bytes = 480 KB per individual (spills L2), but 15K × 8 bytes = 120 KB (fits L2 cleanly). Cache-line packing wasn't a meaningful win at the [32] scale, but at [128, 64] it's the difference between L2-resident and L3-resident.
+
+Profile after the change shows the hot loop is dominated by random `post_activations[from_idx]` loads — exactly what you'd expect from a sparse network. No remaining low-hanging fruit in scalar-land.
+
+---
+
+## Performance, Phase 4: The SoA dead end (commit 1790a7c)
+
+With scalar AoS at the limit, the obvious next idea: vectorize across individuals. Build a superset topology shared by all 200 individuals, lay weights out SoA (16-wide groups), let LLVM autovectorize the inner loop.
+
+It worked, in the narrow sense: vmulps/vaddps confirmed in `perf annotate`. It also ran 40× slower than the AoS baseline.
+
+Memory bandwidth is the bottleneck for sparse networks, not compute. Each SoA connection access loads 128 bytes (64 of weights + 64 of source activations) vs 12 bytes for AoS. The 2× SIMD throughput cannot overcome a 10.7× bandwidth penalty. SoA wins for **dense** matmul where the access pattern is regular and compute-bound; for **sparse** networks with random `from_idx`, AoS + thread parallelism is structurally superior.
+
+Reverted to the AoS baseline. Full investigation in [performance.md](performance) — it's a useful negative result and the kind of thing worth not relearning.
+
+### The general lesson
+
+Phase 1-3 were each "the profile said X is hot, restructure X." Phase 4 was "the profile said random loads are hot, restructure access patterns to be sequential" — which sounds correct but trades one bottleneck for a worse one. The diagnosis was right; the prescription was wrong because it ignored which level of the memory hierarchy the working set was sitting in.
+
+For a network of this shape and size on this CPU, 1,667 steps/sec is the practical optimum without leaving Rust + scalar + rayon. Further gains would require either GPU offload (overhead probably swamps the win at this network size) or a fundamentally different algorithm.
