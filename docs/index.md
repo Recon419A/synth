@@ -39,6 +39,8 @@ Only 160 errors on 60,000 MNIST images. The evolutionary system discovers sparse
 
 - **[Performance Journal](performance)** — Optimization measurements on the [128, 64] hot path. Includes a documented dead end where batched SoA autovectorized but lost to AoS on memory bandwidth.
 
+- **[Group B](group_b)** — A separate research stream on *typed neuronal species* (nodes with non-scalar I/O, like learnable convolutional patch matchers). Stripped-down standalone trainers in `src/bin/`, each its own experiment. Currently at 97.27% MNIST with 640 trained 5×5 patch nodes. ([journal](group_b_journal) · [experiments](group_b_experiments))
+
 - **[Source Code](https://github.com/Recon419A/synth)** — The full Rust codebase. ~2,000 lines, no dependencies beyond `rand` and `byteorder`.
 
 ---

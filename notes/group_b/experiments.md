@@ -1,0 +1,200 @@
+# Group B Experiments
+
+Structured experiment records. Each entry: hypothesis, setup, result, takeaway.
+
+---
+
+## B1: Prototype matcher (raw dot product)
+
+**Date**: 2026-05-07
+**Binary**: `src/bin/proto.rs`
+**Hypothesis**: A single dot product against the per-class mean training image carries enough signal to classify MNIST above chance.
+
+**Setup**:
+- 50K MNIST training images → 10 prototypes (per-class pixel mean, no normalization)
+- 10K held-out test images (last 10K of `train-images-idx3-ubyte`)
+- Classification: argmax over 10 raw dot products
+
+**Result**: **64.99%** accuracy (6499/10000)
+
+**Per-class accuracy**: 0:97.3, 1:48.1, 2:70.9, 3:73.0, 4:53.6, **5:0.0**, 6:80.1, 7:64.8, 8:92.2, 9:65.7
+
+**Failure mode**: raw dot product is dominated by prototype pixel mass. The "8" and "0" prototypes have the most active pixels and score high against everything. Class 5 hits 0% because the "0" prototype is denser than the "5" prototype in the regions where digit 5 has ink — the 5 image scores higher against "0" than "5".
+
+**Takeaway**: there is real signal in dot-product matching, but the unnormalized version is structurally biased toward dense templates. Any honest patch-matcher experiment has to beat the *normalized* version of this baseline.
+
+**Next**: B2 — same matcher with cosine similarity (or zero-mean prototypes) to set a fair calibration floor.
+
+---
+
+## B2: Normalized prototype matcher
+
+**Date**: 2026-05-07
+**Binary**: `src/bin/proto_norm.rs`
+**Hypothesis**: cosine similarity removes the magnitude bias that crushed B1, exposing the actual shape-matching signal.
+
+**Setup**: same 50K/10K split as B1. Three variants in one binary:
+- raw dot product (B1 sanity check)
+- cosine similarity: `<p,x> / (||p|| ||x||)`
+- centered prototypes + cosine: subtract grand-mean prototype before normalizing
+
+**Results**:
+
+| Variant | Accuracy |
+|---------|---------:|
+| Raw dot product           | 64.99% |
+| **Cosine similarity**     | **83.53%** |
+| Centered + cosine         | 58.89% |
+
+**Per-class accuracy (cosine)**: 0:89.2 1:94.5 2:81.6 3:83.1 4:81.5 5:69.1 6:91.5 7:84.5 8:78.0 9:80.4
+
+**Failure modes (cosine)**: confusion is now local and shape-driven — 5↔3 (125 errors), 4↔9 (125), 8↔3 (76). The class-5-always-predicts-0 catastrophe is gone.
+
+**Why centered+cosine got worse**: centering the prototype without also centering the test image creates a mismatched comparison — centered prototypes have negative values where raw images can only have zero. Image centering would fix it; not pursued because B2a already gave us the clean answer.
+
+**Takeaway**: 83.53% is the honest calibration floor. Any patch-matcher result that doesn't clear this is meaningless. Useful reference points still missing: trained linear classifier (~92% expected), small MLP (~98%), single conv layer (>98%).
+
+---
+
+## B3: Prototype features → trained linear discriminator
+
+**Date**: 2026-05-07
+**Binary**: `src/bin/proto_clf.rs`
+**Hypothesis**: feeding the 10 cosine-similarity scores (B2) into a trained linear softmax classifier instead of taking argmax extracts more signal and clears 83.5% comfortably.
+
+**Setup**: 784 → 10 frozen cosine-prototype nodes → 10×10 linear classifier + bias, softmax + CE, online SGD (lr=0.5, 5 epochs, seed=0xB3).
+
+**Result**: **84.85%** (+1.32pp over B2 argmax). Train accuracy peaked at 80.9%; test peaked at 85.87% in epoch 3 then mildly drifted.
+
+**Per-class accuracy**: 0:92.2 1:97.6 2:73.5 3:78.5 4:92.4 5:68.5 6:94.5 7:94.1 8:76.7 9:77.7
+
+**Learned weights**: strongly diagonal (+39 to +57 on diag, mostly small negatives off-diag). The classifier essentially rediscovered argmax with tiny corrections.
+
+**Takeaway**: **whole-image cosine similarity against 10 class means is information-bottlenecked at ~85%.** A linear discriminator cannot recover information lost in the 784→10 projection. Breaking past this requires either richer features (more prototypes per class, local patches) or an entirely different feature primitive. The next interesting move is local patches — the original Group B hypothesis — since the failure modes (5↔3, 4↔9, 8↔3) are precisely where local feature detection should help.
+
+**Next**: B4 candidate — same architecture but with 16-32 randomly-placed 5×5 patch matchers as features instead of 10 whole-image prototypes. If that clears 85%, the patch hypothesis has signal.
+
+---
+
+## B4: Random local patches (frozen) → trained discriminator
+
+**Date**: 2026-05-07
+**Binary**: `src/bin/proto_patches.rs`
+**Hypothesis**: locality + nonlinearity are sufficient inductive bias to clear the 85% whole-image cosine ceiling, even with random unlearned patches.
+
+**Setup**: 32 patches × 5×5, He-init random weights, bias=0, uniform random positions. ReLU on patch outputs. Patches frozen. 32→10 linear softmax classifier, online SGD, lr=0.1, 10 epochs, seed=0xB4.
+
+**Result**: **67.56%** (best across epochs: 68.60%) — *worse* than B2 (84%) and B3 (85%).
+
+**Per-class accuracy**: 0:78.8 1:91.6 2:62.3 3:58.0 4:46.7 5:64.7 6:65.8 7:82.8 8:50.4 9:71.6
+
+**Key diagnostics**:
+- Only 10.9 of 32 patches fire per image on average — most positions land on background.
+- Total patch params: 832 (vs. B3's 7840), most of which never engage.
+- Random weights have no semantic content; downstream classifier sees noise.
+
+**Takeaway**: locality + nonlinearity is **not** sufficient inductive bias on its own. The *content* of the filters matters. This matches the historical observation that LeNet-1 needed *learned* convolutional filters, not random ones — random conv weights were already known to fail.
+
+**Negative result framing**: B4 cleanly rules out "any local features will do." The next experiment must test whether *learned* patches break the ceiling.
+
+**Next**: B5 — same architecture as B4 but with patch weights trainable via backprop. Same patch count and size to isolate the effect of learning from the effect of architecture.
+
+(Diverted: did a cheaper intermediate check first — meaningful but frozen patches.)
+
+---
+
+## B5: Prototype-slice patches (frozen) → trained discriminator
+
+**Date**: 2026-05-07
+**Binary**: `src/bin/proto_slices.rs`
+**Hypothesis**: B4 failed on filter *content*, not on locality. Patches that are literal 5×5 slices of class-mean prototypes (frozen) feeding a trained linear discriminator should clear the 85% bottleneck.
+
+**Setup**: For each class c and slice i (0..N), random (top, left) in [0..23]², copy `prototype[c][top..top+5, left..left+5]` as patch weights. Cosine similarity at that position. Linear classifier on top of 10N features, online SGD lr=0.1, 10 epochs, seed=0xB5. Swept N ∈ {1, 2, 4, 8, 12, 16, 24, 32, 48, 64}.
+
+**Results** (best test accuracy across epochs):
+
+| N/class | Features | Best % |
+|--:|--:|--:|
+| 1  | 10  | 55.27 |
+| 2  | 20  | 75.58 |
+| 4  | 40  | 85.18 |
+| 8  | 80  | 89.77 |
+| 12 | 120 | 90.43 |
+| 16 | 160 | 91.24 |
+| 24 | 240 | 91.11 |
+| 32 | 320 | 92.22 |
+| 48 | 480 | 92.76 |
+| **64** | **640** | **93.67** |
+
+**Key observations**:
+- Crosses B3 (84.85%) at N≈4, decisively beats it from N=8 onward.
+- Compared to B4 (random local, 32 features, 67.56%): B5 at matched feature count is ~80% — meaningful content adds ~12pp at fixed scale.
+- No magic number. Smooth log-shaped curve, diminishing returns past N=12-16.
+- Best Group B result so far (93.67%), still with frozen feature layer.
+
+**Confound**: at N=32, B5 has 8,000 patch params vs. B4's 800. Some of the ~25pp lift is raw capacity, not just content.
+
+**Takeaway**: locality + meaningful content > global + meaningful, and both crush locality + random. Confirms patch-matcher hypothesis but doesn't fully isolate the inductive-bias contribution from the parameter-count contribution.
+
+**Next**: B6 — 320 random patches matched to B5's N=32 feature count, to isolate "more capacity" from "meaningful content".
+
+---
+
+## B6: Random patches, sweep over count
+
+**Date**: 2026-05-07
+**Binary**: `src/bin/proto_patches_sweep.rs`
+**Hypothesis**: B5's lift over B4 came from raw feature count, not from meaningful filter content. If random patches at matched count perform similarly to prototype-slice patches, B5's "meaningful content matters" reading was overstated.
+
+**Setup**: He-init random 5×5 patches, ReLU, frozen. Linear classifier on top trained with online SGD, lr=0.1, 10 epochs, seed=0xB6. Swept patch count ∈ {32, 80, 160, 320, 640}.
+
+**Results**:
+
+| Patches | Params | Best % |
+|--:|--:|--:|
+| 32  | 800   | 66.26 |
+| 80  | 2000  | 82.07 |
+| 160 | 4000  | 88.85 |
+| 320 | 8000  | 92.65 |
+| 640 | 16000 | **94.01** |
+
+**Comparison to B5 (prototype-slice) at matched feature counts**:
+- 80: B6 82.1% vs B5 89.8% (B5 wins by 7.7pp)
+- 160: B6 88.9% vs B5 91.2% (B5 wins by 2.3pp)
+- 320: B6 92.7% vs B5 92.2% (**B6 ahead by 0.5pp**)
+- 640: B6 94.0% vs B5 93.7% (**B6 ahead by 0.3pp**)
+
+**Takeaway**: B5's apparent "meaningful content matters" effect was real only at small feature counts. At ≥320 features, random patches catch up; at 640 they slightly exceed prototype-slice patches. The linear classifier finds good combinations from noisy features once capacity is high enough.
+
+**Reframing of B5**: meaningful local features have a sample-efficiency advantage that vanishes with sufficient feature count, not a fundamental quality advantage.
+
+---
+
+## B7: Trained patches (random init, backprop)
+
+**Date**: 2026-05-07
+**Binary**: `src/bin/proto_patches_trained.rs`
+**Hypothesis**: SGD-trained patches from random init beat both random-frozen and prototype-slice-frozen at every feature count, especially at small N. Validates the original Group B hypothesis (patch matchers as a learnable typed species).
+
+**Setup**: Same architecture as B6 (random fixed positions, ReLU patch outputs, linear classifier), but patch weights AND biases train via backprop alongside the classifier. He init for both layers, online SGD lr=0.05 (lower than B6 because two layers train), 10 epochs, seed=0xB7. Swept patch count ∈ {32, 80, 160, 320, 640}.
+
+**Results**:
+
+| Patches | Total params | Best % |
+|--:|--:|--:|
+| 32  | 1162  | 85.64 |
+| 80  | 2890  | 93.46 |
+| 160 | 5770  | 96.04 |
+| 320 | 11530 | 97.13 |
+| 640 | 23050 | **97.27** |
+
+**Gap over random (B6) at matched count**:
+- 32:  +19.4pp
+- 80:  +11.4pp
+- 160: +7.2pp
+- 320: +4.5pp
+- 640: +3.3pp
+
+**Takeaway**: trained patches dominate everywhere. The gap shrinks at scale (random-with-many-patches eventually approaches usable) but doesn't close in this range. **97.27% with 640 5×5 trained patches** is close to the main NEAT system's [128] dense-hidden result (98.7%), achieved with locality as inductive bias rather than dense connectivity.
+
+**Status**: original Group B hypothesis (patch matchers as a learnable typed species) supported. Ready for integration into the main NEAT stream as a typed-node mutation, if/when that's the priority.
