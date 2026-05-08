@@ -659,3 +659,209 @@ Both produce wide > tall on MNIST, but for different reasons.
 | Rectangular wide preference (B9-stats/B10/B11) | +0.51pp \*\*\* | YES (Fashion replicates, rotation flips) |
 
 Two task-general findings out of five tested. The locality finding's *sign flip* is the most striking single result of Group B to date — it transforms what looked like a general patch-architecture property into a data-distribution-dependent one.
+
+---
+
+## B25: Multilayer on KMNIST with proper training schedule
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/multilayer_kmnist_schedule.rs`
+**Hypothesis**: B15 / B24 found multilayer hurts at fixed 10-epoch / fixed-LR budget; mechanism was under-training. With 20 epochs + linear LR decay 0.05→0.005, does depth pay off?
+
+**Setup**: identical to B24 except 20 epochs and decaying LR. M ∈ {0, 64}, 5 paired seeds.
+
+**Result**: hypothesis confirmed dramatically.
+
+| Config | Mean ± std |
+|--|--:|
+| M=0 (linear) | 92.96 ± 0.16 |
+| M=64 (multilayer) | **95.74 ± 0.17** |
+
+**Δ = +2.78pp, t = +24.50, d_z = +10.96, \*\*\*** — multilayer helps enormously with proper schedule.
+
+**Comparison to B24** (10 epochs fixed LR): M=0 was 90.32%, M=64 was 88.47% (Δ = −1.85pp). Both improve with schedule, but M=64 improves by +7.3pp vs M=0's +2.6pp.
+
+**Major correction**: B15's "depth hurts" reading was a training-budget artifact. With proper schedule, depth is the biggest single architectural win on KMNIST.
+
+---
+
+## B27: Pixel-correlation probe (null result)
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/pixel_correlations.rs`
+**Hypothesis**: MNIST/EMNIST have higher local pixel correlation than KMNIST, explaining the locality direction.
+
+**Result**: refuted. MNIST and KMNIST have nearly identical adjacent-pixel correlations (r=0.808 vs 0.789). Fashion has the *highest* of any dataset (r=0.846 H, 0.898 V) yet locality is null there.
+
+**Takeaway**: simple pairwise pixel adjacency doesn't predict locality direction. The mechanism is more subtle — see B31.
+
+---
+
+## B28: Scaling sweep on KMNIST and EMNIST
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/scaling_kmnist_emnist.rs`
+**Hypothesis**: establish the canonical N-sweep curve on the new workhorses (B7-equivalent).
+
+**Result**: filled in N ∈ {32, 160, 640} alongside B18's {80, 320}.
+
+| N | KMNIST | EMNIST |
+|--:|--:|--:|
+| 32 | 72.14% | 52.40% |
+| 80 | 81.88% | 67.56% |
+| 160 | 87.59% | 74.12% |
+| 320 | 90.19% | 77.69% |
+| 640 | **92.46%** | 79.67% |
+
+KMNIST: 20pp spread (72→92%). EMNIST: 27pp spread (52→80%) but lower ceiling.
+
+---
+
+## B29: Rectangular patches on KMNIST
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/rect_kmnist.rs`
+**Hypothesis**: B9-stats / B10 / B11's wide-preference at 1:3 aspect was task-general. Does it hold on KMNIST?
+
+**Result**: **NO — sign flipped.**
+
+| Pair | Δ pp | t | Sig |
+|--|--:|--:|:-:|
+| 4×6 / 6×4 | −0.27 | −1.32 | ns |
+| **3×9 / 9×3** | **−0.40** | **−2.07** | **\*** |
+| 5×7 / 7×5 | +0.18 | +0.70 | ns |
+
+On KMNIST, **tall narrow patches beat wide flat ones** at extreme aspect (-0.40pp \*). Opposite of MNIST/Fashion/rotated-MNIST.
+
+**Takeaway**: rectangular wide-preference is mostly task-general but flips on cursive Japanese characters — consistent with KMNIST having a different dominant feature orientation than MNIST/Fashion.
+
+---
+
+## B30: Multi-scale on EMNIST
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/multiscale_emnist.rs`
+**Hypothesis**: KMNIST's null result (B21) was specific to KMNIST. EMNIST is printed letters+digits like MNIST, so multi-scale should replicate.
+
+**Result**: **NO — all ns on EMNIST too.**
+
+| N | Single 5×5 | Mixed 3/5/7 | Δ | Sig |
+|--:|--:|--:|--:|:-:|
+| 120 | 70.73 | 70.15 | −0.58 | ns |
+| 240 | 75.62 | 75.75 | +0.13 | ns |
+| 480 | 78.40 | 78.62 | +0.22 | ns |
+
+**Takeaway**: B14's multi-scale advantage on MNIST is genuinely MNIST-only. Doesn't replicate on either KMNIST or EMNIST.
+
+---
+
+## B31: Per-pixel class-discriminability and spatial structure
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/pixel_discriminability.rs`
+**Hypothesis**: spatial autocorrelation of class-discriminability *at the patch scale* predicts locality direction.
+
+**Setup**: for each pixel position, compute F-like ratio of between-class variance to within-class variance. Compute spatial autocorrelation of this discriminability map at distances 1, 2, and 5.
+
+**Result**: **hypothesis confirmed cleanly.**
+
+| Dataset | autoc d=1 | autoc d=2 | **autoc d=5** | Locality |
+|--|--:|--:|--:|--|
+| MNIST | 0.903 | 0.728 | **+0.320** | spatial +0.6-0.9 \*\*\* |
+| Fashion | 0.852 | 0.652 | **+0.125** | null |
+| **KMNIST** | 0.869 | 0.601 | **−0.067** | **spatial −1.21 \*\*\*** |
+| EMNIST | 0.940 | 0.780 | **+0.371** | spatial +1.03 \*\*\* |
+
+The spatial autocorrelation at d=5 ranks the four datasets in exactly the same order as the locality effect.
+
+**Takeaway**: locality direction is a measurable *data property* — discoverable without training. KMNIST's class-discriminative information is not spatially clustered at the patch scale, so spatial 5×5 patches can't reliably catch concentrated info; random-index patches do better. The cleanest mechanistic finding Group B has produced.
+
+---
+
+## B32: Multilayer on MNIST with proper schedule
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/multilayer_mnist_schedule.rs`
+**Hypothesis**: B25's depth+schedule reversal extends to MNIST.
+
+**Result**: null.
+
+| Config | Mean ± std |
+|--|--:|
+| M=0 | 97.89 ± 0.17 |
+| M=64 | 97.998 ± 0.15 |
+
+**Δ = +0.11pp, t = +0.89, ns.** With proper schedule, depth is null on MNIST — the linear baseline was already near saturation around 98% for this patch capacity. Schedule fixes the under-training, but there's no additional gain to extract.
+
+---
+
+## B33: Rectangular patches on EMNIST balanced
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/rect_emnist.rs`
+**Hypothesis**: EMNIST is printed letters+digits — should follow MNIST's wide-preference.
+
+**Result**: **strongly confirms MNIST pattern.**
+
+| Pair | Δ pp | t | Sig |
+|--|--:|--:|:-:|
+| 4×6 / 6×4 | +0.03 | +0.37 | ns |
+| **3×9 / 9×3** | **+0.98** | **+4.45** | **\*\*\*** |
+| **5×7 / 7×5** | **+0.87** | **+2.06** | **\*** |
+
+4-task picture for rectangular wide-preference: MNIST +0.51 \*\*\*, Fashion +0.93 \*\*\*, EMNIST +0.98 \*\*\*, KMNIST −0.40 \*. **Rectangular wide-preference holds on 3 of 4 tasks; KMNIST is the only outlier.**
+
+---
+
+## B34: Multilayer on EMNIST with proper schedule
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/multilayer_emnist_schedule.rs`
+**Hypothesis**: depth helps more when there's more headroom. EMNIST has 22pp of headroom vs KMNIST's 10pp — should help more.
+
+**Result**: **hypothesis refuted — depth hurts on EMNIST.**
+
+| Config | Mean ± std |
+|--|--:|
+| M=0 | 82.15 ± 0.26 |
+| M=64 | 81.04 ± 0.29 |
+
+**Δ = −1.11pp, t = −6.96, d_z = −3.11, \*\*\*** — multilayer hurts.
+
+**Reframing**: simple "depth scales with headroom" is wrong. EMNIST has 47 visually distinct classes; the linear classifier on raw patch features is approximately optimal at this capacity, and adding non-linearity doesn't add value. KMNIST's 10 cursive classes share visual components and benefit from compositional features.
+
+---
+
+## B35: Wider multilayer on EMNIST
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/multilayer_emnist_wide.rs`
+**Hypothesis**: B34's hurt was due to M=64 < 47-class output bottleneck. Wider hidden layers should remove that bottleneck.
+
+**Setup**: same schedule, M ∈ {0, 128, 256}. 5 seeds.
+
+**Result**: **bottleneck hypothesis disproved.**
+
+| M | Mean ± std | Δ vs M=0 |
+|--:|--:|--:|
+| 0 | 82.15 ± 0.26 | — |
+| 128 | 81.54 ± 0.12 | **−0.62 \*\*\*** |
+| 256 | 81.68 ± 0.12 | −0.47 |
+
+Multilayer still hurts at M=128 and M=256, both well above 47 classes. Depth's harmfulness on EMNIST isn't a capacity issue.
+
+**Takeaway**: depth is task-specific in a way that doesn't track simple variables (headroom, class count, hidden:output ratio). Some tasks benefit from compositional features (KMNIST), others don't (MNIST, EMNIST), and the prediction requires understanding the task's discriminative-feature structure — not just its difficulty.
+
+---
+
+## Synthesis: post B25-B35 transferability picture
+
+| Finding | MNIST | KMNIST | EMNIST | Fashion | General? |
+|--|:-:|:-:|:-:|:-:|--|
+| Patch matchers as primitive | ✓ | ✓ | ✓ | ✓ | **all 4** |
+| Rectangular wide-pref | ✓ | ✗ flips | ✓ | ✓ | **3 of 4** |
+| Spatial locality | ✓ | ✗ flips | ✓ | ~ null | **2 of 4** (B31 predicts) |
+| Multi-scale | ✓ | ~ ns | ~ ns | (untested) | **MNIST only** |
+| Depth+schedule helps | ~ ns | ✓ +2.78\*\*\* | ✗ hurts | (untested) | **KMNIST only** |
+
+Of 5 architectural findings tested across multiple datasets, only the bare patch primitive is fully task-general. Every detail is conditional. KMNIST is the most frequent outlier (flips locality, flips rectangular preference, only place depth+schedule clearly helps). For typed-species NEAT integration, the genome should evolve patch geometry, placement strategy, depth, and training schedule per-task rather than locking in MNIST-derived defaults.

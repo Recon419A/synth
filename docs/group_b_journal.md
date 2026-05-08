@@ -812,3 +812,114 @@ The MNIST-only Group B story was substantially over-optimistic about what genera
 The good news: the patch-matcher primitive itself is robust. Training random patches with backprop reliably gets you a reasonable classifier on every task tested. The architecture works; the *configuration* needs to be evolved per data distribution.
 
 The other good news: we now have a battery of harder tasks (KMNIST, EMNIST, mixes) where future architectural experiments can show clearer differentiation than the saturated MNIST regime allowed.
+
+---
+
+## Experiments B25-B35: corrections, mechanistic probes, and the limits of generalization
+
+This batch tested several open questions and produced a major correction to an earlier B-series finding plus the cleanest mechanistic story Group B has produced.
+
+### B27: Pixel-correlation probe — null result
+
+Hypothesis: MNIST/EMNIST have higher local pixel correlation than KMNIST, explaining why spatial 5×5 patches help on the former and hurt on the latter. Computed Pearson r between adjacent pixels and at various distances.
+
+**Result**: hypothesis refuted. MNIST and KMNIST have nearly identical adjacent-pixel correlations (0.808 vs 0.789). Fashion has the *highest* correlation of any dataset (0.846 H, 0.898 V) yet locality is null there. Simple pairwise correlation doesn't predict the locality direction.
+
+### B31: Per-pixel class-discriminability — clean mechanistic story
+
+Computed an F-like ratio (between-class variance / within-class variance) for every pixel position, then measured the spatial autocorrelation of that discriminability map at various distances.
+
+**Result**: spatial autocorrelation of class-discriminability **at the patch scale (d=5) predicts the locality direction perfectly:**
+
+| Dataset | autoc d=1 | autoc d=2 | **autoc d=5** | Locality direction |
+|--|--:|--:|--:|--|
+| MNIST | 0.903 | 0.728 | **+0.320** | spatial +0.6-0.9 \*\*\* |
+| Fashion | 0.852 | 0.652 | **+0.125** | null |
+| **KMNIST** | 0.869 | 0.601 | **−0.067** | **spatial −1.21 \*\*\*** |
+| EMNIST | 0.940 | 0.780 | **+0.371** | spatial +1.03 \*\*\* |
+
+At d=1 and d=2 all four datasets have similar high autocorrelation. The differentiator is at the *patch scale*. MNIST/EMNIST keep ~32-37% autocorrelation: a fixed 5×5 spatial patch reliably catches a discriminative cluster. KMNIST collapses to ≈0 at d=5: class-discriminative info at one patch-sized region is uncorrelated with neighbors. So a fixed-position 5×5 patch can't reliably sample concentrated discriminative information; random-index patches sampling 25 pixels from anywhere distribute their sampling more effectively.
+
+**This is the cleanest mechanistic explanation Group B has produced.** The locality direction is a measurable property of the data — no training required.
+
+### B25/B32: The B15 multilayer reversal
+
+B15 (MNIST) and B24 (KMNIST) found that adding a hidden ReLU layer between patches and the linear classifier hurt by 1.5-1.85pp at fixed 10-epoch / fixed-LR training budget. Original reading: "depth hurts" at fixed budget, conditional on training schedule.
+
+**B25 (KMNIST, 20 epochs + linear LR decay 0.05→0.005)**:
+
+| Config | Mean ± std |
+|--|--:|
+| M=0 (linear) | 92.96 ± 0.16 |
+| M=64 (multilayer) | **95.74 ± 0.17** |
+
+**Δ = +2.78pp, t = +24.50, d_z = +10.96, \*\*\*** — multilayer helps **enormously** with proper schedule.
+
+Compared to B24's fixed-budget run on KMNIST: M=0 went 90.32 → 92.96 (+2.6pp from longer training); M=64 went 88.47 → 95.74 (+7.3pp). The hidden layer benefits much more from proper training than the linear baseline does.
+
+**B15's "depth hurts" conclusion was a training-budget artifact.** It needs explicit retraction.
+
+**B32 (MNIST, same schedule)**: Δ=+0.11pp, ns. With proper schedule, multilayer is null on MNIST (the linear classifier is at its capacity-saturated ceiling around 98%; the hidden layer has nowhere to help).
+
+**B34/B35 (EMNIST)**: Surprise — depth hurts on EMNIST even with proper schedule. M=64: −1.11pp \*\*\*. M=128: −0.62pp \*\*\*. M=256: −0.47pp. The bottleneck hypothesis (M=64 < 47 classes) is disproved by M=128/M=256 still hurting.
+
+So depth's value across tasks:
+
+| Task | Δ from adding M=64 hidden (best M) |
+|--|--|
+| MNIST (saturated) | +0.11 ns |
+| KMNIST (cursive, 10 cls) | **+2.78 \*\*\*** |
+| EMNIST (printed, 47 cls) | −0.47 to −1.11 |
+
+Three different signs on three tasks. **Simple "depth scales with task headroom" is false.** Plausible reading: KMNIST has 10 visually-similar cursive classes that share components, and the hidden layer's compositional features help discriminate them. EMNIST's 47 classes are visually distinct (digits + letters) and the linear classifier on raw patch features is approximately optimal at this capacity — adding non-linearity doesn't improve what's already separable.
+
+### B21/B30: Multi-scale doesn't replicate on harder tasks
+
+B21 (KMNIST) and B30 (EMNIST) re-ran the B14 multi-scale test (single 5×5 vs mixed 3/5/7). Both: all ns at every patch count tested.
+
+| N | MNIST B14 | KMNIST B21 | EMNIST B30 |
+|--:|--:|--:|--:|
+| 120 | (untested) | +0.31 ns | −0.58 ns |
+| 240 | **+0.53 \*\*\*** | −0.25 ns | +0.13 ns |
+| 480 | −0.11 ns | +0.28 ns | +0.22 ns |
+
+**Multi-scale was a MNIST-specific quirk.** Doesn't generalize to either harder grayscale character task tested. Whatever the +0.53pp on MNIST N=240 was capturing isn't a general property of receptive-field diversity in this framework.
+
+### B29/B33: Rectangular wide-preference is *mostly* general but flips on KMNIST
+
+B29 (KMNIST) tested the B9-stats / B10 / B11 rectangular wide-preference. Result: **Δ=−0.40pp \*** — sign flipped on KMNIST. B33 (EMNIST): Δ=+0.98pp \*\*\* — follows MNIST/Fashion.
+
+Full 4-task picture:
+
+| Task | 3×9 vs 9×3 | Sig | Type |
+|--|--:|:-:|--|
+| MNIST | +0.51 | \*\*\* | printed digits |
+| Fashion | +0.93 | \*\*\* | clothing |
+| EMNIST | +0.98 | \*\*\* | printed letters+digits |
+| **KMNIST** | **−0.40** | **\*** | cursive Japanese |
+
+**KMNIST is the outlier on yet another finding.** Of the 4 datasets tested, 3 follow the wide-preference pattern with similar magnitudes; KMNIST flips sign. This is consistent with the original "perpendicular to dominant feature orientation" mechanistic reading from B11 — KMNIST evidently has a different dominant feature orientation than the other three, possibly more horizontal than vertical.
+
+### Updated transferability tally
+
+| Finding | MNIST | KMNIST | EMNIST | Fashion | Generalization |
+|--|:-:|:-:|:-:|:-:|--|
+| Patch matchers work | ✓ | ✓ | ✓ | ✓ | **all 4** |
+| Rectangular wide-pref | ✓ | ✗ flips | ✓ | ✓ | **3 of 4** |
+| Spatial locality | ✓ | ✗ flips | ✓ | ~ null | **2 of 4** (predicted by B31 metric) |
+| Multi-scale | ✓ | ✗ ns | ✗ ns | (untested) | **MNIST only** |
+| Depth+schedule helps | ~ ns | ✓ | ✗ hurts | (untested) | **KMNIST only** |
+
+The patch-matcher primitive is universally functional. Every architectural detail is task-conditional. KMNIST is the most frequent outlier — it inverts locality, inverts rectangular preference, and is the only task where multilayer clearly helps with proper schedule. Cursive script structure appears to occupy a genuinely different region of the data-property space than printed-character or texture data.
+
+### What this means for typed-species NEAT integration
+
+The case for evolving architecture per-task is now stronger. Group B started with the hypothesis "patch matchers as a typed species" and generated a battery of MNIST-derived defaults (5×5 patches, single scale, no hidden layer, spatial locality). The harder-task experiments revealed that **most of those defaults are MNIST-specific**. A genome that locks them in would generalize poorly.
+
+The genome should evolve:
+- **Patch geometry** (size, aspect ratio) — task-specific
+- **Patch placement strategy** (spatial vs distributed indices) — task-specific
+- **Network depth and training schedule** — task-conditional and entangled
+- **Patch count** is the only parameter where "more is monotonically better" reliably holds
+
+This is more nuanced than "lift patches into the genome" but ultimately better-grounded. Future integration work should design mutations for each of these axes.

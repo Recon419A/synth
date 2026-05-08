@@ -51,7 +51,17 @@ Prove the inductive bias pays *before* building evolutionary machinery for typed
 | B21 | Multi-scale on KMNIST                    | doesn't replicate (all ns) |
 | B22 | Locality on MNIST+KMNIST mix             | cancels to null (ns) |
 | B23 | Locality across sizes on KMNIST          | flip robust at every size (\*\*\*) |
-| B24 | Multilayer on KMNIST                     | hurt replicates (-1.15 to -1.85pp) |
+| B24 | Multilayer on KMNIST                     | hurt at fixed budget (later reversed) |
+| **B25** | **Multilayer KMNIST + LR-decay schedule** | **+2.78pp \*\*\* — B15 conclusion REVERSED** |
+| B27 | Pixel-correlation probe                  | null result; simple correlation doesn't predict locality |
+| B28 | Scaling sweep on KMNIST/EMNIST           | KMNIST 72→92%, EMNIST 52→80% |
+| B29 | Rectangular on KMNIST                    | 3×9/9×3 sign flips on KMNIST (\*) |
+| B30 | Multi-scale on EMNIST                    | also doesn't replicate (all ns) |
+| **B31** | **Per-pixel discriminability + autocorr d=5** | **predicts locality direction perfectly** |
+| B32 | Multilayer MNIST + schedule              | null on saturated MNIST |
+| B33 | Rectangular on EMNIST                    | follows MNIST/Fashion +0.98pp \*\*\* |
+| B34 | Multilayer EMNIST + schedule             | hurts even with schedule (−1.11pp) |
+| B35 | Wider multilayer EMNIST (M=128, 256)     | bottleneck hypothesis disproved |
 
 The original Group B hypothesis — patch matchers as a learnable typed species — is supported. SGD-trained patches feeding a linear classifier reach 98.04% MNIST with 640 7×7 patches, approaching the main stream's [128] dense-hidden result (98.7%) but with locality as the inductive bias rather than dense connectivity.
 
@@ -86,5 +96,17 @@ Two methodological inflections worth noting:
 So of five findings tested across multiple tasks, two are task-general (patch-matchers themselves, multilayer-hurts-at-fixed-budget) and three are task-specific to varying degrees. The most striking is the locality sign flip — what looked like a robust architectural property of patches (B13/B16/B17) turned out to be a property of the data's spatial correlation structure that varies dramatically across superficially similar tasks.
 
 For the eventual NEAT integration: the genome should support evolving patch *geometry, placement strategy, and contiguity* per task, not lock in MNIST-derived defaults. KMNIST and EMNIST are now part of the standard task battery.
+
+**B25-B35 produced a major correction and the cleanest mechanistic story so far.**
+
+**B25 reverses B15.** The earlier "multilayer hurts" conclusion was a training-budget artifact. With 20 epochs + LR decay 0.05→0.005 on KMNIST, multilayer goes from −1.85pp at fixed budget to **+2.78pp \*\*\*** with proper schedule. B32 confirmed the reversal isn't an MNIST phenomenon (depth is null there because MNIST saturates near 98% for this patch capacity). B34/B35 found depth still *hurts* on EMNIST even with proper schedule and wide hidden layers (M=128, M=256), so the simple "headroom" theory fails — depth's value is task-conditional in a way that depends on the specific structure of class-discriminative features.
+
+**B31 cracks the locality puzzle.** Compute the per-pixel class-discriminability map (F-like ratio of between-class to within-class variance), then take its spatial autocorrelation at the patch scale (d=5). The values rank the four datasets exactly in the order of the locality effect: MNIST 0.32 → EMNIST 0.37 (spatial wins), Fashion 0.13 (null), **KMNIST −0.07 (spatial loses)**. KMNIST's class-discriminative information is not spatially clustered at the patch scale — fixed-position 5×5 patches can't reliably catch concentrated discriminative content; random-index "patches" sampling 25 pixels from anywhere distribute their sampling more effectively. **The locality direction is a measurable data property — discoverable without training.**
+
+**The rectangular wide-preference holds on 3 of 4 tasks (B29/B33).** MNIST +0.51, Fashion +0.93, EMNIST +0.98 (all \*\*\*). KMNIST: −0.40 \*. Cursive Japanese characters apparently have a different dominant feature orientation than printed-character or texture data.
+
+**Multi-scale is fully MNIST-specific** (B30 confirms B21): doesn't replicate on KMNIST or EMNIST. The B14 finding was a lucky MNIST-specific quirk.
+
+Updated transferability tally: of 5 architectural findings tested across multiple datasets, **only the bare patch primitive is fully task-general**. Every detail (geometry, placement, depth, training schedule, mixing) is task-conditional. KMNIST is the most frequent outlier — it inverts locality, inverts rectangular preference, and is the only task where multilayer clearly helps with proper schedule. The MNIST-derived Group B story doesn't transfer; the genome design for typed-species NEAT integration needs to evolve all of these axes per task.
 
 B8 adds a parameter-efficiency picture: smaller patches at high count win at low parameter budgets (coverage beats receptive field when params are scarce), 3×3 has a hard ceiling around 96.5%, and all sizes converge at 96.5%-98% by N=640. **Patch size is an axis to evolve, not a hyperparameter to fix.**
