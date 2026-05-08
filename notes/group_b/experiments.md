@@ -496,3 +496,158 @@ Both produce wide > tall on MNIST, but for different reasons.
 **Methodological footnote**: B13 reported Δ=+0.61pp at 5×5; B17 with a different seed-offset scheme (different positions / weight inits, same base seeds) gave +0.91pp at the same configuration. Even paired multi-seed Δ has ~0.2-0.3pp uncertainty in its precise magnitude — sign and significance are robust, but exact values need more samples to nail down.
 
 **Status**: closes the A3 thread. Locality is a real, significant, robust advantage on MNIST across patch sizes — and is absent on Fashion. The task-specific transferability profile is itself the most informative finding.
+
+---
+
+## B18: Task difficulty calibration
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/calibrate_tasks.rs`
+**Hypothesis**: identify a harder workhorse task to replace MNIST, which is saturating around 97-98% and eating differential signal in architectural comparisons.
+
+**Setup**: trained 5×5 patches at N ∈ {80, 320}, single seed, on 9 task variants spanning single datasets (MNIST, Fashion, KMNIST, EMNIST balanced), pairs (M+F, M+K, K+F), triple (M+F+K), and the full quad. Required new `src/data/mixed.rs` loader.
+
+**Headline results**: KMNIST is the cleanest single-task workhorse (8.3pp spread N=80→320, ~90% ceiling). MNIST+KMNIST hits 92.62% at N=320 — exactly the user's target zone. EMNIST balanced (47 classes) gives the largest single-task spread (10.1pp) but introduces class-count confounds.
+
+**Status**: established the new task battery for B19+.
+
+---
+
+## B19: Locality on KMNIST
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/locality_kmnist.rs`
+**Hypothesis**: KMNIST has stroke-like local structure similar to MNIST, so spatial 5×5 should still beat 25-random-pixel-index.
+
+**Setup**: identical to B13 except task = KMNIST. 320 patches × 5 seeds.
+
+**Result**: hypothesis **refuted in dramatic fashion**.
+
+| Config | Mean ± std |
+|--|--:|
+| Spatial 5×5 | 90.322 ± 0.215 |
+| Indexed 25 | 91.534 ± 0.353 |
+
+**Δ = −1.212pp, t = −7.98, d_z = −3.54, *** — sign flipped from MNIST.** Indexed beats spatial by even more than spatial beat indexed on MNIST.
+
+**Takeaway**: spatial locality is *harmful* on cursive Japanese characters. The MNIST locality advantage doesn't generalize even to other 28×28 grayscale stroke data — cursive vs printed makes the difference.
+
+---
+
+## B20: Locality on EMNIST balanced
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/locality_emnist.rs`
+**Hypothesis**: EMNIST is printed letters+digits — should follow the MNIST pattern (spatial wins).
+
+**Setup**: identical to B13 except task = EMNIST balanced (47 classes, ~94K train images). 320 patches × 5 seeds.
+
+**Result**:
+
+| Config | Mean ± std |
+|--|--:|
+| Spatial 5×5 | 77.212 ± 0.366 |
+| Indexed 25 | 76.185 ± 0.089 |
+
+**Δ = +1.027pp, t = +5.53, d_z = +2.47, ***** — same direction as MNIST.
+
+**Takeaway**: spatial wins on printed-character data regardless of class count (10 → 47). The MNIST and EMNIST patterns are consistent. Together with B19's flip on KMNIST, this gives a mechanistic reading: printed-stroke characters have local pixel correlations that 5×5 receptive fields exploit; cursive characters apparently don't.
+
+---
+
+## B21: Multi-scale on KMNIST
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/multiscale_kmnist.rs`
+**Hypothesis**: B14's "mixing 3/5/7 wins at low N" effect on MNIST should replicate on KMNIST, where there's more headroom.
+
+**Setup**: single-scale 5×5 vs mixed thirds at three patch counts. 5 paired seeds.
+
+**Results**:
+
+| N | Single 5×5 | Mixed 3/5/7 | Δ | t | Sig |
+|--:|--:|--:|--:|--:|:-:|
+| 120 | 85.75 ± 0.31 | 86.06 ± 0.31 | +0.31 | +1.35 | ns |
+| 240 | 89.71 ± 0.19 | 89.46 ± 0.17 | −0.25 | −1.78 | ns |
+| 480 | 91.84 ± 0.25 | 92.12 ± 0.38 | +0.28 | +1.56 | ns |
+
+**All three patch counts non-significant.** On MNIST B14 had Δ=+0.53pp \*\*\* at N=240.
+
+**Takeaway**: the multi-scale-wins-at-low-N pattern was MNIST-specific. Receptive-field diversity didn't help on KMNIST at any tested capacity. Mildly disappointing for the typed-species "evolve a mix" hypothesis.
+
+---
+
+## B22: Locality on MNIST+KMNIST mix
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/locality_mnist_kmnist.rs`
+**Hypothesis**: combining tasks where locality has opposite-sign effects (MNIST +, KMNIST −) — does one dominate, do they average to null, or does interaction emerge?
+
+**Setup**: identical to B13 except task = MNIST + KMNIST (20 classes, 100K train). 5 paired seeds at N=320.
+
+**Result**:
+
+| Config | Mean ± std |
+|--|--:|
+| Spatial 5×5 | 92.971 ± 0.497 |
+| Indexed 25 | 92.879 ± 0.101 |
+
+**Δ = +0.092pp, t = +0.42, d_z = +0.19, ns** — essentially zero.
+
+**Takeaway**: opposite-direction effects from each constituent task cancel almost perfectly when mixed. The patch architecture sees both data distributions and finds intermediate behavior. No emergent property from mixing — it's just an average. Useful confirmation that the task-specificity is genuinely about the data structure, not architecture-task interaction.
+
+---
+
+## B23: Locality across patch sizes on KMNIST
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/locality_kmnist_sizes.rs`
+**Hypothesis**: B19's KMNIST flip is size-robust (not specific to 5×5).
+
+**Setup**: spatial vs indexed at sizes ∈ {3, 5, 7}, 320 patches × 5 paired seeds.
+
+**Results**:
+
+| Size | Spatial | Indexed | Δ pp | t | d_z | Sig |
+|--:|--:|--:|--:|--:|--:|:-:|
+| 3×3 | 86.90 ± 0.25 | 88.25 ± 0.28 | **−1.35** | −6.82 | −3.05 | *** |
+| 5×5 | 90.33 ± 0.14 | 91.50 ± 0.16 | **−1.16** | −13.43 | −6.00 | *** |
+| 7×7 | 91.73 ± 0.33 | 93.12 ± 0.21 | **−1.38** | −6.95 | −3.11 | *** |
+
+**Takeaway**: KMNIST locality flip is robust at every patch size, with comparable magnitude (1.16-1.38pp) and all ***. **MNIST B17 and KMNIST B23 are mirror images** — same setup, opposite-signed effects of similar magnitude. The locality direction tracks data structure (printed vs cursive characters), not architectural choice.
+
+---
+
+## B24: Multilayer on KMNIST
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/multilayer_kmnist.rs`
+**Hypothesis**: B15's multilayer hurt on MNIST might have been driven by MNIST saturation (linear classifier already nearly optimal). KMNIST has 7pp more headroom — the hidden layer should help here if A2's negative was capacity-driven.
+
+**Setup**: 5×5 × 320 patches → M ReLU hidden → softmax. M ∈ {0, 64, 128}. 5 seeds.
+
+**Results**:
+
+| M | Mean ± std | Δ vs M=0 |
+|--:|--:|--:|
+| 0 | 90.32 ± 0.22 | — |
+| 64 | 88.47 ± 1.35 | **−1.85pp** |
+| 128 | 89.17 ± 0.44 | **−1.15pp** |
+
+**Takeaway**: hidden layer hurts on KMNIST too, with similar magnitude as MNIST. **B15's negative result is task-general**, not MNIST-specific. The under-training hypothesis is supported — at fixed training budget (10 epochs, fixed LR), additional parameters can't be properly trained. For depth to help, the training schedule needs to grow with the architecture (more epochs, LR decay).
+
+**Status**: confirms B15's reading. Conditional negative becomes robust negative.
+
+---
+
+## Synthesis: post B18-B24 transferability picture
+
+| Finding | MNIST | Holds on harder tasks? |
+|--|--|--|
+| Patch matchers as a primitive | works | Yes (B18 calibration) |
+| Multi-scale at low N (B14) | +0.53pp \*\*\* | NO — all ns on KMNIST |
+| Spatial locality (B13/B17) | +0.6-0.9pp \*\*\* at every size | NO — flips sign on KMNIST, null on Fashion, replicates on EMNIST |
+| Multilayer hurt at fixed budget (B15) | −1.5-1.7pp | YES — replicates on KMNIST |
+| Rectangular wide preference (B9-stats/B10/B11) | +0.51pp \*\*\* | YES (Fashion replicates, rotation flips) |
+
+Two task-general findings out of five tested. The locality finding's *sign flip* is the most striking single result of Group B to date — it transforms what looked like a general patch-architecture property into a data-distribution-dependent one.

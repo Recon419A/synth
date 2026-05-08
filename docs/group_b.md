@@ -45,6 +45,13 @@ Prove the inductive bias pays *before* building evolutionary machinery for typed
 | B15 | Multi-layer (hidden ReLU)               | depth hurts at fixed budget (−1.7pp) |
 | B16 | A3 cross-task on Fashion-MNIST          | locality is MNIST-specific (ns) |
 | B17 | A3 across patch sizes 3/5/7 (MNIST)     | locality robust at every size (\*\*\*) |
+| B18 | Task difficulty calibration (KMNIST/EMNIST/mixes) | KMNIST is best workhorse |
+| B19 | Locality on KMNIST                       | **sign FLIP — indexed wins** (\*\*\*) |
+| B20 | Locality on EMNIST balanced              | spatial wins like MNIST (\*\*\*) |
+| B21 | Multi-scale on KMNIST                    | doesn't replicate (all ns) |
+| B22 | Locality on MNIST+KMNIST mix             | cancels to null (ns) |
+| B23 | Locality across sizes on KMNIST          | flip robust at every size (\*\*\*) |
+| B24 | Multilayer on KMNIST                     | hurt replicates (-1.15 to -1.85pp) |
 
 The original Group B hypothesis — patch matchers as a learnable typed species — is supported. SGD-trained patches feeding a linear classifier reach 98.04% MNIST with 640 7×7 patches, approaching the main stream's [128] dense-hidden result (98.7%) but with locality as the inductive bias rather than dense connectivity.
 
@@ -67,5 +74,17 @@ Two methodological inflections worth noting:
 - **Locality (B13/B16/B17)**: task-specific positive. On MNIST, spatial 5×5 trained patches beat 25-random-pixel-index "patches" by +0.61pp \*\*\* (B13), with the effect robust across patch sizes (B17: +0.6 to +0.9pp \*\*\* at 3×3, 5×5, 7×7). On Fashion-MNIST the advantage *vanishes* (B16: −0.12pp ns). Spatial contiguity matters a lot on digit-stroke data where adjacent pixels carry highly correlated information; less so on Fashion where pixel correlations are weaker.
 
 **Group B has now produced both transferability profiles**: rectangular-patch wide preference is *task-general* (replicated on Fashion, flipped with rotation); spatial-locality advantage is *MNIST-specific* (absent on Fashion). For the eventual NEAT integration, that means architectural choices in the typed-species framework will have heterogeneous transferability — useful to know before committing to the integration refactor.
+
+**B18-B24 ran the architectural levers on harder tasks (KMNIST, EMNIST balanced, mixed datasets)** to escape MNIST saturation. The picture changed substantially:
+
+- **Locality finding (A3) flips sign on KMNIST.** Spatial wins on printed-character data (MNIST +0.6-0.9pp \*\*\*, EMNIST +1.03pp \*\*\*); spatial *loses* on cursive Japanese characters (KMNIST −1.16 to −1.38pp \*\*\* at every patch size). Texture data (Fashion) is null. Mixed positive+negative tasks cancel to null (MNIST+KMNIST = +0.09pp ns).
+
+- **Multi-scale finding (A1) was MNIST-specific.** On KMNIST, mixing 3/5/7 patch sizes vs single-5×5 is non-significant at every patch count tested. Whatever benefit receptive-field diversity provided on MNIST didn't generalize.
+
+- **Multilayer hurt (A2) replicates on KMNIST.** With 7pp more headroom than MNIST, adding a hidden ReLU layer still hurt by 1.15-1.85pp. The under-training mechanism from the original B15 reading was right; this is now a robust negative.
+
+So of five findings tested across multiple tasks, two are task-general (patch-matchers themselves, multilayer-hurts-at-fixed-budget) and three are task-specific to varying degrees. The most striking is the locality sign flip — what looked like a robust architectural property of patches (B13/B16/B17) turned out to be a property of the data's spatial correlation structure that varies dramatically across superficially similar tasks.
+
+For the eventual NEAT integration: the genome should support evolving patch *geometry, placement strategy, and contiguity* per task, not lock in MNIST-derived defaults. KMNIST and EMNIST are now part of the standard task battery.
 
 B8 adds a parameter-efficiency picture: smaller patches at high count win at low parameter budgets (coverage beats receptive field when params are scarce), 3×3 has a hard ceiling around 96.5%, and all sizes converge at 96.5%-98% by N=640. **Patch size is an axis to evolve, not a hyperparameter to fix.**

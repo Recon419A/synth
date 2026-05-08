@@ -699,3 +699,116 @@ The most striking finding is the A3 cross-task pattern. We've now seen both tran
 - Spatial-locality advantage: MNIST-specific (absent on Fashion)
 
 For the NEAT integration story, that means architectural choices in the typed-species framework will have different transferability properties — some will be features evolution can rely on across tasks, others will be MNIST-specific tricks. Worth knowing before investing in the integration refactor.
+
+---
+
+## Experiments B18-B24: harder tasks force a major reframing
+
+By mid-B series, MNIST was saturating. Most architectural comparisons at N=320 trained patches were eating their differential signal in the 95-97% asymptote — d_z values were huge but absolute Δs were small, and there was little dynamic range to detect mechanism. We needed harder workhorse tasks.
+
+### Infrastructure: mixed dataset loader
+
+Added `src/data/mixed.rs` exposing a `DatasetSplit::load(&[DatasetKind], train_fraction)` API. Supports MNIST, Fashion-MNIST, KMNIST (cursive Japanese, IDX format converted from CSV via stdlib Python), and EMNIST balanced (47-class letters+digits, IDX direct from HuggingFace). Mixing two or more datasets concatenates them with disjoint label offsets so each dataset's classes occupy a different range in the combined label space — a 20-class MNIST+Fashion task or a 77-class all-four task is a single softmax problem.
+
+### B18: Task difficulty calibration
+
+Trained 5×5 patches at N ∈ {80, 320}, single seed across 9 task variants:
+
+| Task | Classes | N=80 | N=320 | Spread |
+|--|--:|--:|--:|--:|
+| MNIST | 10 | 93.63% | 96.92% | 3.3pp |
+| Fashion | 10 | 83.19% | 86.14% | 3.0pp |
+| **KMNIST** | **10** | **81.88%** | **90.19%** | **8.3pp** |
+| EMNIST balanced | 47 | 67.56% | 77.69% | 10.1pp |
+| MNIST+Fashion | 20 | 86.53% | 90.60% | 4.1pp |
+| **MNIST+KMNIST** | **20** | **84.97%** | **92.62%** | **7.6pp** |
+| KMNIST+Fashion | 20 | 78.94% | 86.25% | 7.3pp |
+| 3-mix (M+F+K) | 30 | 82.29% | 89.42% | 7.1pp |
+| 4-mix (M+F+K+E) | 77 | 71.60% | 82.61% | 11.0pp |
+
+**KMNIST** is the cleanest single-task workhorse: 8.3pp spread between N=80 and N=320, and an absolute ceiling around 90% that leaves room for architectural choices to differ. **MNIST+KMNIST** lands almost exactly at the user's "92% at moderate budget" target. EMNIST and the 4-mix give the largest spreads but introduce class-count confounds.
+
+### B19-B23: Locality finding (B13/B16/B17) reexamined across tasks
+
+The most surprising result of this batch. Same head-to-head test as B13 (320 trained 5×5 patches, spatial vs 25-random-pixel-index, 5 paired seeds) on each new task:
+
+| Task | Type | Δpp (spatial − indexed) | t | Sig |
+|--|--|--:|--:|:-:|
+| MNIST (B13/B17) | printed digits | +0.61 to +0.91 | +7.91 / +18.30 | *** |
+| **EMNIST balanced (B20)** | printed letters+digits | **+1.03** | +5.53 | **\*\*\*** |
+| Fashion (B16) | clothing/texture | −0.12 | −0.71 | ns |
+| **KMNIST (B19/B23)** | cursive Japanese | **−1.16 to −1.38** | −6.82 to −13.43 | **\*\*\*** |
+| **MNIST+KMNIST (B22)** | mixed | **+0.09** | +0.42 | ns |
+
+The locality story has changed substantially. From "spatial wins on MNIST, neutral on Fashion" we now have:
+
+- **Printed-character data (MNIST, EMNIST)**: spatial wins reliably (+0.6 to +1.0 pp \*\*\*)
+- **Cursive-character data (KMNIST)**: spatial *loses* — sign flip, comparable magnitude, also \*\*\*
+- **Texture data (Fashion)**: null
+- **Mixed positive+negative tasks**: cancel cleanly (MNIST+KMNIST = +0.09pp, ns)
+
+B23 (KMNIST across patch sizes) shows the flip is robust at every size:
+
+| Size | KMNIST Δ | MNIST Δ (B17) |
+|--:|--:|--:|
+| 3×3 | −1.35 \*\*\* | +0.60 \*\*\* |
+| 5×5 | −1.16 \*\*\* | +0.91 \*\*\* |
+| 7×7 | −1.38 \*\*\* | +0.69 \*\*\* |
+
+So MNIST B17 and KMNIST B23 are mirror images: similar magnitudes, opposite signs, both *** at every size.
+
+**The "spatial locality wins" finding is genuinely conditional on data structure**, not just task-specific in the loose sense. Cursive characters have stroke patterns that distribute discriminative information differently from printed characters — apparently in a way that 5×5-ish receptive fields actively misalign with. Random-index "patches" sample more of the image's discriminative structure for cursive data.
+
+### B21: Multi-scale (A1) doesn't replicate on KMNIST
+
+Same setup as B14 (single 5×5 vs mixed 3/5/7), now on KMNIST:
+
+| N | Single 5×5 | Mixed 3/5/7 | Δ | t | Sig |
+|--:|--:|--:|--:|--:|:-:|
+| 120 | 85.75 | 86.06 | +0.31 | +1.35 | ns |
+| 240 | 89.71 | 89.46 | −0.25 | −1.78 | ns |
+| 480 | 91.84 | 92.12 | +0.28 | +1.56 | ns |
+
+All three patch counts ns. On MNIST (B14), N=240 had **Δ=+0.53pp \*\*\***. **The multi-scale advantage was MNIST-specific**, not a general low-N capacity phenomenon. Whatever benefits receptive-field diversity provided on MNIST didn't carry over.
+
+This is mildly disappointing for the typed-species framing — "evolve a mix of sizes" was supposed to be a robust win. It's not, at least not cheaply.
+
+### B24: Multilayer (A2) hurts on KMNIST too
+
+Same setup as B15: 5×5 × 320 patches → M ReLU hidden → softmax. KMNIST has 7pp more headroom than MNIST (~90% baseline vs 97%), so if the original "depth hurts" was driven by MNIST saturation, KMNIST should show depth helping.
+
+| M | Mean ± std | Δ vs M=0 |
+|--:|--:|--:|
+| 0 | 90.32 ± 0.22 | — |
+| 64 | 88.47 ± 1.35 | **−1.85pp** |
+| 128 | 89.17 ± 0.44 | **−1.15pp** |
+
+Same direction, similar magnitude as MNIST. **Multilayer hurts is task-general at fixed training budget**, confirming the under-training hypothesis from B15 was right. This is now a robust negative result, not a conditional one.
+
+For NEAT integration: any deeper architecture with patch matchers as a typed species will need explicit attention to training schedule (more epochs, LR decay) before depth pays off.
+
+### Synthesis: which findings survive contact with harder tasks
+
+Updating the transferability picture:
+
+| Finding | MNIST result | Holds on harder tasks? |
+|--|--|--|
+| Patch matchers work (B7/B8) | trained patches reach 97-98% | Yes — calibration confirms reasonable accuracy on every task |
+| **Multi-scale wins at low N (B14)** | +0.53pp \*\*\* at N=240 | **NO** — all ns on KMNIST |
+| **Spatial locality (B13/B17)** | +0.6-0.9pp \*\*\* at every size | **NO — sign FLIPS on KMNIST**; null on Fashion; same on EMNIST |
+| Multilayer hurt at fixed budget (B15) | −1.5-1.7pp at every M | YES — replicates on KMNIST |
+| Rectangular wide preference (B9-stats/B10/B11) | +0.51pp \*\*\* at 1:3 | YES (Fashion B10, rotated MNIST B11) |
+
+Of the five findings tested across multiple tasks, **two are task-general and three are task-specific to varying degrees** — and one of the task-specific ones actually *flips sign*, which is much stronger than just "varies by task."
+
+### What this means for Group B
+
+The MNIST-only Group B story was substantially over-optimistic about what generalizes. Architectural choices in this framework have **heterogeneous transferability** — some are real properties of the patch primitive, others are MNIST-specific tricks. For the planned NEAT integration as a typed-species mutation, the genome should:
+
+1. Support evolving patch *geometry* (size, shape) per task rather than locking in defaults
+2. Support evolving patch *placement* and even *spatial vs random-index* per task
+3. Use proper training schedules (LR decay, longer epochs) before evaluating depth
+
+The good news: the patch-matcher primitive itself is robust. Training random patches with backprop reliably gets you a reasonable classifier on every task tested. The architecture works; the *configuration* needs to be evolved per data distribution.
+
+The other good news: we now have a battery of harder tasks (KMNIST, EMNIST, mixes) where future architectural experiments can show clearer differentiation than the saturated MNIST regime allowed.
