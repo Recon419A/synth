@@ -398,3 +398,109 @@ Both produce wide > tall on MNIST, but for different reasons.
 - 9×3 in B12 reproduces B9-stats's 9×3 (96.60% mean, std 0.16) exactly — reproducibility check passed.
 
 **Status**: closes the rectangular-patches arc. Real mechanistic finding (B11 confirmed) with a richer-than-expected structure (B12 surprise: not single-mechanism). Worth banking; future work could disentangle the two mechanisms more cleanly but marginal value vs other Group B questions is small.
+
+---
+
+## B13 / A3: Random-index "patches" — does spatial contiguity matter?
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/proto_patches_random_idx.rs`
+**Hypothesis**: at 320 trained patches, spatial contiguity is irrelevant — "patches" are just sparse linear features and SGD finds good combinations regardless of input pixel layout.
+
+**Setup**: head-to-head spatial 5×5 vs 25-random-pixel-index "patches" at N=320, identical training, 5 seeds paired.
+
+**Result**: hypothesis refuted.
+
+| Config | Mean ± std |
+|--|--:|
+| Spatial 5×5 | 96.996 ± 0.246 |
+| Indexed 25 | 96.386 ± 0.147 |
+
+**Δ = +0.610pp, t = +7.91, d_z = +3.54 (\*\*\*)** — spatial wins decisively.
+
+**Takeaway**: the locality inductive bias matters even at 320 trained patches. Triggered B16 (cross-task) and B17 (across sizes).
+
+---
+
+## B14 / A1: Multi-scale patches
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/proto_patches_multiscale.rs`
+**Hypothesis**: mixing patch sizes (1/3 each at 3×3, 5×5, 7×7) beats single-scale 5×5 at matched parameter count.
+
+**Setup**: single-scale 5×5 vs mixed thirds at two patch counts (N=240, N=480). 5 seeds paired.
+
+**Results**:
+
+| N | Single 5×5 | Mixed 3/5/7 | Δ (mixed − single) | t | d_z | Sig |
+|--:|--:|--:|--:|--:|--:|:-:|
+| 240 | 96.40 ± 0.16 | 96.93 ± 0.22 | **+0.530** | +4.40 | +1.97 | *** |
+| 480 | 97.58 ± 0.14 | 97.46 ± 0.15 | −0.114 | −1.36 | −0.61 | ns |
+
+**Takeaway**: multi-scale wins decisively at low N (+0.53pp \*\*\*), but the advantage vanishes at high N. Multi-scale is a low-capacity phenomenon — receptive-field diversity helps when no single size has enough patches to fully exploit it. Rhymes with B5/B6 pattern (smarter feature design helps when capacity is scarce; doesn't matter when abundant).
+
+---
+
+## B15 / A2: Multi-layer patches (hidden ReLU layer)
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/proto_patches_multilayer.rs`
+**Hypothesis**: adding a hidden ReLU layer between patches and linear classifier breaks past the ~97% ceiling — the linear head was the bottleneck.
+
+**Setup**: 5×5 × 320 patches → M ReLU hidden → 10 linear softmax. M ∈ {0, 32, 64, 128}. Same training as B7/B8. 5 seeds.
+
+**Results**:
+
+| M | Mean ± std | Total params | Δ vs M=0 |
+|--:|--:|--:|--:|
+| 0 | 97.00 ± 0.25 | 11,530 | — |
+| 32 | 95.30 ± 0.45 | 18,922 | **−1.69pp** |
+| 64 | 95.29 ± 0.54 | 29,514 | **−1.71pp** |
+| 128 | 95.44 ± 0.16 | 50,698 | **−1.55pp** |
+
+**Takeaway**: depth *hurts* uniformly at fixed training budget. The hidden layer's extra parameters can't be properly trained at 10 epochs / fixed LR. Opposite of main NEAT stream's depth result ([128, 64] beat [128]) because main stream has 1.8M steps with LR decay vs our 500K with fixed LR. **Conditional negative** — depth in this minimal framework needs retuned hyperparameters before being declared dead.
+
+---
+
+## B16: A3 on Fashion-MNIST
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/proto_patches_random_idx_fashion.rs`
+**Hypothesis**: B13's spatial-contiguity advantage replicates cross-task on Fashion-MNIST.
+
+**Setup**: identical to B13, only data path changed.
+
+**Result**:
+
+| Config | Mean ± std |
+|--|--:|
+| Spatial 5×5 | 86.36 ± 0.33 |
+| Indexed 25 | 86.48 ± 0.19 |
+
+**Δ = −0.124pp, t = −0.71, d_z = −0.32 (ns)** — sign even slightly negative.
+
+**Takeaway**: the locality advantage is *MNIST-specific*. Does not replicate on Fashion. Inverse of the rectangular-patch finding (which replicated and strengthened on Fashion). **Plausible mechanism**: MNIST has very high local pixel correlation in stroke regions; Fashion has more textural variation, so adjacent pixels carry less correlated information. Random-index "patches" become effectively global pixel fingerprints, which is competitive with local-feature detection on Fashion.
+
+---
+
+## B17: A3 across patch sizes (MNIST)
+
+**Date**: 2026-05-08
+**Binary**: `src/bin/proto_patches_random_idx_sizes.rs`
+**Hypothesis**: B13's contiguity advantage isn't 5×5-specific — it should exist at 3×3 and 7×7 too.
+
+**Setup**: spatial vs indexed at sizes ∈ {3, 5, 7}. 320 patches each, 5 seeds paired.
+
+**Results**:
+
+| Size | Spatial | Indexed | Δ pp | t | d_z | Sig |
+|--:|--:|--:|--:|--:|--:|:-:|
+| 3×3 | 95.50 ± 0.28 | 94.91 ± 0.25 | +0.596 | +4.26 | +1.91 | *** |
+| **5×5** | **97.21 ± 0.14** | **96.30 ± 0.12** | **+0.912** | **+18.30** | **+8.18** | **\*\*\*** |
+| 7×7 | 97.62 ± 0.19 | 96.92 ± 0.14 | +0.694 | +7.30 | +3.26 | *** |
+
+**Takeaway**: contiguity advantage is robust at every patch size on MNIST, peaking at 5×5 (d_z=+8.18 — extraordinarily consistent). Magnitudes 0.6-0.9pp.
+
+**Methodological footnote**: B13 reported Δ=+0.61pp at 5×5; B17 with a different seed-offset scheme (different positions / weight inits, same base seeds) gave +0.91pp at the same configuration. Even paired multi-seed Δ has ~0.2-0.3pp uncertainty in its precise magnitude — sign and significance are robust, but exact values need more samples to nail down.
+
+**Status**: closes the A3 thread. Locality is a real, significant, robust advantage on MNIST across patch sizes — and is absent on Fashion. The task-specific transferability profile is itself the most informative finding.

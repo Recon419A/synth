@@ -40,6 +40,11 @@ Prove the inductive bias pays *before* building evolutionary machinery for typed
 | B10 | Rectangular patches on Fashion-MNIST    | 86.53% (4×6 mean) |
 | B11 | Rectangular patches on rotated MNIST    | sign of preference flipped (✓) |
 | B12 | Extreme aspect ratios (1:3 → 1:21)      | non-monotonic (1:9 null surprise) |
+| B13 | Random-index "patches" on MNIST         | spatial wins (+0.61pp \*\*\*) |
+| B14 | Multi-scale (3/5/7) vs single 5×5       | mix wins at low N only (+0.53pp \*\*\*) |
+| B15 | Multi-layer (hidden ReLU)               | depth hurts at fixed budget (−1.7pp) |
+| B16 | A3 cross-task on Fashion-MNIST          | locality is MNIST-specific (ns) |
+| B17 | A3 across patch sizes 3/5/7 (MNIST)     | locality robust at every size (\*\*\*) |
 
 The original Group B hypothesis — patch matchers as a learnable typed species — is supported. SGD-trained patches feeding a linear classifier reach 98.04% MNIST with 640 7×7 patches, approaching the main stream's [128] dense-hidden result (98.7%) but with locality as the inductive bias rather than dense connectivity.
 
@@ -52,5 +57,15 @@ Two methodological inflections worth noting:
 **The rectangular-patch arc**: at extreme aspect ratios (1:3) on MNIST, wide patches significantly outperform tall patches (3×9 vs 9×3: Δ=+0.51pp, t=4.22, d_z=1.89, \*\*\*). The effect *replicates and strengthens* on Fashion-MNIST (Δ=+0.93pp, \*\*\*), refuting the original "digit-stroke geometry" guess and pointing at a more general principle: kernels should be perpendicular to the dominant feature orientation. **B11 confirmed this mechanistically by rotating MNIST 90° CW** — the 3×9 vs 9×3 sign cleanly flipped to −0.40pp \*. The pattern moves with the data, ruling out architectural bias or placement-geometry artifact.
 
 **B12 added a surprise**: the wide-tall gap is *not* monotonic with aspect ratio. There's a null at 1:9 (1×9 vs 9×1: Δ=+0.01pp, ns) sandwiched between large effects at 1:3 and 1:15+. The mechanism turns out to be at least two phenomena: thick rectangular patches (≥3 px perpendicular) win wide because they cut across vertical features; long single-pixel-thick strips (1×15, 1×21) win wide because horizontal cross-sections are more discriminative for digit width than vertical cross-sections are for digit height. 1×9 has neither property — zero perpendicular extent and too short to be a discriminative cross-section sampler — so no preference appears.
+
+**B13-B17 explored three architectural levers** in parallel — multi-scale (A1), multi-layer (A2), and locality / random-index (A3) — and produced three different shapes of result:
+
+- **Multi-scale (B14)**: conditional positive. Mixing 3/5/7 patch sizes wins at low N (+0.53pp \*\*\* at N=240), but the advantage vanishes at high N (N=480, ns). Receptive-field diversity helps when no single size has enough patches to fully exploit it; doesn't matter when capacity is abundant.
+
+- **Multi-layer (B15)**: conditional negative. Adding a hidden ReLU layer hurts uniformly across M ∈ {32, 64, 128} (−1.5 to −1.7pp) at our fixed 10-epoch / fixed-LR training budget. Opposite of what depth did in the main NEAT stream — likely because main stream runs 1.8M steps with LR decay vs our 500K fixed-LR. Depth here would need retuned hyperparameters before being declared dead.
+
+- **Locality (B13/B16/B17)**: task-specific positive. On MNIST, spatial 5×5 trained patches beat 25-random-pixel-index "patches" by +0.61pp \*\*\* (B13), with the effect robust across patch sizes (B17: +0.6 to +0.9pp \*\*\* at 3×3, 5×5, 7×7). On Fashion-MNIST the advantage *vanishes* (B16: −0.12pp ns). Spatial contiguity matters a lot on digit-stroke data where adjacent pixels carry highly correlated information; less so on Fashion where pixel correlations are weaker.
+
+**Group B has now produced both transferability profiles**: rectangular-patch wide preference is *task-general* (replicated on Fashion, flipped with rotation); spatial-locality advantage is *MNIST-specific* (absent on Fashion). For the eventual NEAT integration, that means architectural choices in the typed-species framework will have heterogeneous transferability — useful to know before committing to the integration refactor.
 
 B8 adds a parameter-efficiency picture: smaller patches at high count win at low parameter budgets (coverage beats receptive field when params are scarce), 3×3 has a hard ceiling around 96.5%, and all sizes converge at 96.5%-98% by N=640. **Patch size is an axis to evolve, not a hyperparameter to fix.**

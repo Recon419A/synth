@@ -581,3 +581,121 @@ Where Group B started this thread (B9): "are non-square patches more parameter-e
 Where it ended (B11+B12): "the preference for wide patches at extreme aspect ratios on MNIST is real, replicates and strengthens on Fashion-MNIST, flips sign with input rotation, and decomposes into (at least) two distinct mechanisms — perpendicular-to-feature edge detection for thick rectangles, and discriminative cross-section sampling for long strips."
 
 That's a real research arc with mechanistic depth, all from a curveball question about aspect ratios. Worth banking and moving on for now. Future work could push further on disentangling the two mechanisms (e.g., 2×N vs N×2 isolates the "thick rectangle" regime; 1×N at fixed N varies length-only), but the marginal value vs the bigger Group B questions (multi-scale, integration into NEAT) is small.
+
+---
+
+## Experiments B13-B17: multi-scale, multi-layer, and the locality question
+
+Three architectural questions explored in parallel: does mixing patch sizes help (A1)? does adding a hidden layer help (A2)? does spatial contiguity matter, or are "patches" really just sparse linear features (A3)? A3 also got cross-task and across-size verification runs.
+
+### B14 / A1: Multi-scale patches
+
+**Hypothesis**: mixing patch sizes (1/3 each at 3×3, 5×5, 7×7) in one network beats single-scale 5×5 at matched parameter count. The typed-species framing predicts evolution should pick a *mix*; this was a proof-of-concept that mixing actually helps in the trainable framework.
+
+**Setup**: 5×5 single-scale vs 3/5/7 mixed thirds. Two patch counts (N=240, N=480). 5 seeds each, paired by seed.
+
+**Results**:
+
+| N | Single 5×5 | Mixed 3/5/7 | Δ (mixed − single) | t | d_z | Sig |
+|--:|--:|--:|--:|--:|--:|:-:|
+| 240 | 96.40 ± 0.16 | 96.93 ± 0.22 | **+0.530** | +4.40 | +1.97 | **\*\*\*** |
+| 480 | 97.58 ± 0.14 | 97.46 ± 0.15 | −0.114 | −1.36 | −0.61 | ns |
+
+**Finding**: multi-scale is a *low-capacity phenomenon*. At N=240 mixing wins decisively (+0.53pp \*\*\*). At N=480 the advantage vanishes. The interpretation: at low N, no single scale has enough patches to fully exploit it, so receptive-field diversity helps. At high N each size has enough density to do its job alone, and mixing stops mattering.
+
+**Implication for NEAT integration**: at small parameter budgets, evolution should prefer mixed sizes. At large budgets it might converge to whatever single size is locally cheapest to mutate toward. Both are sensible behaviors — and they suggest a nuanced "evolve patch size as a typed-mutation parameter" story rather than "always mix" or "fix the size."
+
+This rhymes with the broader B5/B6/B7 pattern: smarter feature designs help when capacity is scarce; dumber-but-more works just as well when capacity is abundant.
+
+### B15 / A2: Multi-layer patches (hidden ReLU layer)
+
+**Hypothesis**: the linear classifier was the bottleneck, not the patch features. Adding a small MLP hidden layer should let the network combine patch features non-linearly and break past the ~97% ceiling.
+
+**Setup**: 5×5 × 320 patches → M ReLU hidden units → 10 linear softmax. Sweep M ∈ {0, 32, 64, 128}. Same training as B7/B8 (10 epochs, lr=0.05). 5 seeds.
+
+**Results**:
+
+| M | Mean ± std | Total params | Δ vs M=0 |
+|--:|--:|--:|--:|
+| 0 (linear) | 97.00 ± 0.25 | 11,530 | — |
+| 32 | 95.30 ± 0.45 | 18,922 | **−1.69pp** |
+| 64 | 95.29 ± 0.54 | 29,514 | **−1.71pp** |
+| 128 | 95.44 ± 0.16 | 50,698 | **−1.55pp** |
+
+**Finding**: depth *hurts* uniformly across all M tested. The hidden layer's extra parameters can't be properly trained at our fixed 10-epoch / fixed-LR budget. Gradient gets split between learning patch weights and learning hidden-unit weights, and neither converges as well as the patches alone did under the linear-classifier configuration.
+
+**This is the opposite of what depth did in the main NEAT stream** (where [128, 64] beat [128] by ~1pp on MNIST). The crucial difference is training budget: main NEAT runs 1.8M steps with LR decay; our Group B harness runs 500K with fixed LR. **Depth in this minimal framework would need re-tuned hyperparameters before declaring it dead** — likely more epochs and/or LR scheduling. Worth flagging for any future "patches as a NEAT typed species" integration: training-schedule tuning matters, not just architecture.
+
+### B13 / A3: Random-index "patches" — does spatial contiguity matter?
+
+**Hypothesis**: at 320 trained patches with He-init weights and SGD, "patches" are really just sparse linear features — the spatial contiguity of the inputs they sample doesn't matter. SGD will find good combinations regardless of input-pixel layout. If true, the locality inductive bias Group B has been celebrating is mostly irrelevant once capacity is sufficient.
+
+**Setup**: head-to-head comparison of two configurations:
+- Spatial: 320 contiguous 5×5 patches at random positions
+- Indexed: 320 "patches" each sampling 25 random pixel indices from anywhere in the 784-pixel image
+
+Both have identical parameter count (25 weights + bias each = 26 per "patch"), identical compute structure, identical training. Same architecture downstream. 5 seeds, paired.
+
+**Result**: hypothesis refuted.
+
+| Config | Mean ± std |
+|--|--:|
+| Spatial 5×5 | 96.996 ± 0.246 |
+| Indexed 25  | 96.386 ± 0.147 |
+
+**Δ = +0.610pp, t = +7.91, d_z = +3.54 (\*\*\*)**
+
+Spatial contiguity is doing real work even at 320 trained patches. The locality inductive bias matters.
+
+### B16: A3 cross-task replication on Fashion-MNIST
+
+**Hypothesis**: if locality is intrinsic to the patch primitive, the spatial advantage should replicate on Fashion-MNIST (analogous to how the rectangular-patch wide-preference replicated on Fashion in B10).
+
+**Setup**: identical to B13 except data path swapped to Fashion.
+
+**Result**:
+
+| Config | Mean ± std |
+|--|--:|
+| Spatial 5×5 | 86.36 ± 0.33 |
+| Indexed 25  | 86.48 ± 0.19 |
+
+**Δ = −0.124pp, t = −0.71, d_z = −0.32 (ns)** — and the sign is even slightly negative.
+
+**Finding**: the locality advantage is *task-specific*. It's strong on MNIST and absent on Fashion-MNIST. This is the inverse of the rectangular-patch finding (which was task-general).
+
+**Plausible mechanism**: MNIST has very high local pixel correlation — adjacent pixels within a digit stroke are almost always similar; sharp transition at stroke edges. A spatial 5×5 patch captures this "local smoothness vs edge transition" structure cheaply. Fashion-MNIST has lower local correlation — clothes have textures, gradients, finer detail — so adjacent pixels are less mutually informative. Random-index "patches" effectively become global pixel fingerprints, and on Fashion that's apparently as good as local-feature detection.
+
+This finding is genuinely informative: **Group B has now produced examples of *both* task-general and task-specific properties of trained patches** (rectangular-patch orientation preference is general; spatial contiguity advantage is MNIST-specific). For the eventual NEAT integration story, that's useful — different architectural choices have different transferability profiles.
+
+### B17: A3 across patch sizes on MNIST
+
+**Hypothesis**: if the contiguity advantage is real, it should exist across patch sizes — not be a 5×5-specific quirk.
+
+**Setup**: same head-to-head spatial vs indexed comparison at sizes 3×3, 5×5, 7×7. 320 patches at each size. 5 seeds, paired. (Note: indexed variant samples size² random pixel indices.)
+
+**Results**:
+
+| Size | Spatial mean ± std | Indexed mean ± std | Δ pp | t | d_z | Sig |
+|--:|--:|--:|--:|--:|--:|:-:|
+| 3×3 | 95.50 ± 0.28 | 94.91 ± 0.25 | +0.596 | +4.26 | +1.91 | *** |
+| **5×5** | **97.21 ± 0.14** | **96.30 ± 0.12** | **+0.912** | **+18.30** | **+8.18** | **\*\*\*** |
+| 7×7 | 97.62 ± 0.19 | 96.92 ± 0.14 | +0.694 | +7.30 | +3.26 | *** |
+
+**Finding**: the contiguity advantage is robust at every size on MNIST, with magnitude roughly 0.6-0.9pp and large-to-very-large effect sizes everywhere. Peaks at 5×5 (d_z=+8.18 — extraordinarily consistent across seeds), with smaller but still significant gaps at 3×3 and 7×7.
+
+**Methodological note**: B13 reported Δ=+0.610pp at 5×5, but B17 with a different seed-offset scheme (different patch positions and weight inits, *same* base seeds) gave Δ=+0.912pp at the same configuration. The true effect size is probably 0.7-0.9pp; B13 happened to land low. Lesson: **even paired multi-seed Δ estimates have ~0.2-0.3pp uncertainty in their magnitude**, though the sign and significance level are robust. This is actually a useful cross-check on how much to trust the precise numbers — the *direction and existence* of effects are reliable, but the *exact magnitude* needs more samples to nail down to <0.1pp.
+
+### Net of B13-B17
+
+Three architectural levers explored, three different shapes:
+
+- **Multi-scale (A1)**: conditional positive — mixing wins at low N, neutral at high N.
+- **Multi-layer (A2)**: negative under fixed budget — depth doesn't pay without retuned schedule.
+- **Locality (A3)**: task-specific positive — strong on MNIST, absent on Fashion.
+
+The most striking finding is the A3 cross-task pattern. We've now seen both transferability profiles in Group B:
+- Rectangular-patch wide preference: task-general (replicates on Fashion, flips with rotation)
+- Spatial-locality advantage: MNIST-specific (absent on Fashion)
+
+For the NEAT integration story, that means architectural choices in the typed-species framework will have different transferability properties — some will be features evolution can rely on across tasks, others will be MNIST-specific tricks. Worth knowing before investing in the integration refactor.
