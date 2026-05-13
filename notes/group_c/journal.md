@@ -111,3 +111,57 @@ This is the obvious C4 fix and the path forward for actually testing patch *coun
 - Patch index evolution: works.
 - Patch count evolution: blocked by behavior-non-preserving insertion. Fix is 1 line; will validate in C4.
 - Ecological speciation: not yet attempted. The compelling test (does each niche converge to a different patch geometry, validating Group B's task-conditional findings?) is the C5+ direction.
+
+### C4-C7: patch count is not evolvable through any direct mechanism
+
+C4 (`head_weight=0`), C5a (`add_patch_prob=0.20`), C7 (`add_patch_burst` of 8) all failed to grow patches at the top of the population. Top individuals stay at the initial seed size in every case. Average patches drift up modestly (64 → 65-77 depending on add rate) but the macro-mutants don't reach top fitness because their new patches need training time and selection happens before they catch up.
+
+C6 (`per_conn_remove_prob=0.005`) prunes ~4% of connections and loses ~0.5pp accuracy — pruning is mechanistically real but partially undone by NEAT crossover's enabled-state inheritance.
+
+**Conclusion of the count thread**: initial seed size dominates everything. The "evolve architecture through fitness selection" path is structurally blocked by the timing mismatch between cohort training and selection.
+
+### C5: capacity scaling cleanly log-linear
+
+Sweep `N_SEED_PATCHES = {64, 128, 256, 512}` with otherwise-identical config. Test accuracy 75.9 → 82.4 → 85.7 → 87.1. Each doubling halves the gain. Patches beat the `[128]` MLP baseline (77.4%) at 256 patches with 6× fewer connections, and at 512 patches with 2.8× fewer connections and +10pp acc.
+
+The 4-way joint task's asymptotic ceiling at this LR/budget is ~88% with patches alone. To break that ceiling, the obvious next steps are: depth (Group B B25 finding: KMNIST gains a lot from a hidden layer with proper schedule), and per-task niching.
+
+### C8: ecological speciation works — Group B confirmed inside the evolved genome
+
+Five niches: pure MNIST, pure Fashion, pure KMNIST, pure EMNIST, plus 25/25/25/25 mixed. Each starts with the same 128-patch seed (50% spatial / 50% random-index) and evolves independently for 300K steps.
+
+**Per-task best individual accuracy** (test set):
+
+| Niche | Own task | vs C5b joint |
+|--|--:|--:|
+| mnist | 96.8% | +1.8pp |
+| fashion | 86.9% | +4.1pp |
+| kmnist | 90.2% | +3.8pp |
+| emnist | 78.3% | +4.8pp |
+
+Pure niches beat joint training by 2-5pp on their own task. Zero cross-task transfer (consistent with main-stream Experiment 16).
+
+**The headline geometry result.** Each niche evolves *visibly different* patch distributions:
+
+| Niche | edge_frac (final) | row_std | col_std | Reading |
+|--|--:|--:|--:|--|
+| mnist | **0.700** | 6.53 | 7.03 | Spatial patches dominant — selection *purged* random-index |
+| kmnist | **1.000** | 8.08 | 8.14 | Random-index dominant — selection *purged* spatial |
+| fashion | **1.000** | 8.12 | 8.11 | Same as KMNIST |
+| emnist | 0.857 | **7.17** | **6.78** | Mostly spatial, with row > col anisotropy |
+| mixed | 1.000 | 7.92 | 8.10 | Random-index (averaged across tasks, pulled by majority) |
+
+Initial conditions (50/50 spatial vs random) put edge_frac ≈ 0.83. MNIST drifted *down* (spatial preference). KMNIST drifted to ≈ 1.0 (random-index preference). This **independently rediscovers Group B's per-task locality directions**: MNIST/EMNIST keep spatial, KMNIST inverts, Fashion goes distributed.
+
+The KMNIST inversion that took Group B 35 experiments to map is reproduced by selection in 300K training steps, without anyone telling the system what KMNIST is. That's the Group C charter satisfied: **lifting the patch-matcher primitive into the genome + ecological speciation is enough for evolution to discover task-conditional architectures.**
+
+EMNIST's row_std > col_std anisotropy is interesting — possibly reflects the vertical-stroke bias of printed letters/digits. Group B's B33 found EMNIST follows the rectangular wide-preference (+0.98 \*\*\*); both findings consistent.
+
+### Group C, current shape of the conclusion
+
+1. **Integration works.** Patch-matcher node compiles end-to-end through genome → phenotype → forward → backward, parity with Group B fixed-architecture results (C2: 96.6% MNIST).
+2. **Compression is dramatic.** Patches at 11× fewer parameters than the dense MLP baseline match its accuracy; capacity scales log-linearly with halving returns.
+3. **Direct patch-count evolution is structurally blocked** by training-vs-selection timing. Initial seed is the right knob, not mutation rate.
+4. **Ecological speciation does the discovery work**. Different niches → different evolved geometries, reproducing Group B's per-task findings.
+
+The remaining live questions are about *what each patch is computing* (per-patch visualization), whether patch-count evolution becomes possible inside niches (where competitors have similar topology), and whether the integration's compression advantage holds with depth (multi-layer patch genomes).

@@ -1,0 +1,95 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+     Running `target/release/group_c_niches`
+=== Group C / C8: ecological speciation ===
+POP=50 STEPS_PER_NICHE=300000 SEED_PATCHES=128 PATCH_SIDE=5
+
+Loading datasets...
+  mnist    train=50000  test=10000
+  fashion  train=50000  test=10000
+  kmnist   train=50000  test=10000
+  emnist   train=94000  test=18800
+
+=== niche: mnist (ratios [1.0, 0.0, 0.0, 0.0]) ===
+  [mnist] step   30000 gen   2 lr=0.0455 best_fit=0.9286 avg_fit=0.9106 | patch_row=13.53±7.36 patch_col=13.69±7.41 edge_frac=0.775
+  [mnist] step   60000 gen   5 lr=0.0410 best_fit=0.9492 avg_fit=0.9341 | patch_row=13.74±6.87 patch_col=13.97±6.99 edge_frac=0.649
+  [mnist] step   90000 gen   8 lr=0.0365 best_fit=0.9454 avg_fit=0.9358 | patch_row=13.56±6.70 patch_col=14.28±7.00 edge_frac=0.668
+  [mnist] step  120000 gen  11 lr=0.0320 best_fit=0.9552 avg_fit=0.9401 | patch_row=13.62±6.66 patch_col=14.48±7.03 edge_frac=0.685
+  [mnist] step  150000 gen  14 lr=0.0275 best_fit=0.9584 avg_fit=0.9499 | patch_row=13.82±6.88 patch_col=14.00±6.95 edge_frac=0.711
+  [mnist] step  180000 gen  17 lr=0.0230 best_fit=0.9495 avg_fit=0.9389 | patch_row=13.62±6.62 patch_col=14.55±7.01 edge_frac=0.683
+  [mnist] step  210000 gen  20 lr=0.0185 best_fit=0.9526 avg_fit=0.9406 | patch_row=13.58±6.59 patch_col=14.63±7.02 edge_frac=0.695
+  [mnist] step  240000 gen  23 lr=0.0140 best_fit=0.9718 avg_fit=0.9655 | patch_row=13.69±6.70 patch_col=14.39±7.00 edge_frac=0.703
+  [mnist] step  270000 gen  26 lr=0.0095 best_fit=0.9589 avg_fit=0.9531 | patch_row=13.59±6.59 patch_col=14.62±7.02 edge_frac=0.700
+  [mnist] step  300000 gen  29 lr=0.0050 best_fit=0.9703 avg_fit=0.9643 | patch_row=13.54±6.53 patch_col=14.74±7.03 edge_frac=0.700
+  [mnist] === cross-eval ===
+  [mnist] id=  461 fit=0.9703  test=0.1984  m=0.9682 f=0.0000 k=0.0000 e=0.0000  conn=9933
+  [mnist] id=  464 fit=0.9699  test=0.1984  m=0.9680 f=0.0000 k=0.0000 e=0.0000  conn=9933
+  [mnist] id=  478 fit=0.9689  test=0.1984  m=0.9684 f=0.0000 k=0.0000 e=0.0000  conn=9933
+  [mnist] final geom: row_mean=13.54 col_mean=14.74 row_std=6.53 col_std=7.03 edge_frac=0.700
+
+=== niche: fashion (ratios [0.0, 1.0, 0.0, 0.0]) ===
+  [fashion] step   30000 gen   2 lr=0.0455 best_fit=0.8285 avg_fit=0.8057 | patch_row=13.58±7.77 patch_col=13.70±7.78 edge_frac=0.892
+  [fashion] step   60000 gen   5 lr=0.0410 best_fit=0.8636 avg_fit=0.8487 | patch_row=13.48±8.08 patch_col=13.48±8.08 edge_frac=0.995
+  [fashion] step   90000 gen   8 lr=0.0365 best_fit=0.8551 avg_fit=0.8378 | patch_row=13.49±8.11 patch_col=13.36±8.12 edge_frac=1.000
+  [fashion] step  120000 gen  11 lr=0.0320 best_fit=0.8668 avg_fit=0.8605 | patch_row=13.50±8.11 patch_col=13.38±8.11 edge_frac=1.000
+  [fashion] step  150000 gen  14 lr=0.0275 best_fit=0.8490 avg_fit=0.8311 | patch_row=13.50±8.11 patch_col=13.37±8.11 edge_frac=1.000
+  [fashion] step  180000 gen  17 lr=0.0230 best_fit=0.8972 avg_fit=0.8804 | patch_row=13.46±8.12 patch_col=13.41±8.11 edge_frac=1.000
+  [fashion] step  210000 gen  20 lr=0.0185 best_fit=0.8810 avg_fit=0.8724 | patch_row=13.44±8.12 patch_col=13.41±8.11 edge_frac=1.000
+  [fashion] step  240000 gen  23 lr=0.0140 best_fit=0.8823 avg_fit=0.8647 | patch_row=13.45±8.12 patch_col=13.41±8.11 edge_frac=1.000
+  [fashion] step  270000 gen  26 lr=0.0095 best_fit=0.8809 avg_fit=0.8694 | patch_row=13.46±8.12 patch_col=13.41±8.11 edge_frac=1.000
+  [fashion] step  300000 gen  29 lr=0.0050 best_fit=0.8881 avg_fit=0.8748 | patch_row=13.46±8.12 patch_col=13.42±8.11 edge_frac=1.000
+  [fashion] === cross-eval ===
+  [fashion] id=  247 fit=0.8881  test=0.1782  m=0.0000 f=0.8694 k=0.0000 e=0.0000  conn=9934
+  [fashion] id=  324 fit=0.8853  test=0.1784  m=0.0000 f=0.8704 k=0.0000 e=0.0000  conn=9933
+  [fashion] id=  472 fit=0.8846  test=0.1775  m=0.0000 f=0.8660 k=0.0000 e=0.0000  conn=9933
+  [fashion] final geom: row_mean=13.46 col_mean=13.42 row_std=8.12 col_std=8.11 edge_frac=1.000
+
+=== niche: kmnist (ratios [0.0, 0.0, 1.0, 0.0]) ===
+  [kmnist] step   30000 gen   2 lr=0.0455 best_fit=0.8632 avg_fit=0.8326 | patch_row=13.47±8.04 patch_col=13.55±8.06 edge_frac=0.985
+  [kmnist] step   60000 gen   5 lr=0.0410 best_fit=0.8758 avg_fit=0.8630 | patch_row=13.47±8.10 patch_col=13.50±8.12 edge_frac=1.000
+  [kmnist] step   90000 gen   8 lr=0.0365 best_fit=0.9006 avg_fit=0.8870 | patch_row=13.37±8.08 patch_col=13.51±8.14 edge_frac=1.000
+  [kmnist] step  120000 gen  11 lr=0.0320 best_fit=0.8799 avg_fit=0.8612 | patch_row=13.35±8.08 patch_col=13.51±8.15 edge_frac=1.000
+  [kmnist] step  150000 gen  14 lr=0.0275 best_fit=0.8983 avg_fit=0.8786 | patch_row=13.50±8.09 patch_col=13.46±8.16 edge_frac=1.000
+  [kmnist] step  180000 gen  17 lr=0.0230 best_fit=0.9055 avg_fit=0.8952 | patch_row=13.38±8.08 patch_col=13.50±8.15 edge_frac=1.000
+  [kmnist] step  210000 gen  20 lr=0.0185 best_fit=0.9048 avg_fit=0.8947 | patch_row=13.35±8.08 patch_col=13.52±8.14 edge_frac=1.000
+  [kmnist] step  240000 gen  23 lr=0.0140 best_fit=0.9257 avg_fit=0.9156 | patch_row=13.35±8.08 patch_col=13.51±8.14 edge_frac=1.000
+  [kmnist] step  270000 gen  26 lr=0.0095 best_fit=0.9200 avg_fit=0.9097 | patch_row=13.35±8.08 patch_col=13.52±8.14 edge_frac=1.000
+  [kmnist] step  300000 gen  29 lr=0.0050 best_fit=0.9268 avg_fit=0.9168 | patch_row=13.34±8.08 patch_col=13.53±8.14 edge_frac=1.000
+  [kmnist] === cross-eval ===
+  [kmnist] id=  444 fit=0.9268  test=0.1848  m=0.0000 f=0.0000 k=0.9019 e=0.0000  conn=9933
+  [kmnist] id=  401 fit=0.9245  test=0.1850  m=0.0000 f=0.0000 k=0.9030 e=0.0000  conn=9933
+  [kmnist] id=  429 fit=0.9242  test=0.1848  m=0.0000 f=0.0000 k=0.9017 e=0.0000  conn=9933
+  [kmnist] final geom: row_mean=13.34 col_mean=13.53 row_std=8.08 col_std=8.14 edge_frac=1.000
+
+=== niche: emnist (ratios [0.0, 0.0, 0.0, 1.0]) ===
+  [emnist] step   30000 gen   2 lr=0.0455 best_fit=0.6421 avg_fit=0.6182 | patch_row=13.48±7.60 patch_col=13.47±7.49 edge_frac=0.835
+  [emnist] step   60000 gen   5 lr=0.0410 best_fit=0.6999 avg_fit=0.6788 | patch_row=13.92±7.14 patch_col=13.07±6.80 edge_frac=0.691
+  [emnist] step   90000 gen   8 lr=0.0365 best_fit=0.7047 avg_fit=0.6885 | patch_row=14.04±7.09 patch_col=13.00±6.69 edge_frac=0.707
+  [emnist] step  120000 gen  11 lr=0.0320 best_fit=0.7707 avg_fit=0.7578 | patch_row=14.03±7.10 patch_col=13.02±6.70 edge_frac=0.727
+  [emnist] step  150000 gen  14 lr=0.0275 best_fit=0.7402 avg_fit=0.7233 | patch_row=14.03±7.11 patch_col=13.03±6.72 edge_frac=0.756
+  [emnist] step  180000 gen  17 lr=0.0230 best_fit=0.7558 avg_fit=0.7416 | patch_row=14.01±7.13 patch_col=13.04±6.74 edge_frac=0.799
+  [emnist] step  210000 gen  20 lr=0.0185 best_fit=0.7832 avg_fit=0.7685 | patch_row=14.01±7.13 patch_col=13.04±6.74 edge_frac=0.801
+  [emnist] step  240000 gen  23 lr=0.0140 best_fit=0.7722 avg_fit=0.7588 | patch_row=14.01±7.13 patch_col=13.03±6.74 edge_frac=0.810
+  [emnist] step  270000 gen  26 lr=0.0095 best_fit=0.7765 avg_fit=0.7668 | patch_row=13.98±7.16 patch_col=13.04±6.76 edge_frac=0.842
+  [emnist] step  300000 gen  29 lr=0.0050 best_fit=0.8124 avg_fit=0.7920 | patch_row=13.97±7.17 patch_col=13.04±6.78 edge_frac=0.857
+  [emnist] === cross-eval ===
+  [emnist] id=  413 fit=0.8124  test=0.3015  m=0.0000 f=0.0000 k=0.0000 e=0.7827  conn=9934
+  [emnist] id=  452 fit=0.8035  test=0.3011  m=0.0000 f=0.0000 k=0.0000 e=0.7815  conn=9933
+  [emnist] id=  410 fit=0.8031  test=0.3008  m=0.0000 f=0.0000 k=0.0000 e=0.7807  conn=9933
+  [emnist] final geom: row_mean=13.97 col_mean=13.04 row_std=7.17 col_std=6.78 edge_frac=0.857
+
+=== niche: mixed (ratios [0.25, 0.25, 0.25, 0.25]) ===
+  [mixed] step   30000 gen   2 lr=0.0455 best_fit=0.7217 avg_fit=0.6831 | patch_row=13.47±7.81 patch_col=13.54±7.87 edge_frac=0.922
+  [mixed] step   60000 gen   5 lr=0.0410 best_fit=0.7642 avg_fit=0.7425 | patch_row=13.39±7.94 patch_col=13.67±8.05 edge_frac=0.985
+  [mixed] step   90000 gen   8 lr=0.0365 best_fit=0.7782 avg_fit=0.7605 | patch_row=13.34±7.96 patch_col=13.74±8.09 edge_frac=1.000
+  [mixed] step  120000 gen  11 lr=0.0320 best_fit=0.7778 avg_fit=0.7635 | patch_row=13.32±7.93 patch_col=13.76±8.10 edge_frac=1.000
+  [mixed] step  150000 gen  14 lr=0.0275 best_fit=0.8038 avg_fit=0.7916 | patch_row=13.33±7.93 patch_col=13.77±8.10 edge_frac=1.000
+  [mixed] step  180000 gen  17 lr=0.0230 best_fit=0.7945 avg_fit=0.7783 | patch_row=13.32±7.93 patch_col=13.77±8.10 edge_frac=1.000
+  [mixed] step  210000 gen  20 lr=0.0185 best_fit=0.8072 avg_fit=0.7933 | patch_row=13.33±7.93 patch_col=13.77±8.10 edge_frac=1.000
+  [mixed] step  240000 gen  23 lr=0.0140 best_fit=0.8033 avg_fit=0.7895 | patch_row=13.32±7.93 patch_col=13.77±8.10 edge_frac=1.000
+  [mixed] step  270000 gen  26 lr=0.0095 best_fit=0.8138 avg_fit=0.8006 | patch_row=13.32±7.92 patch_col=13.78±8.10 edge_frac=1.000
+  [mixed] step  300000 gen  29 lr=0.0050 best_fit=0.8457 avg_fit=0.8304 | patch_row=13.33±7.92 patch_col=13.77±8.10 edge_frac=1.000
+  [mixed] === cross-eval ===
+  [mixed] id=  459 fit=0.8457  test=0.7881  m=0.9308 f=0.8263 k=0.8366 e=0.6660  conn=9932
+  [mixed] id=  430 fit=0.8428  test=0.7890  m=0.9278 f=0.8264 k=0.8373 e=0.6697  conn=9933
+  [mixed] id=  435 fit=0.8426  test=0.7871  m=0.9282 f=0.8223 k=0.8382 e=0.6662  conn=9933
+  [mixed] final geom: row_mean=13.33 col_mean=13.77 row_std=7.92 col_std=8.10 edge_frac=1.000

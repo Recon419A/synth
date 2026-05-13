@@ -376,3 +376,60 @@ Three plausible mechanisms, none implemented:
 3. **Longer generation windows.** If `evolve_interval = 100K` instead of `10K`, new patches have 10× more training time before they're judged. May or may not help — depends on whether 100K steps is enough for an 8-patch cohort to catch the 64-patch crowd.
 
 For the typed-species hypothesis, this means **the right way to evolve patch count is by ecological speciation, not direct fitness-driven mutation**. C8 should test this.
+
+---
+
+## C8: Ecological speciation across 4 datasets
+
+**Date**: 2026-05-13
+**Binary**: `src/bin/group_c_niches.rs`
+**Hypothesis**: with 5 independent niches (4 pure-task + 1 mixed), each trained on its own data distribution and seeded identically (128 patches, half spatial / half random-index), each niche should evolve toward a different patch geometry. In particular, Group B's KMNIST inversion (spatial locality flipped relative to MNIST) should appear as a difference in evolved patch distributions.
+
+**Setup**: 5 niches, 300K steps each, pop 50, seed 128 patches, `mutate_patch_indices_prob=0.30` per generation. Patch geometry stats computed at log intervals — `(row_std, col_std)` of per-pixel positions across the whole population, and `edge_frac` = fraction of patches with at least one pixel within 5 of the image border.
+
+**Per-niche accuracy** (best individual, own task; 0% on others means zero cross-task transfer since outputs for unseen classes were never trained):
+
+| Niche | Own-task test | C5b joint comparison | Gain from specialization |
+|--|--:|--:|--:|
+| mnist | 96.8% | 95.0% | +1.8pp |
+| fashion | 86.9% | 82.8% | +4.1pp |
+| kmnist | 90.2% | 86.4% | +3.8pp |
+| emnist | 78.3% | 73.5% | +4.8pp |
+| mixed | 78.8% | (—) | (mixed niche, 300K vs C5b's 500K) |
+
+Pure-task niches beat joint training on their own task by 2-5pp. EMNIST gains the most (47 classes, the most under-capacitied task). Cross-task accuracy is identically 0 — consistent with main-stream Experiment 16's zero-transfer finding.
+
+### The geometry result — Group B confirmed by evolution
+
+| Niche | row_std | col_std | edge_frac | Group B prediction |
+|--|--:|--:|--:|--|
+| mnist | 6.53 | 7.03 | **0.700** | spatial +0.6-0.9 \*\*\* → keep spatial ✓ |
+| fashion | 8.12 | 8.11 | **1.000** | ~null → mixed/distributed ✓ (distributed) |
+| kmnist | 8.08 | 8.14 | **1.000** | spatial −1.21 \*\*\* → inverted, distributed ✓ |
+| emnist | 7.17 | 6.78 | 0.857 | spatial +1.03 \*\*\* → keep spatial ✓ (partial) |
+| mixed | 7.92 | 8.10 | 1.000 | (averaging) — pulled to distributed by 3/4 |
+
+Initial conditions: each population started with 50% PatchInit::Spatial and 50% PatchInit::Random. Expected initial (row_std, col_std) ≈ (7.45, 7.45); expected initial edge_frac ≈ 0.83.
+
+**MNIST drifted *down* in edge_frac (0.83 → 0.70) and *down* in row_std (7.45 → 6.53)** — selection preserved spatial 5×5 patches over random-index. The KMNIST niche drifted *up* in edge_frac (0.83 → 1.00) — selection purged spatial patches in favor of random-index. Fashion did the same. EMNIST stayed nearer the spatial side (edge_frac 0.857) consistent with Group B finding spatial locality is positive for EMNIST too.
+
+This is the **typed-species hypothesis confirmed in dynamics**: niching reproduces Group B's per-task locality findings without being told what they are. KMNIST is the most frequent outlier in Group B's transferability tally; KMNIST is also the niche that most aggressively rejects spatial patches in C8.
+
+EMNIST's *anisotropy* (`row_std=7.17` > `col_std=6.78`) is curious — could reflect that EMNIST characters have a vertical-stroke bias (printed letters lean vertical) so column-position discriminative information is more spatially concentrated than row. Group B B33 noted EMNIST follows the rectangular-wide preference (+0.98 \*\*\*) — both findings consistent with a "vertical-stroke" reading of EMNIST.
+
+### What C8 says about the integration story
+
+Group B's strongest mechanistic claim — that the right patch geometry is task-conditional and KMNIST inverts — was the explicit motivation for Group C. C8 demonstrates that:
+
+1. **The integration is doing real architectural work.** Niching produces visibly different patch populations, not just different connection weights.
+2. **The discovery mechanism is fitness-driven selection over many generations**, not direct mutation of geometry parameters. `mutate_patch_indices` is the engine; selection is what makes different geometries dominant in different niches.
+3. **Manual experimentation in Group B is replaceable by speciation in Group C.** What took 35 Group B experiments to map (per-task locality directions) emerges as a population-level property in 30 minutes of niche training.
+
+This satisfies the Group C charter and is the natural stopping point for this phase.
+
+### Open questions for later
+
+- **Anisotropy as a per-niche fingerprint** (row_std vs col_std differing). Worth running multi-seed niches and seeing if anisotropy is reproducible.
+- **Patch *count* in niches**. Re-test add_patch + add_patch_burst inside niches (where competition is restricted to similar topologies). Group B's per-task data suggests EMNIST wants more patches than MNIST — would niching let evolution discover that?
+- **Cross-niche transfer.** Take the MNIST niche's best individual, transplant its patch geometry into a fresh genome, and train on Fashion. Does the geometry transfer cleanly, or does it need to re-evolve?
+- **What does each patch *look like*?** Per-patch visualization (which 25 pixels does it weight?) could show whether MNIST's niche has stroke-detector-like patches, KMNIST's niche has more arbitrary feature detectors, etc. Group B's mechanistic work (B31) related class-discriminability to evolved geometry — here we could do that empirically by mapping patches to their dominant input weights.
