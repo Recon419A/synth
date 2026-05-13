@@ -14,6 +14,13 @@ pub struct EvolutionConfig {
     pub tournament_size: usize,
     pub mutation: MutationConfig,
     pub fitness_window: usize,
+    /// NEAT-classic disable-inheritance: when both parents have a matching
+    /// connection gene and *either* parent has it disabled, the child
+    /// inherits the disabled state with this probability (else falls back
+    /// to the normal 50/50 random pick). Lets pruning accumulate across
+    /// generations instead of being undone by the lesser parent's
+    /// `enabled = true` half the time. Default 0.0 keeps prior behavior.
+    pub disable_inheritance_prob: f32,
 }
 
 impl Default for EvolutionConfig {
@@ -24,6 +31,7 @@ impl Default for EvolutionConfig {
             tournament_size: 3,
             mutation: MutationConfig::default(),
             fitness_window: 1000,
+            disable_inheritance_prob: 0.0,
         }
     }
 }
@@ -143,7 +151,8 @@ impl Population {
                     (&new_pop[idx_b].genome, &new_pop[idx_a].genome)
                 };
 
-            let mut child_genome = crossover(fitter, lesser, rng);
+            let mut child_genome =
+                crossover(fitter, lesser, config.disable_inheritance_prob, rng);
             mutate(&mut child_genome, tracker, &config.mutation, rng);
 
             let num_datasets = new_pop[0].fitness.num_datasets();

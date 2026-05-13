@@ -251,11 +251,28 @@ impl Network {
             .map(|(i, n)| (n.id, i))
             .collect();
 
+        // Which node IDs appear as the source of any enabled outgoing connection?
+        // Used to skip orphaned patches — patches whose only outgoing edges have
+        // been pruned. Compiling them as patch nodes is wasted work; their pre-
+        // and post-activations would be computed but consumed by nothing.
+        // Treating them as scalar nodes (zero conn_ranges → pre_act = 0,
+        // post_act = ReLU(0) = 0) is equally correct and slightly cheaper.
+        let nodes_with_outgoing: std::collections::HashSet<u32> = genome
+            .connections
+            .iter()
+            .filter(|c| c.enabled)
+            .map(|c| c.from_node)
+            .collect();
+
         // Walk patch nodes in topo order so node_indices is ascending.
         for (topo_idx, &node_id) in topo_order.iter().enumerate() {
             let genome_idx = genome_node_idx_map[&node_id];
             let node = &genome.nodes[genome_idx];
             if let Some(p) = &node.patch {
+                if !nodes_with_outgoing.contains(&node_id) {
+                    // Orphaned patch — skip compilation.
+                    continue;
+                }
                 let start = patches.entries.len() as u32;
                 for (k, &input_id) in p.indices.iter().enumerate() {
                     // input_id must be the id of an Input node (topo position 0..input_count).

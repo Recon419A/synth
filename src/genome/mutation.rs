@@ -115,12 +115,23 @@ pub fn add_connection(
         .map(|c| (c.from_node, c.to_node))
         .collect();
 
-    // Collect valid source nodes (anything) and target nodes (non-input, non-bias)
+    // Collect valid source nodes (anything) and target nodes.
+    // Target exclusions:
+    //   - Input/Bias: would invert the DAG.
+    //   - Patch nodes: their fan-in is exclusively via PatchTopo.indices, not
+    //     ConnectionGene. Adding an incoming edge here would be a silent no-op
+    //     in the forward pass — the phenotype only walks conn_ranges for
+    //     non-patch nodes. (Pre-bugfix Group C runs accumulated a small number
+    //     of such inert connections.)
     let sources: Vec<u32> = genome.nodes.iter().map(|n| n.id).collect();
     let targets: Vec<u32> = genome
         .nodes
         .iter()
-        .filter(|n| n.kind != NodeKind::Input && n.kind != NodeKind::Bias)
+        .filter(|n| {
+            n.kind != NodeKind::Input
+                && n.kind != NodeKind::Bias
+                && n.patch.is_none()
+        })
         .map(|n| n.id)
         .collect();
 

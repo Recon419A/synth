@@ -7,7 +7,17 @@ use super::node::NodeKind;
 /// NEAT-style crossover. `parent_a` is the fitter parent.
 /// Matching genes: randomly inherited from either parent.
 /// Disjoint/excess genes: inherited from the fitter parent only.
-pub fn crossover(parent_a: &Genome, parent_b: &Genome, rng: &mut impl Rng) -> Genome {
+///
+/// `disable_inheritance_prob`: NEAT-classic sticky-disabled rule. When
+/// matching genes have at least one parent disabled, the child inherits
+/// disabled with this probability; otherwise the normal 50/50 random pick
+/// stands. Set 0.0 to recover prior behavior, 0.75 for NEAT-classic.
+pub fn crossover(
+    parent_a: &Genome,
+    parent_b: &Genome,
+    disable_inheritance_prob: f32,
+    rng: &mut impl Rng,
+) -> Genome {
     let mut child_connections = Vec::new();
 
     let mut i = 0;
@@ -19,11 +29,22 @@ pub fn crossover(parent_a: &Genome, parent_b: &Genome, rng: &mut impl Rng) -> Ge
 
         if a_innov == b_innov {
             // Matching gene: randomly pick from either parent
-            if rng.random::<f32>() < 0.5 {
-                child_connections.push(parent_a.connections[i].clone());
+            let mut chosen = if rng.random::<f32>() < 0.5 {
+                parent_a.connections[i].clone()
             } else {
-                child_connections.push(parent_b.connections[j].clone());
+                parent_b.connections[j].clone()
+            };
+            // Sticky-disabled: if either parent has the gene disabled,
+            // bias the child toward inheriting disabled.
+            let either_disabled =
+                !parent_a.connections[i].enabled || !parent_b.connections[j].enabled;
+            if either_disabled
+                && disable_inheritance_prob > 0.0
+                && rng.random::<f32>() < disable_inheritance_prob
+            {
+                chosen.enabled = false;
             }
+            child_connections.push(chosen);
             i += 1;
             j += 1;
         } else if a_innov < b_innov {
