@@ -1,0 +1,91 @@
+   Compiling synth v0.1.0 (/home/ladaire/Development/Recon419A/synth)
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.59s
+     Running `target/release/group_c_depth`
+=== Group C / D3: depth + niching ===
+POP=50 STEPS=300000 SEED_PATCHES=128 HIDDEN_SIZE=32
+
+Loading datasets...
+  mnist    train=50000  test=10000
+  fashion  train=50000  test=10000
+  kmnist   train=50000  test=10000
+  emnist   train=94000  test=18800
+
+=== niche: mnist (ratios [1.0, 0.0, 0.0, 0.0]) ===
+  [mnist] seed conn_count=6669  hidden_size=32
+  [mnist] step   30000 gen   2 lr=0.0455 best_fit=0.9243 avg_fit=0.9048
+  [mnist] step   60000 gen   5 lr=0.0410 best_fit=0.9374 avg_fit=0.9164
+  [mnist] step   90000 gen   8 lr=0.0365 best_fit=0.9435 avg_fit=0.9253
+  [mnist] step  120000 gen  11 lr=0.0320 best_fit=0.9657 avg_fit=0.9507
+  [mnist] step  150000 gen  14 lr=0.0275 best_fit=0.9704 avg_fit=0.9576
+  [mnist] step  180000 gen  17 lr=0.0230 best_fit=0.9717 avg_fit=0.9600
+  [mnist] step  210000 gen  20 lr=0.0185 best_fit=0.9680 avg_fit=0.9593
+  [mnist] step  240000 gen  23 lr=0.0140 best_fit=0.9752 avg_fit=0.9665
+  [mnist] step  270000 gen  26 lr=0.0095 best_fit=0.9695 avg_fit=0.9622
+  [mnist] step  300000 gen  29 lr=0.0050 best_fit=0.9770 avg_fit=0.9690
+  [mnist] id=  450 fit=0.9770 test=0.1983 m=0.9678 f=0.0000 k=0.0000 e=0.0000  conn=6668
+  [mnist] id=  345 fit=0.9768 test=0.1982 m=0.9672 f=0.0000 k=0.0000 e=0.0000  conn=6669
+  [mnist] id=  348 fit=0.9761 test=0.1983 m=0.9675 f=0.0000 k=0.0000 e=0.0000  conn=6668
+
+=== niche: fashion (ratios [0.0, 1.0, 0.0, 0.0]) ===
+  [fashion] seed conn_count=6669  hidden_size=32
+  [fashion] step   30000 gen   2 lr=0.0455 best_fit=0.8158 avg_fit=0.7918
+  [fashion] step   60000 gen   5 lr=0.0410 best_fit=0.8042 avg_fit=0.7850
+  [fashion] step   90000 gen   8 lr=0.0365 best_fit=0.8485 avg_fit=0.8315
+  [fashion] step  120000 gen  11 lr=0.0320 best_fit=0.8551 avg_fit=0.8399
+  [fashion] step  150000 gen  14 lr=0.0275 best_fit=0.8747 avg_fit=0.8542
+  [fashion] step  180000 gen  17 lr=0.0230 best_fit=0.8662 avg_fit=0.8522
+  [fashion] step  210000 gen  20 lr=0.0185 best_fit=0.8837 avg_fit=0.8715
+  [fashion] step  240000 gen  23 lr=0.0140 best_fit=0.8661 avg_fit=0.8515
+  [fashion] step  270000 gen  26 lr=0.0095 best_fit=0.8816 avg_fit=0.8697
+  [fashion] step  300000 gen  29 lr=0.0050 best_fit=0.8971 avg_fit=0.8884
+  [fashion] id=  191 fit=0.8971 test=0.1777 m=0.0000 f=0.8671 k=0.0000 e=0.0000  conn=6669
+  [fashion] id=  430 fit=0.8968 test=0.1767 m=0.0000 f=0.8621 k=0.0000 e=0.0000  conn=6669
+  [fashion] id=  472 fit=0.8967 test=0.1773 m=0.0000 f=0.8652 k=0.0000 e=0.0000  conn=6669
+
+=== niche: kmnist (ratios [0.0, 0.0, 1.0, 0.0]) ===
+  [kmnist] seed conn_count=6669  hidden_size=32
+  [kmnist] step   30000 gen   2 lr=0.0455 best_fit=0.8492 avg_fit=0.8282
+  [kmnist] step   60000 gen   5 lr=0.0410 best_fit=0.8714 avg_fit=0.8538
+  [kmnist] step   90000 gen   8 lr=0.0365 best_fit=0.8943 avg_fit=0.8675
+  [kmnist] step  120000 gen  11 lr=0.0320 best_fit=0.9131 avg_fit=0.8955
+  [kmnist] step  150000 gen  14 lr=0.0275 best_fit=0.9319 avg_fit=0.9136
+  [kmnist] step  180000 gen  17 lr=0.0230 best_fit=0.9305 avg_fit=0.9109
+  [kmnist] step  210000 gen  20 lr=0.0185 best_fit=0.9357 avg_fit=0.9253
+  [kmnist] step  240000 gen  23 lr=0.0140 best_fit=0.9455 avg_fit=0.9331
+  [kmnist] step  270000 gen  26 lr=0.0095 best_fit=0.9483 avg_fit=0.9349
+  [kmnist] step  300000 gen  29 lr=0.0050 best_fit=0.9537 avg_fit=0.9445
+  [kmnist] id=  371 fit=0.9537 test=0.1916 m=0.0000 f=0.0000 k=0.9349 e=0.0000  conn=6669
+  [kmnist] id=  458 fit=0.9518 test=0.1912 m=0.0000 f=0.0000 k=0.9330 e=0.0000  conn=6668
+  [kmnist] id=  470 fit=0.9517 test=0.1910 m=0.0000 f=0.0000 k=0.9321 e=0.0000  conn=6670
+
+=== niche: emnist (ratios [0.0, 0.0, 0.0, 1.0]) ===
+  [emnist] seed conn_count=6669  hidden_size=32
+  [emnist] step   30000 gen   2 lr=0.0455 best_fit=0.5500 avg_fit=0.5166
+  [emnist] step   60000 gen   5 lr=0.0410 best_fit=0.5902 avg_fit=0.5535
+  [emnist] step   90000 gen   8 lr=0.0365 best_fit=0.6171 avg_fit=0.5993
+  [emnist] step  120000 gen  11 lr=0.0320 best_fit=0.6535 avg_fit=0.6233
+  [emnist] step  150000 gen  14 lr=0.0275 best_fit=0.6945 avg_fit=0.6619
+  [emnist] step  180000 gen  17 lr=0.0230 best_fit=0.7058 avg_fit=0.6803
+  [emnist] step  210000 gen  20 lr=0.0185 best_fit=0.6834 avg_fit=0.6692
+  [emnist] step  240000 gen  23 lr=0.0140 best_fit=0.7355 avg_fit=0.7142
+  [emnist] step  270000 gen  26 lr=0.0095 best_fit=0.7663 avg_fit=0.7462
+  [emnist] step  300000 gen  29 lr=0.0050 best_fit=0.7994 avg_fit=0.7873
+  [emnist] id=  447 fit=0.7994 test=0.2911 m=0.0000 f=0.0000 k=0.0000 e=0.7556  conn=6668
+  [emnist] id=  472 fit=0.7988 test=0.2892 m=0.0000 f=0.0000 k=0.0000 e=0.7507  conn=6667
+  [emnist] id=  262 fit=0.7981 test=0.2910 m=0.0000 f=0.0000 k=0.0000 e=0.7554  conn=6668
+
+=== niche: mixed (ratios [0.25, 0.25, 0.25, 0.25]) ===
+  [mixed] seed conn_count=6669  hidden_size=32
+  [mixed] step   30000 gen   2 lr=0.0455 best_fit=0.5792 avg_fit=0.5516
+  [mixed] step   60000 gen   5 lr=0.0410 best_fit=0.6678 avg_fit=0.6298
+  [mixed] step   90000 gen   8 lr=0.0365 best_fit=0.6683 avg_fit=0.6363
+  [mixed] step  120000 gen  11 lr=0.0320 best_fit=0.7208 avg_fit=0.6870
+  [mixed] step  150000 gen  14 lr=0.0275 best_fit=0.7347 avg_fit=0.7141
+  [mixed] step  180000 gen  17 lr=0.0230 best_fit=0.7647 avg_fit=0.7450
+  [mixed] step  210000 gen  20 lr=0.0185 best_fit=0.7783 avg_fit=0.7484
+  [mixed] step  240000 gen  23 lr=0.0140 best_fit=0.7621 avg_fit=0.7487
+  [mixed] step  270000 gen  26 lr=0.0095 best_fit=0.8104 avg_fit=0.7989
+  [mixed] step  300000 gen  29 lr=0.0050 best_fit=0.8443 avg_fit=0.8280
+  [mixed] id=  375 fit=0.8443 test=0.7857 m=0.9398 f=0.8066 k=0.8397 e=0.6640  conn=6669
+  [mixed] id=  451 fit=0.8375 test=0.7826 m=0.9406 f=0.8060 k=0.8368 e=0.6573  conn=6670
+  [mixed] id=  473 fit=0.8366 test=0.7739 m=0.9348 f=0.7998 k=0.8266 e=0.6465  conn=6669

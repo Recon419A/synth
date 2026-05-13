@@ -165,3 +165,38 @@ EMNIST's row_std > col_std anisotropy is interesting — possibly reflects the v
 4. **Ecological speciation does the discovery work**. Different niches → different evolved geometries, reproducing Group B's per-task findings.
 
 The remaining live questions are about *what each patch is computing* (per-patch visualization), whether patch-count evolution becomes possible inside niches (where competitors have similar topology), and whether the integration's compression advantage holds with depth (multi-layer patch genomes).
+
+### Phase D: introspection, in-niche growth, depth
+
+D1 (per-patch introspection) dumped PGM weight-maps and pixel-coverage heatmaps for the top individual of each niche. The coverage numbers sharpen C8's edge_frac result: MNIST has 37% of patch-mass in the central 14×14 region (vs 25% uniform), fashion/kmnist have ~24% (at uniform), emnist has 38% with a clear top-left and horizontal-tight anisotropy (`col_std=6.48 < row_std=7.19`) consistent with Group B B33's rectangular wide-preference. The qualitative "stroke detector vs scattered" intuition becomes quantifiable.
+
+D2 (`add_patch_prob=0.10` + `add_patch_burst_prob=0.05` inside niches) is a clean negative. Average patches drifted from 128 to 128.3-129.0 across niches over 30 generations; top individuals stayed at 128-129. EMNIST had one rank-2 individual at 132 patches — better than C7's outcome (where macro-mutants got dragged below the seed-count individuals), but still not the best in its niche. Niching softens the "macro-mutants get culled" problem but doesn't unblock count evolution. The deep blocker remains training-vs-selection timing.
+
+D2 also surfaced a real bug. The original runs (v1-v3) panicked at the KMNIST niche during phenotype compilation. The cause: NEAT crossover can combine matching connection genes whose enabled/disabled patterns are individually acyclic but together close a cycle in the enabled subgraph. Kahn's topo sort then leaves the cycle-trapped nodes out of `topo_order`, and a connection referencing one of them indexes into the incomplete `node_index` and trips a `no entry found for key` panic. Fixed by `Genome::sanitize()`, which iteratively disables one inter-cycle edge per pass. Counter shows 1 cycle break across the entire 1.5M-step D2 v5 run — rare but catastrophic.
+
+Three other follow-up invariant fixes landed in the same pass:
+- `add_connection` excludes patch nodes as targets (they had been silent no-ops).
+- Sticky-disabled crossover (`disable_inheritance_prob`, NEAT-classic 0.75 rule, default 0.0).
+- Dead-patch compilation skip.
+
+D3 (depth + niching) is the cleanest Group B replication so far. Adding a 32-node ReLU hidden layer between patches and outputs gives:
+- KMNIST: **+3.3pp** (90.2 → 93.5) — within 0.5pp of Group B B25's +2.78pp.
+- EMNIST: **−2.7pp** (78.3 → 75.6) — same sign as Group B B34's −1.11pp.
+- MNIST, Fashion: ≈0 (saturated).
+- Mixed: −2.8pp.
+
+Three out of four per-task signs match Group B's depth findings exactly. The mixed-niche regression is the ecological-speciation argument in concrete form: one hidden layer can help KMNIST or avoid hurting EMNIST but not both. Niching captures task-conditional architectural value that single-network training cannot.
+
+Bonus: D3's depth=32 network has *fewer* connections than D1's (6,669 vs 9,933), because the 32-wide hidden bottleneck is narrower than 77 outputs. So KMNIST gets +3.3pp accuracy at 33% fewer connections — a Pareto win on that task.
+
+### Where Phase D leaves Group C
+
+Two Group B cross-task findings now reproduce inside the integrated, niched system as emergent niche-level behaviors:
+1. **Per-task locality direction** (D1/C8): MNIST→spatial, KMNIST→distributed, EMNIST→spatial-with-anisotropy, Fashion→distributed.
+2. **Per-task depth direction** (D3): MNIST null, KMNIST +, EMNIST −.
+
+Two structural blockers persist:
+1. Patch-count evolution at the current gen budget (C3-C7, D2): blocked by training-vs-selection timing regardless of insertion rate, magnitude, niching, or behavior preservation.
+2. Rare crossover-induced cycles (one per ~1.5M training steps with patch-add enabled): handled by `sanitize`. Identifying the precise gene combinations that close cycles is open work.
+
+The Group C charter is now firmly satisfied: lifting the typed-species patch primitive into the genome and combining it with ecological speciation is enough for evolution to *discover* task-conditional architectures (both placement and depth), reproducing Group B's manually-mapped findings.

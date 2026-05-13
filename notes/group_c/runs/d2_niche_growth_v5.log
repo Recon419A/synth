@@ -1,0 +1,90 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+     Running `target/release/group_c_niche_growth`
+=== Group C / D2: patch-count evolution inside niches ===
+POP=50 STEPS=300000 SEED_PATCHES=128 ADD_PATCH=0.10 BURST(4)=0.05
+
+Loading datasets...
+  mnist    train=50000  test=10000
+  fashion  train=50000  test=10000
+  kmnist   train=50000  test=10000
+  emnist   train=94000  test=18800
+
+=== niche: mnist (ratios [1.0, 0.0, 0.0, 0.0]) ===
+  [mnist] step   30000 gen   2 lr=0.0455 best_fit=0.9342 avg_fit=0.9135  best_patches=129 avg_patches=128.3
+  [mnist] step   60000 gen   5 lr=0.0410 best_fit=0.9498 avg_fit=0.9374  best_patches=128 avg_patches=128.5
+  [mnist] step   90000 gen   8 lr=0.0365 best_fit=0.9371 avg_fit=0.9234  best_patches=128 avg_patches=128.5
+  [mnist] step  120000 gen  11 lr=0.0320 best_fit=0.9457 avg_fit=0.9338  best_patches=128 avg_patches=128.9
+  [mnist] step  150000 gen  14 lr=0.0275 best_fit=0.9587 avg_fit=0.9481  best_patches=128 avg_patches=128.4
+  [mnist] step  180000 gen  17 lr=0.0230 best_fit=0.9590 avg_fit=0.9529  best_patches=128 avg_patches=128.8
+  [mnist] step  210000 gen  20 lr=0.0185 best_fit=0.9675 avg_fit=0.9580  best_patches=128 avg_patches=128.5
+  [mnist] step  240000 gen  23 lr=0.0140 best_fit=0.9636 avg_fit=0.9532  best_patches=128 avg_patches=129.1
+  [mnist] step  270000 gen  26 lr=0.0095 best_fit=0.9692 avg_fit=0.9619  best_patches=128 avg_patches=128.6
+  [mnist] step  300000 gen  29 lr=0.0050 best_fit=0.9697 avg_fit=0.9641  best_patches=129 avg_patches=128.7
+  [mnist] id=  465 fit=0.9697 test=0.1983 m=0.9676 f=0.0000 k=0.0000 e=0.0000  patches=129 conn=9934
+  [mnist] id=  452 fit=0.9695 test=0.1984 m=0.9682 f=0.0000 k=0.0000 e=0.0000  patches=128 conn=9933
+  [mnist] id=  371 fit=0.9687 test=0.1984 m=0.9681 f=0.0000 k=0.0000 e=0.0000  patches=128 conn=9933
+  [mnist] cumulative sanitize stats: dangling_drops=0 cycle_breaks=0 (crossover-pruned=0)
+
+=== niche: fashion (ratios [0.0, 1.0, 0.0, 0.0]) ===
+  [fashion] step   30000 gen   2 lr=0.0455 best_fit=0.8131 avg_fit=0.7978  best_patches=128 avg_patches=128.1
+  [fashion] step   60000 gen   5 lr=0.0410 best_fit=0.8594 avg_fit=0.8471  best_patches=128 avg_patches=128.2
+  [fashion] step   90000 gen   8 lr=0.0365 best_fit=0.8583 avg_fit=0.8381  best_patches=128 avg_patches=128.3
+  [fashion] step  120000 gen  11 lr=0.0320 best_fit=0.8620 avg_fit=0.8487  best_patches=128 avg_patches=128.1
+  [fashion] step  150000 gen  14 lr=0.0275 best_fit=0.8714 avg_fit=0.8580  best_patches=128 avg_patches=128.1
+  [fashion] step  180000 gen  17 lr=0.0230 best_fit=0.8606 avg_fit=0.8502  best_patches=128 avg_patches=128.0
+  [fashion] step  210000 gen  20 lr=0.0185 best_fit=0.8585 avg_fit=0.8489  best_patches=129 avg_patches=128.3
+  [fashion] step  240000 gen  23 lr=0.0140 best_fit=0.8802 avg_fit=0.8699  best_patches=128 avg_patches=128.7
+  [fashion] step  270000 gen  26 lr=0.0095 best_fit=0.8938 avg_fit=0.8866  best_patches=128 avg_patches=129.0
+  [fashion] step  300000 gen  29 lr=0.0050 best_fit=0.8837 avg_fit=0.8719  best_patches=129 avg_patches=128.7
+  [fashion] id=  482 fit=0.8837 test=0.1780 m=0.0000 f=0.8688 k=0.0000 e=0.0000  patches=129 conn=9935
+  [fashion] id=  465 fit=0.8823 test=0.1780 m=0.0000 f=0.8685 k=0.0000 e=0.0000  patches=129 conn=9934
+  [fashion] id=  430 fit=0.8805 test=0.1780 m=0.0000 f=0.8688 k=0.0000 e=0.0000  patches=129 conn=9934
+  [fashion] cumulative sanitize stats: dangling_drops=0 cycle_breaks=0 (crossover-pruned=0)
+
+=== niche: kmnist (ratios [0.0, 0.0, 1.0, 0.0]) ===
+  [kmnist] step   30000 gen   2 lr=0.0455 best_fit=0.8714 avg_fit=0.8460  best_patches=132 avg_patches=128.3
+  [kmnist] step   60000 gen   5 lr=0.0410 best_fit=0.8818 avg_fit=0.8666  best_patches=128 avg_patches=129.3
+  [kmnist] step   90000 gen   8 lr=0.0365 best_fit=0.8839 avg_fit=0.8704  best_patches=128 avg_patches=130.2
+  [kmnist] step  120000 gen  11 lr=0.0320 best_fit=0.9009 avg_fit=0.8858  best_patches=128 avg_patches=129.3
+  [kmnist] step  150000 gen  14 lr=0.0275 best_fit=0.9037 avg_fit=0.8839  best_patches=130 avg_patches=128.6
+  [kmnist] step  180000 gen  17 lr=0.0230 best_fit=0.9148 avg_fit=0.9011  best_patches=129 avg_patches=128.6
+  [kmnist] step  210000 gen  20 lr=0.0185 best_fit=0.8960 avg_fit=0.8846  best_patches=128 avg_patches=128.5
+  [kmnist] step  240000 gen  23 lr=0.0140 best_fit=0.9248 avg_fit=0.9115  best_patches=128 avg_patches=128.1
+  [kmnist] step  270000 gen  26 lr=0.0095 best_fit=0.9046 avg_fit=0.8914  best_patches=128 avg_patches=128.2
+  [kmnist] step  300000 gen  29 lr=0.0050 best_fit=0.9225 avg_fit=0.9096  best_patches=128 avg_patches=128.2
+  [kmnist] id=  448 fit=0.9225 test=0.1852 m=0.0000 f=0.0000 k=0.9037 e=0.0000  patches=128 conn=9932
+  [kmnist] id=  417 fit=0.9198 test=0.1853 m=0.0000 f=0.0000 k=0.9043 e=0.0000  patches=128 conn=9933
+  [kmnist] id=  397 fit=0.9194 test=0.1858 m=0.0000 f=0.0000 k=0.9069 e=0.0000  patches=128 conn=9932
+  [kmnist] cumulative sanitize stats: dangling_drops=0 cycle_breaks=1 (crossover-pruned=0)
+
+=== niche: emnist (ratios [0.0, 0.0, 0.0, 1.0]) ===
+  [emnist] step   30000 gen   2 lr=0.0455 best_fit=0.6676 avg_fit=0.6418  best_patches=128 avg_patches=128.4
+  [emnist] step   60000 gen   5 lr=0.0410 best_fit=0.6952 avg_fit=0.6769  best_patches=129 avg_patches=128.5
+  [emnist] step   90000 gen   8 lr=0.0365 best_fit=0.7234 avg_fit=0.7065  best_patches=128 avg_patches=128.7
+  [emnist] step  120000 gen  11 lr=0.0320 best_fit=0.7497 avg_fit=0.7365  best_patches=128 avg_patches=128.7
+  [emnist] step  150000 gen  14 lr=0.0275 best_fit=0.7635 avg_fit=0.7520  best_patches=128 avg_patches=128.7
+  [emnist] step  180000 gen  17 lr=0.0230 best_fit=0.7822 avg_fit=0.7690  best_patches=128 avg_patches=128.5
+  [emnist] step  210000 gen  20 lr=0.0185 best_fit=0.7561 avg_fit=0.7462  best_patches=128 avg_patches=128.7
+  [emnist] step  240000 gen  23 lr=0.0140 best_fit=0.8075 avg_fit=0.7894  best_patches=128 avg_patches=128.8
+  [emnist] step  270000 gen  26 lr=0.0095 best_fit=0.8137 avg_fit=0.7968  best_patches=128 avg_patches=128.8
+  [emnist] step  300000 gen  29 lr=0.0050 best_fit=0.7966 avg_fit=0.7832  best_patches=128 avg_patches=128.8
+  [emnist] id=  439 fit=0.7966 test=0.2986 m=0.0000 f=0.0000 k=0.0000 e=0.7752  patches=128 conn=9931
+  [emnist] id=  442 fit=0.7915 test=0.2992 m=0.0000 f=0.0000 k=0.0000 e=0.7766  patches=132 conn=9937
+  [emnist] id=  438 fit=0.7913 test=0.2990 m=0.0000 f=0.0000 k=0.0000 e=0.7762  patches=128 conn=9933
+  [emnist] cumulative sanitize stats: dangling_drops=0 cycle_breaks=1 (crossover-pruned=0)
+
+=== niche: mixed (ratios [0.25, 0.25, 0.25, 0.25]) ===
+  [mixed] step   30000 gen   2 lr=0.0455 best_fit=0.7288 avg_fit=0.7005  best_patches=128 avg_patches=128.1
+  [mixed] step   60000 gen   5 lr=0.0410 best_fit=0.7278 avg_fit=0.6928  best_patches=128 avg_patches=128.5
+  [mixed] step   90000 gen   8 lr=0.0365 best_fit=0.7531 avg_fit=0.7391  best_patches=128 avg_patches=128.3
+  [mixed] step  120000 gen  11 lr=0.0320 best_fit=0.7942 avg_fit=0.7834  best_patches=128 avg_patches=128.5
+  [mixed] step  150000 gen  14 lr=0.0275 best_fit=0.8043 avg_fit=0.7903  best_patches=128 avg_patches=128.5
+  [mixed] step  180000 gen  17 lr=0.0230 best_fit=0.8027 avg_fit=0.7812  best_patches=128 avg_patches=128.5
+  [mixed] step  210000 gen  20 lr=0.0185 best_fit=0.7982 avg_fit=0.7856  best_patches=128 avg_patches=128.8
+  [mixed] step  240000 gen  23 lr=0.0140 best_fit=0.8170 avg_fit=0.8054  best_patches=129 avg_patches=128.8
+  [mixed] step  270000 gen  26 lr=0.0095 best_fit=0.8279 avg_fit=0.8165  best_patches=128 avg_patches=129.1
+  [mixed] step  300000 gen  29 lr=0.0050 best_fit=0.8127 avg_fit=0.8023  best_patches=129 avg_patches=129.3
+  [mixed] id=  277 fit=0.8127 test=0.8131 m=0.9401 f=0.8289 k=0.8407 e=0.7224  patches=129 conn=9934
+  [mixed] id=  454 fit=0.8121 test=0.8126 m=0.9391 f=0.8278 k=0.8420 e=0.7216  patches=129 conn=9934
+  [mixed] id=  458 fit=0.8111 test=0.8120 m=0.9364 f=0.8278 k=0.8404 e=0.7223  patches=128 conn=9932
+  [mixed] cumulative sanitize stats: dangling_drops=0 cycle_breaks=1 (crossover-pruned=0)
