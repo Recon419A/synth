@@ -34,19 +34,31 @@ use synth::population::population::{EvolutionConfig, Population};
 const INPUT_COUNT: u32 = 784;
 const OUTPUT_COUNT: u32 = 77; // 10 + 10 + 10 + 47
 const IMG_WIDTH: u32 = 28;
-const N_SEED_PATCHES: u32 = 64;
 const PATCH_SIDE: u32 = 5;
 const TRAIN_FRACTION: f32 = 5.0 / 6.0;
 
 const POP_SIZE: usize = 50;
 const FITNESS_WINDOW: usize = 1000;
-const TOTAL_STEPS: u64 = 500_000;
 const BATCH_SIZE: u64 = 100;
 const LOG_INTERVAL: u64 = 10_000;
 const EVOLVE_INTERVAL: u64 = 10_000;
 const LR_START: f32 = 0.05;
 const LR_END: f32 = 0.005;
-const SEED: u64 = 0xC301;
+
+// Runtime overrides via env vars (defaults match C3/C4):
+//   N_SEED_PATCHES   — initial patches per individual (default 64)
+//   ADD_PATCH_PROB   — per-genome chance of add_patch_matcher firing per gen (default 0.05)
+//   TOTAL_STEPS      — total training steps (default 500_000)
+//   SEED             — RNG seed (default 0xC301)
+fn env_u32(key: &str, default: u32) -> u32 {
+    std::env::var(key).ok().and_then(|s| s.parse().ok()).unwrap_or(default)
+}
+fn env_u64(key: &str, default: u64) -> u64 {
+    std::env::var(key).ok().and_then(|s| s.parse().ok()).unwrap_or(default)
+}
+fn env_f32(key: &str, default: f32) -> f32 {
+    std::env::var(key).ok().and_then(|s| s.parse().ok()).unwrap_or(default)
+}
 
 const DATASET_KINDS: &[DatasetKind] = &[
     DatasetKind::Mnist,
@@ -111,6 +123,7 @@ fn load_parts(kind: DatasetKind, train_fraction: f32) -> std::io::Result<Dataset
 
 fn build_population(
     pop_size: usize,
+    n_seed_patches: u32,
     tracker: &mut InnovationTracker,
     rng: &mut StdRng,
 ) -> Population {
@@ -123,7 +136,7 @@ fn build_population(
             INPUT_COUNT,
             OUTPUT_COUNT,
             IMG_WIDTH,
-            N_SEED_PATCHES,
+            n_seed_patches,
             PATCH_SIDE,
             init,
             tracker,
@@ -176,13 +189,18 @@ fn evaluate_individual(
 }
 
 fn main() {
-    println!("=== Group C / C3: first patch-evolved population ===");
+    let n_seed_patches = env_u32("N_SEED_PATCHES", 64);
+    let total_steps = env_u64("TOTAL_STEPS", 500_000);
+    let add_patch_prob = env_f32("ADD_PATCH_PROB", 0.05);
+    let seed = env_u64("SEED", 0xC301);
+
+    println!("=== Group C: patch-evolved population ===");
     println!(
-        "POP_SIZE={}  STEPS={}  BATCH={}  LR={:.3}→{:.3}  N_SEED_PATCHES={}  PATCH_SIDE={}  SEED={:#x}",
-        POP_SIZE, TOTAL_STEPS, BATCH_SIZE, LR_START, LR_END, N_SEED_PATCHES, PATCH_SIDE, SEED,
+        "POP_SIZE={}  STEPS={}  BATCH={}  LR={:.3}→{:.3}  N_SEED_PATCHES={}  PATCH_SIDE={}  ADD_PATCH_PROB={:.3}  SEED={:#x}",
+        POP_SIZE, total_steps, BATCH_SIZE, LR_START, LR_END, n_seed_patches, PATCH_SIDE, add_patch_prob, seed,
     );
 
-    let mut rng = StdRng::seed_from_u64(SEED);
+    let mut rng = StdRng::seed_from_u64(seed);
 
     println!("\nLoading datasets...");
     let mut parts: Vec<DatasetParts> = Vec::with_capacity(N_DATASETS);
@@ -216,7 +234,7 @@ fn main() {
         .collect();
 
     let mut tracker = InnovationTracker::new(INPUT_COUNT + 1 + OUTPUT_COUNT);
-    let population = build_population(POP_SIZE, &mut tracker, &mut rng);
+    let population = build_population(POP_SIZE, n_seed_patches, &mut tracker, &mut rng);
     println!(
         "\nSeeded population: {} individuals, {} nodes / {} connections each",
         POP_SIZE,
@@ -240,15 +258,15 @@ fn main() {
     evolution.mutation.remove_connection_prob = 0.05;
     evolution.mutation.toggle_connection_prob = 0.0;
     evolution.mutation.mutate_activation_prob = 0.0;
-    evolution.mutation.add_patch_prob = 0.05;
+    evolution.mutation.add_patch_prob = add_patch_prob;
     evolution.mutation.mutate_patch_indices_prob = 0.30;
     evolution.mutation.per_patch_index_swap_prob = 0.02;
     evolution.mutation.patch_img_width = IMG_WIDTH;
     evolution.mutation.patch_side = PATCH_SIDE;
 
     let mut step = 0u64;
-    while step < TOTAL_STEPS {
-        let lr = lr_at(LR_START, LR_END, step, TOTAL_STEPS);
+    while step < total_steps {
+        let lr = lr_at(LR_START, LR_END, step, total_steps);
         niche.train_batch(lr, BATCH_SIZE as usize);
         step += BATCH_SIZE;
 
@@ -274,7 +292,7 @@ fn main() {
             );
         }
 
-        if step % EVOLVE_INTERVAL == 0 && step < TOTAL_STEPS {
+        if step % EVOLVE_INTERVAL == 0 && step < total_steps {
             niche.evolve(&mut tracker, &evolution);
         }
     }

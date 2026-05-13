@@ -108,3 +108,42 @@ C3 partially confirms the Group B hypothesis: patch index mutation works — sel
 1. **Fix add_patch insertion** — head weight = 0.0 (behavior-preserving). Re-run with no other changes; see if `best_patches` grows.
 2. **Larger seed, let pruning win** — start at 128 or 256 patches, raise `remove_connection_prob`, see if evolution prunes to a smaller optimal set (lottery ticket).
 3. **Ecological speciation** — split into 4 pure-task niches + mixed; test whether KMNIST's niche converges to a different patch geometry than the others.
+
+---
+
+## C4: Behavior-preserving add_patch (head_weight = 0)
+
+**Date**: 2026-05-13
+**Binary**: `src/bin/group_c_evolve.rs` (same as C3, with one-line fix to `add_patch_matcher`)
+**Hypothesis**: setting the new patch → target connection weight to 0 at insertion (instead of `N(0, 0.1)`) means the new patch contributes exactly 0 to the output, fitness doesn't drop, and the patch survives long enough for SGD to find a use for it.
+
+**Setup**: identical to C3 except `head_weight = 0.0` in `add_patch_matcher`. Same seed.
+
+**Result** (top-5 individuals on test):
+
+| id | fitness | test | MNIST | Fashion | KMNIST | EMNIST | patches | conn |
+|--|--:|--:|--:|--:|--:|--:|--:|--:|
+| 776 | 0.7968 | 0.7432 | 0.8931 | 0.8048 | 0.7923 | 0.6045 | 64 | 5,006 |
+| 704 | 0.7967 | 0.7513 | 0.8985 | 0.8065 | 0.7985 | 0.6185 | 66 | 5,007 |
+| 764 | 0.7959 | 0.7475 | 0.9006 | 0.8043 | 0.7931 | 0.6115 | 65 | 5,008 |
+| 759 | 0.7958 | **0.7526** | 0.9015 | 0.8084 | 0.7993 | 0.6188 | 66 | 5,008 |
+| 772 | 0.7945 | 0.7503 | 0.9008 | 0.8067 | 0.7939 | 0.6171 | 64 | 5,006 |
+
+Average top-5 test: ~0.749 (vs C3's ~0.757). Patches moved (64-66 range; `avg_patches` 64.0 → 64.8) but only slightly. Net result: similar fitness, slightly lower test, patches *did* drift positive.
+
+### Why so little growth?
+
+Three mechanisms throttle patch growth even with behavior-preserving insertion:
+
+1. **Bootstrap is slow, not blocked.** `head_weight = 0` doesn't freeze the patch: `∂L/∂head_weight = δ_target × post_act(patch)`, and `post_act(patch)` is nonzero for random He-init weights, so SGD trains `head_weight` upward whenever the patch's random feature happens to correlate with the loss surface. But the initial gradient is small (one connection's worth out of 5,005), so the patch grows from a noise-level contribution slowly.
+2. **NEAT crossover loses disjoint genes from the lesser parent.** When a 65-patch parent mates with a 64-patch parent, the new patch is a *disjoint* gene. In NEAT classic, disjoint genes are inherited only from the fitter parent. If the 65-patch parent is fitter, the patch survives; if not (and an immature added patch usually isn't fitter), the offspring drops to 64. With 30% cull and tournament-of-3 selection, new-patch carriers need a real fitness advantage to persist, and an immature patch doesn't yet have one.
+3. **Steady-state arithmetic.** Add rate ≈ 0.05 × 50 = 2.5 patches/gen across the population. Breeding overwrites a fraction of new patches each gen. Net per-generation growth is fractional, consistent with the observed +0.8 over 50 generations.
+
+C4's finding: behavior-preserving insertion is necessary but not sufficient. The NEAT-crossover-keeps-only-fitter-disjoints rule is the bigger blocker — even a non-harmful add gets bred out without a fitness advantage.
+
+### Next: C5a / C5b
+
+Two follow-up experiments to disentangle this:
+
+- **C5a** — same as C4 with `add_patch_prob = 0.20` (4× higher). If patch growth is rate-limited rather than blocked, this should show stronger drift.
+- **C5b** — same as C4 with `N_SEED_PATCHES = 128`. Tests whether the joint task wants more capacity than 64 patches (in which case test accuracy goes up, and growing patches via evolution is meaningful), or whether 64 is already at saturation (in which case the system is correctly stable and we should be looking at *what* the patches represent, not how many of them there are).

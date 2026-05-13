@@ -321,13 +321,17 @@ pub fn add_patch_matcher(
         patch: Some(PatchParams { indices, weights, bias: 0.0 }),
     });
 
+    // Behavior-preserving insertion: head weight = 0 so the new patch
+    // contributes 0 to its target at insertion time. SGD then trains the
+    // weight upward iff the patch's feature is useful — without this, the
+    // patch adds random output noise on insertion, drops fitness, and gets
+    // culled before its internal weights can train (observed in C3).
     let innov = tracker.get_connection_innovation(pid, target);
-    let head_weight = gaussian(rng) * 0.1;
     genome.connections.push(ConnectionGene {
         innovation: innov,
         from_node: pid,
         to_node: target,
-        weight: head_weight,
+        weight: 0.0,
         enabled: true,
     });
     genome.connections.sort_by_key(|c| c.innovation);
