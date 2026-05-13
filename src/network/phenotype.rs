@@ -12,6 +12,49 @@ pub struct HotConnection {
     pub weight: f32,
 }
 
+/// Hot-path patch fan-in entry: one input-topo-position + inline weight.
+/// Same 8-byte shape as `HotConnection` for cache parity.
+#[derive(Clone, Debug)]
+#[repr(C)]
+pub struct PatchEntry {
+    pub input_topo_idx: u32,
+    pub weight: f32,
+}
+
+/// Per-network patch-matcher data, sized by the number of patch nodes.
+/// Empty when the genome contains no patch nodes — non-patch networks
+/// pay only `Vec` overhead and a zero-length range lookup.
+pub struct PatchTopo {
+    /// Topo indices of patch nodes, ascending (one per patch node).
+    pub node_indices: Vec<u32>,
+    /// Packed (input_topo_idx, weight) entries; `entries[ranges[p].0..ranges[p].1]`
+    /// is patch `p`'s fan-in.
+    pub entries: Vec<PatchEntry>,
+    /// For each patch node `p`, range `[start, end)` into `entries`.
+    pub ranges: Vec<(u32, u32)>,
+    /// Per-patch-node bias (parallels `node_indices`).
+    pub biases: Vec<f32>,
+    /// Cold-path: for each patch node, the genome node index it came from.
+    /// Used by weight write-back. Same length as `node_indices`.
+    pub genome_node_indices: Vec<u32>,
+}
+
+impl PatchTopo {
+    fn new() -> Self {
+        PatchTopo {
+            node_indices: Vec::new(),
+            entries: Vec::new(),
+            ranges: Vec::new(),
+            biases: Vec::new(),
+            genome_node_indices: Vec::new(),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.node_indices.is_empty()
+    }
+}
+
 pub struct Network {
     pub input_count: usize,
     pub output_count: usize,
@@ -27,6 +70,14 @@ pub struct Network {
     /// Cold-path: maps each compiled connection back to its genome connection index.
     /// Same length and order as `connections`. Only used in write_weights_to_genome().
     pub genome_conn_indices: Vec<u32>,
+    /// Patch-matcher fan-in (empty when no patch nodes exist in the genome).
+    pub patches: PatchTopo,
+    /// For each topo index, `true` iff that node is a patch matcher. Drives the
+    /// forward/backward branch.
+    pub is_patch_node: Vec<bool>,
+    /// For each topo index, index into `patches.node_indices` if it's a patch
+    /// matcher; ignored otherwise. Avoids a search in the hot path.
+    pub patch_slot: Vec<u32>,
     pub pre_activations: Vec<f32>,
     pub post_activations: Vec<f32>,
     pub gradients: Vec<f32>,
@@ -187,6 +238,46 @@ impl Network {
 
         let connection_count = connections.len();
 
+        // Compile patch-matcher nodes.
+        let mut patches = PatchTopo::new();
+        let mut is_patch_node = vec![false; node_count];
+        let mut patch_slot = vec![0u32; node_count];
+
+        // Build genome_node_idx_map: node id -> index in genome.nodes
+        let genome_node_idx_map: HashMap<u32, usize> = genome
+            .nodes
+            .iter()
+            .enumerate()
+            .map(|(i, n)| (n.id, i))
+            .collect();
+
+        // Walk patch nodes in topo order so node_indices is ascending.
+        for (topo_idx, &node_id) in topo_order.iter().enumerate() {
+            let genome_idx = genome_node_idx_map[&node_id];
+            let node = &genome.nodes[genome_idx];
+            if let Some(p) = &node.patch {
+                let start = patches.entries.len() as u32;
+                for (k, &input_id) in p.indices.iter().enumerate() {
+                    // input_id must be the id of an Input node (topo position 0..input_count).
+                    // Look up its topo position; for Input nodes this is just its id since
+                    // inputs occupy contiguous IDs 0..input_count.
+                    let input_topo = node_index[&input_id] as u32;
+                    patches.entries.push(PatchEntry {
+                        input_topo_idx: input_topo,
+                        weight: p.weights[k],
+                    });
+                }
+                let end = patches.entries.len() as u32;
+                let slot = patches.node_indices.len() as u32;
+                patches.node_indices.push(topo_idx as u32);
+                patches.ranges.push((start, end));
+                patches.biases.push(p.bias);
+                patches.genome_node_indices.push(genome_idx as u32);
+                is_patch_node[topo_idx] = true;
+                patch_slot[topo_idx] = slot;
+            }
+        }
+
         Network {
             input_count,
             output_count,
@@ -197,6 +288,9 @@ impl Network {
             connections,
             conn_ranges,
             genome_conn_indices,
+            patches,
+            is_patch_node,
+            patch_slot,
             pre_activations: vec![0.0; node_count],
             post_activations: vec![0.0; node_count],
             gradients: vec![0.0; node_count],
@@ -207,9 +301,22 @@ impl Network {
     }
 
     /// Write trained weights back to the genome for crossover/mutation.
+    /// Updates both connection weights and any patch-matcher weights/biases.
     pub fn write_weights_to_genome(&self, genome: &mut Genome) {
         for (conn, &genome_idx) in self.connections.iter().zip(self.genome_conn_indices.iter()) {
             genome.connections[genome_idx as usize].weight = conn.weight;
+        }
+        // Patch weights/bias write-back.
+        for (p, &node_idx) in self.patches.node_indices.iter().enumerate() {
+            let _ = node_idx; // topo position, only used for forward
+            let genome_idx = self.patches.genome_node_indices[p] as usize;
+            let (start, end) = self.patches.ranges[p];
+            if let Some(patch) = genome.nodes[genome_idx].patch.as_mut() {
+                for (k, entry_i) in (start..end).enumerate() {
+                    patch.weights[k] = self.patches.entries[entry_i as usize].weight;
+                }
+                patch.bias = self.patches.biases[p];
+            }
         }
     }
 }

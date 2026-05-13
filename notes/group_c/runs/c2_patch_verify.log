@@ -1,0 +1,9 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.02s
+     Running `target/release/group_c_patch_verify`
+=== Group C / C2: patch-matcher verification ===
+N_PATCHES=320  PATCH_SIDE=5  EPOCHS=3  LR=0.050  SEED=0xc2
+Train: 50000  Test: 10000
+Network: 1115 nodes (320 patches), 3210 connections, 8000 patch entries
+  epoch 1/3  test_acc = 0.9628
+  epoch 2/3  test_acc = 0.9649
+  epoch 3/3  test_acc = 0.9664

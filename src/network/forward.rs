@@ -20,13 +20,27 @@ impl Network {
 
         // Hidden + output nodes: weighted-sum computation
         for i in self.input_bias_count..self.node_count {
-            let (start, end) = unsafe { *self.conn_ranges.get_unchecked(i) };
             let mut sum = 0.0f32;
-            for j in start..end {
-                unsafe {
-                    let conn = self.connections.get_unchecked(j);
-                    sum += *self.post_activations.get_unchecked(conn.from_idx as usize)
-                        * conn.weight;
+            if unsafe { *self.is_patch_node.get_unchecked(i) } {
+                // Patch matcher: fan-in is by pixel index, weights inline in PatchTopo.
+                let slot = unsafe { *self.patch_slot.get_unchecked(i) } as usize;
+                let (start, end) = unsafe { *self.patches.ranges.get_unchecked(slot) };
+                sum = unsafe { *self.patches.biases.get_unchecked(slot) };
+                for j in start as usize..end as usize {
+                    unsafe {
+                        let entry = self.patches.entries.get_unchecked(j);
+                        sum += *self.post_activations.get_unchecked(entry.input_topo_idx as usize)
+                            * entry.weight;
+                    }
+                }
+            } else {
+                let (start, end) = unsafe { *self.conn_ranges.get_unchecked(i) };
+                for j in start..end {
+                    unsafe {
+                        let conn = self.connections.get_unchecked(j);
+                        sum += *self.post_activations.get_unchecked(conn.from_idx as usize)
+                            * conn.weight;
+                    }
                 }
             }
             unsafe {

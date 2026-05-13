@@ -41,9 +41,22 @@ impl Activation {
     }
 }
 
+/// Per-node fan-in parameters for patch-matcher nodes. When `Some`, the
+/// node's pre-activation is `bias + Σ weights[k] * input[indices[k]]`
+/// (indices reference the input layer directly) and the node MUST NOT
+/// have any incoming `ConnectionGene`.
+#[derive(Clone, Debug)]
+pub struct PatchParams {
+    pub indices: Vec<u32>,
+    pub weights: Vec<f32>,
+    pub bias: f32,
+}
+
 #[derive(Clone, Debug)]
 pub struct NodeGene {
     pub id: u32,
     pub kind: NodeKind,
     pub activation: Activation,
+    /// `Some` for patch-matcher hidden nodes; `None` for scalar nodes.
+    pub patch: Option<PatchParams>,
 }

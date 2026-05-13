@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use super::connection::ConnectionGene;
 use super::genome::Genome;
 use super::innovation::InnovationTracker;
-use super::node::{Activation, NodeGene, NodeKind};
+use super::node::{Activation, NodeGene, NodeKind, PatchParams};
 
 pub struct MutationConfig {
     pub add_connection_prob: f32,
@@ -20,6 +20,16 @@ pub struct MutationConfig {
     pub toggle_connection_prob: f32,
     pub remove_connection_prob: f32,
     pub mutate_activation_prob: f32,
+    /// Chance of inserting a new patch-matcher node feeding a random non-input target.
+    pub add_patch_prob: f32,
+    /// Chance of running per-patch index reassignment.
+    pub mutate_patch_indices_prob: f32,
+    /// When index mutation fires, per-index probability of swapping that index.
+    pub per_patch_index_swap_prob: f32,
+    /// Image width for spatial patch initialization in `add_patch_matcher`.
+    pub patch_img_width: u32,
+    /// Default side length for newly-added patches.
+    pub patch_side: u32,
 }
 
 impl Default for MutationConfig {
@@ -34,6 +44,12 @@ impl Default for MutationConfig {
             toggle_connection_prob: 0.01,
             remove_connection_prob: 0.05,
             mutate_activation_prob: 0.10,
+            // Patch mutations off by default — existing scalar-NEAT path unchanged.
+            add_patch_prob: 0.0,
+            mutate_patch_indices_prob: 0.0,
+            per_patch_index_swap_prob: 0.02,
+            patch_img_width: 28,
+            patch_side: 5,
         }
     }
 }
@@ -155,6 +171,7 @@ pub fn add_node(
         id: new_node_id,
         kind: NodeKind::Hidden,
         activation: Activation::ReLU,
+        patch: None,
     });
 
     // Connection from old_from -> new_node with weight 1.0 (preserves behavior)
@@ -248,6 +265,112 @@ pub fn mutate_activation(genome: &mut Genome, rng: &mut impl Rng) {
     genome.nodes[idx].activation = new_act;
 }
 
+/// Insert a new patch-matcher node feeding a random non-input target.
+/// The patch's indices are a contiguous `patch_side × patch_side` spatial box
+/// at a random top-left; weights are He-initialized; bias is 0.
+pub fn add_patch_matcher(
+    genome: &mut Genome,
+    tracker: &mut InnovationTracker,
+    config: &MutationConfig,
+    rng: &mut impl Rng,
+) -> bool {
+    // Pick a target node: any non-input, non-bias, non-patch node.
+    let targets: Vec<u32> = genome
+        .nodes
+        .iter()
+        .filter(|n| {
+            !matches!(n.kind, NodeKind::Input | NodeKind::Bias) && n.patch.is_none()
+        })
+        .map(|n| n.id)
+        .collect();
+    if targets.is_empty() {
+        return false;
+    }
+    let &target = targets.choose(rng).unwrap();
+
+    // Input count = number of NodeKind::Input nodes; assumed to be 0..input_count.
+    let input_count = genome
+        .nodes
+        .iter()
+        .filter(|n| n.kind == NodeKind::Input)
+        .count() as u32;
+    let img_w = config.patch_img_width;
+    debug_assert!(img_w * img_w <= input_count, "patch_img_width too large for input count");
+
+    let side = config.patch_side.max(1);
+    let max_top = img_w.saturating_sub(side);
+    let top = if max_top == 0 { 0 } else { rng.random_range(0..=max_top) };
+    let left = if max_top == 0 { 0 } else { rng.random_range(0..=max_top) };
+
+    let area = (side * side) as usize;
+    let mut indices = Vec::with_capacity(area);
+    for r in 0..side {
+        let row = top + r;
+        for c in 0..side {
+            indices.push(row * img_w + (left + c));
+        }
+    }
+    let he_std = (2.0 / area as f32).sqrt();
+    let weights: Vec<f32> = (0..area).map(|_| gaussian(rng) * he_std).collect();
+
+    let pid = tracker.allocate_patch_node_id();
+    genome.nodes.push(NodeGene {
+        id: pid,
+        kind: NodeKind::Hidden,
+        activation: Activation::ReLU,
+        patch: Some(PatchParams { indices, weights, bias: 0.0 }),
+    });
+
+    let innov = tracker.get_connection_innovation(pid, target);
+    let head_weight = gaussian(rng) * 0.1;
+    genome.connections.push(ConnectionGene {
+        innovation: innov,
+        from_node: pid,
+        to_node: target,
+        weight: head_weight,
+        enabled: true,
+    });
+    genome.connections.sort_by_key(|c| c.innovation);
+    true
+}
+
+/// For each patch-matcher node, with `per_patch_index_swap_prob` per index,
+/// swap that index for a random pixel not currently in the patch.
+pub fn mutate_patch_indices(genome: &mut Genome, config: &MutationConfig, rng: &mut impl Rng) {
+    let input_count = genome
+        .nodes
+        .iter()
+        .filter(|n| n.kind == NodeKind::Input)
+        .count() as u32;
+    if input_count == 0 {
+        return;
+    }
+    for node in genome.nodes.iter_mut() {
+        let Some(p) = node.patch.as_mut() else { continue };
+        let used: HashSet<u32> = p.indices.iter().copied().collect();
+        let candidates: Vec<u32> = (0..input_count).filter(|i| !used.contains(i)).collect();
+        if candidates.is_empty() {
+            continue;
+        }
+        for k in 0..p.indices.len() {
+            if rng.random::<f32>() < config.per_patch_index_swap_prob {
+                let &new_idx = candidates.choose(rng).unwrap();
+                p.indices[k] = new_idx;
+                // Reset the weight at this position — old weight was tuned for old pixel.
+                let area = p.indices.len() as f32;
+                let he_std = (2.0 / area).sqrt();
+                p.weights[k] = gaussian(rng) * he_std;
+            }
+        }
+    }
+}
+
+fn gaussian(rng: &mut impl Rng) -> f32 {
+    let u1: f32 = rng.random::<f32>().max(1e-12);
+    let u2: f32 = rng.random::<f32>();
+    (-2.0 * u1.ln()).sqrt() * (std::f32::consts::TAU * u2).cos()
+}
+
 /// Apply mutations to a genome with configured probabilities.
 pub fn mutate(
     genome: &mut Genome,
@@ -272,5 +395,11 @@ pub fn mutate(
     }
     if rng.random::<f32>() < config.mutate_activation_prob {
         mutate_activation(genome, rng);
+    }
+    if rng.random::<f32>() < config.add_patch_prob {
+        add_patch_matcher(genome, tracker, config, rng);
+    }
+    if rng.random::<f32>() < config.mutate_patch_indices_prob {
+        mutate_patch_indices(genome, config, rng);
     }
 }

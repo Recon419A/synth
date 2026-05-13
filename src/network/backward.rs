@@ -25,19 +25,38 @@ impl Network {
             };
             let delta = unsafe { *self.gradients.get_unchecked(ni) } * act_deriv;
 
-            let (start, end) = unsafe { *self.conn_ranges.get_unchecked(ni) };
-            for j in start..end {
+            if unsafe { *self.is_patch_node.get_unchecked(ni) } {
+                // Patch matcher: update inline weights and bias. No upstream
+                // gradient propagation — patch fan-in is from the input layer
+                // and inputs have no learnable predecessors.
+                let slot = unsafe { *self.patch_slot.get_unchecked(ni) } as usize;
+                let (start, end) = unsafe { *self.patches.ranges.get_unchecked(slot) };
                 unsafe {
-                    let conn = self.connections.get_unchecked_mut(j);
-                    let from_idx = conn.from_idx as usize;
-                    let old_weight = conn.weight;
+                    *self.patches.biases.get_unchecked_mut(slot) -= learning_rate * delta;
+                }
+                for j in start as usize..end as usize {
+                    unsafe {
+                        let entry = self.patches.entries.get_unchecked_mut(j);
+                        let input_idx = entry.input_topo_idx as usize;
+                        let dw = delta * *self.post_activations.get_unchecked(input_idx);
+                        entry.weight -= learning_rate * dw;
+                    }
+                }
+            } else {
+                let (start, end) = unsafe { *self.conn_ranges.get_unchecked(ni) };
+                for j in start..end {
+                    unsafe {
+                        let conn = self.connections.get_unchecked_mut(j);
+                        let from_idx = conn.from_idx as usize;
+                        let old_weight = conn.weight;
 
-                    // Propagate gradient upstream
-                    *self.gradients.get_unchecked_mut(from_idx) += delta * old_weight;
+                        // Propagate gradient upstream
+                        *self.gradients.get_unchecked_mut(from_idx) += delta * old_weight;
 
-                    // SGD weight update (inline)
-                    let dw = delta * *self.post_activations.get_unchecked(from_idx);
-                    conn.weight -= learning_rate * dw;
+                        // SGD weight update (inline)
+                        let dw = delta * *self.post_activations.get_unchecked(from_idx);
+                        conn.weight -= learning_rate * dw;
+                    }
                 }
             }
         }

@@ -52,4 +52,14 @@ impl InnovationTracker {
     pub fn current_innovation(&self) -> u32 {
         self.next_innovation
     }
+
+    /// Allocate a fresh node ID for a patch-matcher node. Unlike
+    /// `get_node_id_for_split`, this is unconditional — every call returns a
+    /// new ID. Used for seeded patch genomes where ID-deduping across genomes
+    /// in a generation doesn't help (each genome's patches are independent).
+    pub fn allocate_patch_node_id(&mut self) -> u32 {
+        let id = self.next_node_id;
+        self.next_node_id += 1;
+        id
+    }
 }

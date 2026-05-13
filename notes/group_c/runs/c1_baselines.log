@@ -1,0 +1,57 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+     Running `target/release/group_c_baselines`
+=== Group C / C1: 4-way joint MLP baselines ===
+Datasets: MNIST + Fashion + KMNIST + EMNIST-balanced (77 classes)
+train_fraction=0.833  epochs=3  lr=0.0100→0.0010
+
+Loading datasets...
+  train: 244000 examples   test: 48800 examples
+  test breakdown: mnist=10000  fashion=10000  kmnist=10000  emnist=18800
+
+--- arch [64] ---
+    seed=0xc1 arch=[64] epoch=1/3  test=0.6605  m=0.8481 f=0.6998 k=0.6825 e=0.5281
+    seed=0xc1 arch=[64] epoch=2/3  test=0.7197  m=0.8899 f=0.7643 k=0.7455 e=0.5916
+    seed=0xc1 arch=[64] epoch=3/3  test=0.7599  m=0.9020 f=0.7917 k=0.7994 e=0.6464
+  seed=0xc1  test=0.7599  m=0.9020 f=0.7917 k=0.7994 e=0.6464  conn=55245
+    seed=0xc2 arch=[64] epoch=1/3  test=0.6593  m=0.8528 f=0.7160 k=0.6946 e=0.5074
+    seed=0xc2 arch=[64] epoch=2/3  test=0.7193  m=0.8980 f=0.7398 k=0.7439 e=0.6004
+    seed=0xc2 arch=[64] epoch=3/3  test=0.7520  m=0.9157 f=0.7607 k=0.7874 e=0.6415
+  seed=0xc2  test=0.7520  m=0.9157 f=0.7607 k=0.7874 e=0.6415  conn=55245
+    seed=0xc3 arch=[64] epoch=1/3  test=0.6547  m=0.8382 f=0.6723 k=0.7034 e=0.5218
+    seed=0xc3 arch=[64] epoch=2/3  test=0.7263  m=0.8903 f=0.7225 k=0.7793 e=0.6129
+    seed=0xc3 arch=[64] epoch=3/3  test=0.7615  m=0.9041 f=0.7715 k=0.8071 e=0.6560
+  seed=0xc3  test=0.7615  m=0.9041 f=0.7715 k=0.8071 e=0.6560  conn=55245
+
+--- arch [128] ---
+    seed=0xc1 arch=[128] epoch=1/3  test=0.6815  m=0.8708 f=0.6975 k=0.7413 e=0.5404
+    seed=0xc1 arch=[128] epoch=2/3  test=0.7387  m=0.9116 f=0.7494 k=0.8005 e=0.6083
+    seed=0xc1 arch=[128] epoch=3/3  test=0.7764  m=0.9226 f=0.7929 k=0.8278 e=0.6624
+  seed=0xc1  test=0.7764  m=0.9226 f=0.7929 k=0.8278 e=0.6624  conn=110413
+    seed=0xc2 arch=[128] epoch=1/3  test=0.6823  m=0.8719 f=0.6966 k=0.7568 e=0.5343
+    seed=0xc2 arch=[128] epoch=2/3  test=0.7382  m=0.9174 f=0.7286 k=0.7992 e=0.6155
+    seed=0xc2 arch=[128] epoch=3/3  test=0.7780  m=0.9211 f=0.7878 k=0.8310 e=0.6685
+  seed=0xc2  test=0.7780  m=0.9211 f=0.7878 k=0.8310 e=0.6685  conn=110413
+    seed=0xc3 arch=[128] epoch=1/3  test=0.6679  m=0.8574 f=0.7126 k=0.6926 e=0.5302
+    seed=0xc3 arch=[128] epoch=2/3  test=0.7256  m=0.9145 f=0.7058 k=0.7804 e=0.6064
+    seed=0xc3 arch=[128] epoch=3/3  test=0.7663  m=0.9113 f=0.7603 k=0.8172 e=0.6653
+  seed=0xc3  test=0.7663  m=0.9113 f=0.7603 k=0.8172 e=0.6653  conn=110413
+
+--- arch [128, 64] ---
+    seed=0xc1 arch=[128, 64] epoch=1/3  test=0.0699  m=0.1074 f=0.1023 k=0.1159 e=0.0081
+    seed=0xc1 arch=[128, 64] epoch=2/3  test=0.4052  m=0.7214 f=0.4948 k=0.4192 e=0.1820
+    seed=0xc1 arch=[128, 64] epoch=3/3  test=0.5955  m=0.8461 f=0.6719 k=0.6296 e=0.4034
+  seed=0xc1  test=0.5955  m=0.8461 f=0.6719 k=0.6296 e=0.4034  conn=113741
+    seed=0xc2 arch=[128, 64] epoch=1/3  test=0.0456  m=0.0000 f=0.1021 k=0.1203 e=0.0000
+    seed=0xc2 arch=[128, 64] epoch=2/3  test=0.0485  m=0.1064 f=0.0000 k=0.1302 e=0.0000
+    seed=0xc2 arch=[128, 64] epoch=3/3  test=0.0689  m=0.1063 f=0.1073 k=0.1225 e=0.0000
+  seed=0xc2  test=0.0689  m=0.1063 f=0.1073 k=0.1225 e=0.0000  conn=113741
+    seed=0xc3 arch=[128, 64] epoch=1/3  test=0.0571  m=0.2784 f=0.0000 k=0.0001 e=0.0000
+    seed=0xc3 arch=[128, 64] epoch=2/3  test=0.1681  m=0.4611 f=0.2610 k=0.0223 e=0.0404
+    seed=0xc3 arch=[128, 64] epoch=3/3  test=0.4021  m=0.7903 f=0.5305 k=0.2830 e=0.1907
+  seed=0xc3  test=0.4021  m=0.7903 f=0.5305 k=0.2830 e=0.1907  conn=113741
+
+=== Summary (mean ± std over 3 seeds) ===
+          arch      overall        mnist      fashion       kmnist       emnist
+          [64]  0.758±0.005  0.907±0.007  0.775±0.016  0.798±0.010  0.648±0.007
+         [128]  0.774±0.006  0.918±0.006  0.780±0.018  0.825±0.007  0.665±0.003
+     [128, 64]  0.355±0.266  0.581±0.412  0.437±0.294  0.345±0.259  0.198±0.202

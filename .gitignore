@@ -4,3 +4,4 @@
 /.cargo
 perf.data
 perf.data.old
+.claude/

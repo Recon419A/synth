@@ -56,13 +56,24 @@ pub fn crossover(parent_a: &Genome, parent_b: &Genome, rng: &mut impl Rng) -> Ge
         }
     }
 
-    // Build child nodes from fitter parent, falling back to parent_b for missing hidden nodes
+    // Build child nodes from fitter parent, falling back to parent_b for missing hidden nodes.
+    // For matching patch nodes (both parents have a node with the same id and patch.is_some()),
+    // randomly inherit the patch params from either parent — analogous to how matching
+    // Connection genes are picked.
     let mut child_nodes = Vec::new();
     let b_node_map: std::collections::HashMap<u32, _> =
         parent_b.nodes.iter().map(|n| (n.id, n)).collect();
     for node in &parent_a.nodes {
         if needed_ids.contains(&node.id) {
-            child_nodes.push(node.clone());
+            let mut chosen = node.clone();
+            if chosen.patch.is_some() {
+                if let Some(b_node) = b_node_map.get(&node.id) {
+                    if b_node.patch.is_some() && rng.random::<f32>() < 0.5 {
+                        chosen.patch = b_node.patch.clone();
+                    }
+                }
+            }
+            child_nodes.push(chosen);
         }
     }
     // Add any hidden nodes from parent_b that we need but parent_a doesn't have
