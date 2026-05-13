@@ -294,3 +294,85 @@ The under-capacities are well-targeted by Group B's task-conditional findings: M
 ### Connection prune signal is dead at default settings
 
 Across all C5* runs, `avg_conn` is essentially flat: 5005/9933/19790/39502 for seed 64/128/256/512. `remove_connection_prob=0.05` per-genome-per-gen produces <1% disable rate over the run. Lottery-ticket evolution can't function here. Fixed in C6 with a new `per_conn_remove_prob` (per-connection, per-generation independent draws).
+
+---
+
+## C6: Per-connection pruning from seed 256
+
+**Date**: 2026-05-13
+**Setup**: same as C4 with `N_SEED_PATCHES=256` and `PER_CONN_REMOVE_PROB=0.005` (per-conn, per-gen independent draws). Seed 50657.
+
+**Result** (top-5 test):
+
+| id | fitness | test | M | F | K | E | patches | conn |
+|--|--:|--:|--:|--:|--:|--:|--:|--:|
+| 611 | 0.8579 | 0.8516 | 0.9636 | 0.8570 | 0.8912 | 0.7681 | 257 | 18,996 |
+| 647 | 0.8578 | 0.8521 | 0.9621 | 0.8579 | 0.8893 | 0.7708 | 257 | 18,939 |
+| 587 | 0.8542 | **0.8537** | 0.9614 | 0.8582 | 0.8916 | 0.7739 | 256 | 19,221 |
+| 565 | 0.8534 | 0.8535 | 0.9627 | 0.8559 | 0.8925 | 0.7734 | 257 | 19,030 |
+| 727 | 0.8531 | 0.8509 | 0.9633 | 0.8571 | 0.8887 | 0.7677 | 257 | 19,081 |
+
+Top-5 mean **85.24%**, conn **19,053** (vs C5c's 85.72% / 19,790).
+
+**Trade**: −0.5pp accuracy for −4% connections over 50 generations. Pruning is mechanistically functional but the gain is small.
+
+### Why so little pruning even at 0.5% per-conn-per-gen?
+
+Expected disables per individual per gen: 20K × 0.005 = 100. Observed avg_conn drop: ~25/gen. The other ~75/gen are being resurrected.
+
+Mechanism: NEAT crossover treats `enabled` as part of the matching ConnectionGene and inherits the value 50/50 from either parent. If parent A has the connection disabled (after pruning) and parent B has it enabled, the child gets one or the other with equal probability. So at every breeding step, ~half of new prunes are undone.
+
+For real lottery-ticket compression you'd want **sticky-disabled crossover**: a connection is enabled in the child iff it's enabled in *both* parents (or in the fitter parent only, etc). That would let pruning accumulate generation over generation. With the current crossover, the effective per-gen prune rate is roughly `per_conn_remove_prob × (1 - crossover_resurrection)`, and the resurrection fraction is large.
+
+### Takeaway
+
+The seed-size lever (C5b/C5c/C5d) absolutely dominates the prune lever (C6) for this configuration. At seed 256 with prune, you get to ~85.2%; at seed 256 with no prune, you get to ~85.7%; at seed 512 with no prune, you get to 87.1%. **Bigger initial population beats trying to compress.** Sticky-disabled crossover might change this verdict; deferred.
+
+---
+
+## C7: Macro `add_patch_burst` from seed 64
+
+**Date**: 2026-05-13
+**Setup**: same as C4 with `ADD_PATCH_BURST_PROB=0.20`, `ADD_PATCH_BURST_COUNT=8`. New mutation `add_patch_burst` inserts 8 patches at once (all head_weight=0) when the per-generation gate fires. Tests whether the per-+1 fitness-noise floor can be sidestepped with macro architectural jumps.
+
+**Result** (top-5 test):
+
+| id | fitness | test | M | F | K | E | patches | conn |
+|--|--:|--:|--:|--:|--:|--:|--:|--:|
+| 750 | 0.8244 | 0.7574 | 0.8977 | 0.8109 | 0.7906 | 0.6368 | 65 | 5,006 |
+| 767 | 0.8233 | 0.7570 | 0.8972 | 0.8094 | 0.7869 | 0.6387 | 65 | 5,008 |
+| 732 | 0.8186 | **0.7576** | 0.8968 | 0.8095 | 0.7906 | 0.6385 | 65 | 5,007 |
+| 709 | 0.8170 | 0.7585 | 0.8978 | 0.8085 | 0.7909 | 0.6405 | 65 | 5,007 |
+| 774 | 0.8165 | 0.7539 | 0.8978 | 0.8083 | 0.7832 | 0.6327 | 64 | 5,005 |
+
+Top-5 mean **75.69%** — essentially indistinguishable from C3/C4/C5a (~75-76%).
+
+Crucially, **top individuals all stayed at 64-65 patches** while `avg_patches` rose to 77.2 by gen 49. The bursts *are* firing (avg climbs from 64 → 77) but the resulting macro-mutants don't reach the top of the population — selection prefers their 64-patch peers.
+
+### Why macro adds also fail
+
+Even with head_weight=0 making the insertion behavior-preserving, the 8 new patches are *cold* — random indices, random internal weights. They contribute nothing useful initially. Their host individual now has 72 patches consuming compute capacity but only 64 trained. In the next 10K-step training window the new patches start to train, but they can't catch the maturity of the original 64. Fitness of the 72-patch host is at or slightly below the 64-patch peers, so selection prefers the original.
+
+### Pattern across all "evolve patch count" attempts
+
+| Experiment | Per-gen patch delta | Top patches | Top test |
+|--|--|--:|--:|
+| C3 (add 0.05, head N(0,.1)) | +1 conditional | 64 | 0.759 |
+| C4 (add 0.05, head 0) | +1 conditional | 64-66 | 0.749 |
+| C5a (add 0.20, head 0) | +1 conditional × 4 rate | 65-67 | 0.752 |
+| C7 (burst 8, head 0) | +8 conditional | 64-65 | 0.757 |
+| C5b (seed 128, no add) | 0 | 128 | **0.824** |
+| C5c (seed 256, no add) | 0 | 256 | **0.857** |
+| C5d (seed 512, no add) | 0 | 512 | **0.871** |
+
+Patch count is **not** evolvable on this 50-gen × 10K-step budget. The structural problem isn't insertion mechanics — it's that fresh patches need training time, and selection happens before they get it. Patches that don't yet contribute drag their host below mature-only peers.
+
+### What would unblock patch-count evolution?
+
+Three plausible mechanisms, none implemented:
+
+1. **Pre-trained patch insertions.** Add patches whose indices and weights are sampled from a successful template (e.g., a random translation of an existing patch in the same genome). The new patch contributes immediately because its features are aligned to known-useful ones.
+2. **Speciation that protects newcomers.** Ecological niching where individuals with similar topology compete *only* within their niche. A 72-patch individual competes with other 72-patch individuals, not against 64s. This is exactly what NEAT speciation does in classic implementations — and it's also Group B's "ecological niche" hypothesis. Worth testing.
+3. **Longer generation windows.** If `evolve_interval = 100K` instead of `10K`, new patches have 10× more training time before they're judged. May or may not help — depends on whether 100K steps is enough for an 8-patch cohort to catch the 64-patch crowd.
+
+For the typed-species hypothesis, this means **the right way to evolve patch count is by ecological speciation, not direct fitness-driven mutation**. C8 should test this.

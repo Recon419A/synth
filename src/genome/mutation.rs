@@ -35,6 +35,12 @@ pub struct MutationConfig {
     /// with connection count, unlike `remove_connection_prob` (per-genome).
     /// Use to actually exercise the lottery-ticket pattern.
     pub per_conn_remove_prob: f32,
+    /// Per-generation chance of firing a *burst* add: insert `add_patch_burst_count`
+    /// patch matchers at once (instead of `add_patch_matcher`'s single insertion).
+    /// Tests whether macro architectural jumps can sidestep the per-+1 fitness-noise
+    /// floor that traps the system at the initial patch count (see C4/C5a journal).
+    pub add_patch_burst_prob: f32,
+    pub add_patch_burst_count: u32,
 }
 
 impl Default for MutationConfig {
@@ -58,6 +64,9 @@ impl Default for MutationConfig {
             // Per-connection pruning off by default. Pair with `remove_connection_prob = 0`
             // when using this to avoid double-counting.
             per_conn_remove_prob: 0.0,
+            // Macro patch additions off by default.
+            add_patch_burst_prob: 0.0,
+            add_patch_burst_count: 8,
         }
     }
 }
@@ -369,6 +378,24 @@ pub fn add_patch_matcher(
     true
 }
 
+/// Insert `add_patch_burst_count` patch matchers at once. Same per-patch
+/// initialization as `add_patch_matcher`. Returns how many were actually
+/// added (could be 0 if no valid targets exist).
+pub fn add_patch_burst(
+    genome: &mut Genome,
+    tracker: &mut InnovationTracker,
+    config: &MutationConfig,
+    rng: &mut impl Rng,
+) -> u32 {
+    let mut added = 0u32;
+    for _ in 0..config.add_patch_burst_count {
+        if add_patch_matcher(genome, tracker, config, rng) {
+            added += 1;
+        }
+    }
+    added
+}
+
 /// For each patch-matcher node, with `per_patch_index_swap_prob` per index,
 /// swap that index for a random pixel not currently in the patch.
 pub fn mutate_patch_indices(genome: &mut Genome, config: &MutationConfig, rng: &mut impl Rng) {
@@ -433,6 +460,9 @@ pub fn mutate(
     }
     if rng.random::<f32>() < config.add_patch_prob {
         add_patch_matcher(genome, tracker, config, rng);
+    }
+    if rng.random::<f32>() < config.add_patch_burst_prob {
+        add_patch_burst(genome, tracker, config, rng);
     }
     if rng.random::<f32>() < config.mutate_patch_indices_prob {
         mutate_patch_indices(genome, config, rng);
