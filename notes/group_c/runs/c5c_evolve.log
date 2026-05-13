@@ -1,0 +1,69 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+     Running `target/release/group_c_evolve`
+=== Group C: patch-evolved population ===
+POP_SIZE=50  STEPS=500000  BATCH=100  LR=0.050→0.005  N_SEED_PATCHES=256  PATCH_SIDE=5  ADD_PATCH_PROB=0.050  SEED=0xc5c1
+
+Loading datasets...
+  mnist    train=50000  test=10000
+  fashion  train=50000  test=10000
+  kmnist   train=50000  test=10000
+  emnist   train=94000  test=18800
+
+Seeded population: 50 individuals, 1118 nodes / 19789 connections each
+step   10000  gen   0  lr=0.0491  best_fit=0.6465 avg_fit=0.6265  best_patches=256 avg_patches=256.0  best_conn=19789 avg_conn=19789
+step   20000  gen   1  lr=0.0482  best_fit=0.7410 avg_fit=0.7173  best_patches=256 avg_patches=256.0  best_conn=19789 avg_conn=19789
+step   30000  gen   2  lr=0.0473  best_fit=0.7366 avg_fit=0.7131  best_patches=256 avg_patches=256.0  best_conn=19789 avg_conn=19789
+step   40000  gen   3  lr=0.0464  best_fit=0.7436 avg_fit=0.7201  best_patches=256 avg_patches=256.0  best_conn=19789 avg_conn=19789
+step   50000  gen   4  lr=0.0455  best_fit=0.7484 avg_fit=0.7248  best_patches=256 avg_patches=256.0  best_conn=19789 avg_conn=19789
+step   60000  gen   5  lr=0.0446  best_fit=0.7732 avg_fit=0.7560  best_patches=256 avg_patches=256.0  best_conn=19789 avg_conn=19789
+step   70000  gen   6  lr=0.0437  best_fit=0.8084 avg_fit=0.7816  best_patches=256 avg_patches=256.0  best_conn=19789 avg_conn=19789
+step   80000  gen   7  lr=0.0428  best_fit=0.8097 avg_fit=0.7876  best_patches=256 avg_patches=256.0  best_conn=19789 avg_conn=19789
+step   90000  gen   8  lr=0.0419  best_fit=0.8245 avg_fit=0.8023  best_patches=256 avg_patches=256.0  best_conn=19789 avg_conn=19789
+step  100000  gen   9  lr=0.0410  best_fit=0.7955 avg_fit=0.7685  best_patches=256 avg_patches=256.0  best_conn=19789 avg_conn=19789
+step  110000  gen  10  lr=0.0401  best_fit=0.8096 avg_fit=0.7980  best_patches=256 avg_patches=256.1  best_conn=19789 avg_conn=19789
+step  120000  gen  11  lr=0.0392  best_fit=0.7850 avg_fit=0.7723  best_patches=256 avg_patches=256.1  best_conn=19789 avg_conn=19789
+step  130000  gen  12  lr=0.0383  best_fit=0.8059 avg_fit=0.7887  best_patches=256 avg_patches=256.1  best_conn=19789 avg_conn=19789
+step  140000  gen  13  lr=0.0374  best_fit=0.8376 avg_fit=0.8264  best_patches=256 avg_patches=256.1  best_conn=19789 avg_conn=19789
+step  150000  gen  14  lr=0.0365  best_fit=0.8264 avg_fit=0.8151  best_patches=256 avg_patches=256.1  best_conn=19789 avg_conn=19789
+step  160000  gen  15  lr=0.0356  best_fit=0.8076 avg_fit=0.7938  best_patches=256 avg_patches=256.0  best_conn=19790 avg_conn=19789
+step  170000  gen  16  lr=0.0347  best_fit=0.8216 avg_fit=0.8076  best_patches=256 avg_patches=256.0  best_conn=19790 avg_conn=19789
+step  180000  gen  17  lr=0.0338  best_fit=0.8232 avg_fit=0.8138  best_patches=256 avg_patches=256.0  best_conn=19789 avg_conn=19789
+step  190000  gen  18  lr=0.0329  best_fit=0.8367 avg_fit=0.8252  best_patches=256 avg_patches=256.0  best_conn=19790 avg_conn=19790
+step  200000  gen  19  lr=0.0320  best_fit=0.8220 avg_fit=0.8070  best_patches=256 avg_patches=256.0  best_conn=19789 avg_conn=19790
+step  210000  gen  20  lr=0.0311  best_fit=0.8451 avg_fit=0.8357  best_patches=256 avg_patches=256.0  best_conn=19789 avg_conn=19790
+step  220000  gen  21  lr=0.0302  best_fit=0.8245 avg_fit=0.8169  best_patches=256 avg_patches=256.0  best_conn=19791 avg_conn=19790
+step  230000  gen  22  lr=0.0293  best_fit=0.8623 avg_fit=0.8474  best_patches=256 avg_patches=256.1  best_conn=19789 avg_conn=19790
+step  240000  gen  23  lr=0.0284  best_fit=0.8343 avg_fit=0.8234  best_patches=256 avg_patches=256.0  best_conn=19790 avg_conn=19790
+step  250000  gen  24  lr=0.0275  best_fit=0.8413 avg_fit=0.8290  best_patches=256 avg_patches=256.0  best_conn=19791 avg_conn=19790
+step  260000  gen  25  lr=0.0266  best_fit=0.8249 avg_fit=0.8138  best_patches=256 avg_patches=256.0  best_conn=19791 avg_conn=19790
+step  270000  gen  26  lr=0.0257  best_fit=0.8634 avg_fit=0.8502  best_patches=256 avg_patches=256.0  best_conn=19790 avg_conn=19790
+step  280000  gen  27  lr=0.0248  best_fit=0.8467 avg_fit=0.8370  best_patches=256 avg_patches=256.0  best_conn=19791 avg_conn=19790
+step  290000  gen  28  lr=0.0239  best_fit=0.8084 avg_fit=0.7985  best_patches=256 avg_patches=256.1  best_conn=19789 avg_conn=19790
+step  300000  gen  29  lr=0.0230  best_fit=0.8522 avg_fit=0.8440  best_patches=256 avg_patches=256.1  best_conn=19790 avg_conn=19790
+step  310000  gen  30  lr=0.0221  best_fit=0.8514 avg_fit=0.8353  best_patches=256 avg_patches=256.2  best_conn=19791 avg_conn=19790
+step  320000  gen  31  lr=0.0212  best_fit=0.8442 avg_fit=0.8330  best_patches=256 avg_patches=256.1  best_conn=19790 avg_conn=19790
+step  330000  gen  32  lr=0.0203  best_fit=0.8741 avg_fit=0.8619  best_patches=256 avg_patches=256.1  best_conn=19790 avg_conn=19790
+step  340000  gen  33  lr=0.0194  best_fit=0.8598 avg_fit=0.8500  best_patches=256 avg_patches=256.1  best_conn=19790 avg_conn=19790
+step  350000  gen  34  lr=0.0185  best_fit=0.8260 avg_fit=0.8105  best_patches=256 avg_patches=256.2  best_conn=19789 avg_conn=19790
+step  360000  gen  35  lr=0.0176  best_fit=0.8714 avg_fit=0.8573  best_patches=256 avg_patches=256.1  best_conn=19790 avg_conn=19790
+step  370000  gen  36  lr=0.0167  best_fit=0.8697 avg_fit=0.8605  best_patches=256 avg_patches=256.1  best_conn=19790 avg_conn=19790
+step  380000  gen  37  lr=0.0158  best_fit=0.8476 avg_fit=0.8350  best_patches=256 avg_patches=256.2  best_conn=19790 avg_conn=19790
+step  390000  gen  38  lr=0.0149  best_fit=0.8499 avg_fit=0.8386  best_patches=256 avg_patches=256.2  best_conn=19791 avg_conn=19790
+step  400000  gen  39  lr=0.0140  best_fit=0.8505 avg_fit=0.8375  best_patches=256 avg_patches=256.2  best_conn=19791 avg_conn=19790
+step  410000  gen  40  lr=0.0131  best_fit=0.8735 avg_fit=0.8653  best_patches=256 avg_patches=256.3  best_conn=19791 avg_conn=19790
+step  420000  gen  41  lr=0.0122  best_fit=0.8693 avg_fit=0.8617  best_patches=256 avg_patches=256.2  best_conn=19790 avg_conn=19790
+step  430000  gen  42  lr=0.0113  best_fit=0.8661 avg_fit=0.8568  best_patches=256 avg_patches=256.2  best_conn=19789 avg_conn=19790
+step  440000  gen  43  lr=0.0104  best_fit=0.8550 avg_fit=0.8459  best_patches=257 avg_patches=256.2  best_conn=19790 avg_conn=19790
+step  450000  gen  44  lr=0.0095  best_fit=0.8728 avg_fit=0.8646  best_patches=256 avg_patches=256.3  best_conn=19790 avg_conn=19790
+step  460000  gen  45  lr=0.0086  best_fit=0.8451 avg_fit=0.8300  best_patches=257 avg_patches=256.3  best_conn=19792 avg_conn=19790
+step  470000  gen  46  lr=0.0077  best_fit=0.8757 avg_fit=0.8669  best_patches=256 avg_patches=256.3  best_conn=19790 avg_conn=19790
+step  480000  gen  47  lr=0.0068  best_fit=0.8574 avg_fit=0.8466  best_patches=256 avg_patches=256.4  best_conn=19791 avg_conn=19790
+step  490000  gen  48  lr=0.0059  best_fit=0.8706 avg_fit=0.8598  best_patches=256 avg_patches=256.4  best_conn=19789 avg_conn=19791
+step  500000  gen  49  lr=0.0050  best_fit=0.8952 avg_fit=0.8843  best_patches=256 avg_patches=256.5  best_conn=19790 avg_conn=19791
+
+=== Cross-evaluation on test sets ===
+  id=  661 fit=0.8952  test=0.8577  m=0.9647 f=0.8629 k=0.9026 e=0.7740  patches=256 conn=19790
+  id=  762 fit=0.8942  test=0.8573  m=0.9656 f=0.8615 k=0.9020 e=0.7737  patches=256 conn=19790
+  id=  732 fit=0.8932  test=0.8565  m=0.9655 f=0.8607 k=0.9010 e=0.7726  patches=256 conn=19790
+  id=  664 fit=0.8916  test=0.8585  m=0.9653 f=0.8596 k=0.9054 e=0.7762  patches=256 conn=19789
+  id=  744 fit=0.8907  test=0.8560  m=0.9653 f=0.8620 k=0.9006 e=0.7711  patches=256 conn=19790

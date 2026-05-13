@@ -30,6 +30,11 @@ pub struct MutationConfig {
     pub patch_img_width: u32,
     /// Default side length for newly-added patches.
     pub patch_side: u32,
+    /// Per-connection per-generation disable probability. Independent draw for
+    /// every enabled connection — total prunes per individual per gen scale
+    /// with connection count, unlike `remove_connection_prob` (per-genome).
+    /// Use to actually exercise the lottery-ticket pattern.
+    pub per_conn_remove_prob: f32,
 }
 
 impl Default for MutationConfig {
@@ -50,6 +55,9 @@ impl Default for MutationConfig {
             per_patch_index_swap_prob: 0.02,
             patch_img_width: 28,
             patch_side: 5,
+            // Per-connection pruning off by default. Pair with `remove_connection_prob = 0`
+            // when using this to avoid double-counting.
+            per_conn_remove_prob: 0.0,
         }
     }
 }
@@ -224,6 +232,29 @@ pub fn toggle_connection(genome: &mut Genome, rng: &mut impl Rng) {
     }
     let idx = rng.random_range(0..genome.connections.len());
     genome.connections[idx].enabled = !genome.connections[idx].enabled;
+}
+
+/// Per-connection independent prune. Every enabled connection rolls a separate
+/// `per_conn_remove_prob` to disable. Unlike `remove_connection` (one disable
+/// per genome per call), expected disables scale with the connection count —
+/// suitable for the lottery-ticket regime where the genome starts massively
+/// over-parameterized.
+pub fn prune_connections_per_conn(
+    genome: &mut Genome,
+    config: &MutationConfig,
+    rng: &mut impl Rng,
+) -> usize {
+    if config.per_conn_remove_prob <= 0.0 {
+        return 0;
+    }
+    let mut disabled = 0;
+    for conn in &mut genome.connections {
+        if conn.enabled && rng.random::<f32>() < config.per_conn_remove_prob {
+            conn.enabled = false;
+            disabled += 1;
+        }
+    }
+    disabled
 }
 
 /// Disable a random enabled connection (pruning mutation).
@@ -405,5 +436,10 @@ pub fn mutate(
     }
     if rng.random::<f32>() < config.mutate_patch_indices_prob {
         mutate_patch_indices(genome, config, rng);
+    }
+    // Per-connection pruning — fires every generation when enabled (no outer gate),
+    // each connection's disable is an independent draw.
+    if config.per_conn_remove_prob > 0.0 {
+        prune_connections_per_conn(genome, config, rng);
     }
 }

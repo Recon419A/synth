@@ -210,3 +210,87 @@ C5b is **+5.0pp over `[128]` MLP at 11× fewer connections**, and **+6.5pp over 
 ### Next: C5c
 
 Seed 256 patches and re-run. If C5c continues climbing, the joint task wants even more capacity and we should be running large initial seeds + pruning (lottery ticket pattern). If C5c plateaus at C5b's number, 128 is approximately right for this 50-individual / 500K-step / 4-way config.
+
+---
+
+## C5c: Larger seed (256 patches)
+
+**Date**: 2026-05-13
+**Setup**: same as C4, `N_SEED_PATCHES=256`, seed 50625.
+
+**Result** (top-5 test):
+
+| id | fitness | test | M | F | K | E | patches | conn |
+|--|--:|--:|--:|--:|--:|--:|--:|--:|
+| 661 | 0.8952 | 0.8577 | 0.9647 | 0.8629 | 0.9026 | 0.7740 | 256 | 19,790 |
+| 762 | 0.8942 | 0.8573 | 0.9656 | 0.8615 | 0.9020 | 0.7737 | 256 | 19,790 |
+| 732 | 0.8932 | 0.8565 | 0.9655 | 0.8607 | 0.9010 | 0.7726 | 256 | 19,790 |
+| 664 | 0.8916 | **0.8585** | 0.9653 | 0.8596 | 0.9054 | 0.7762 | 256 | 19,789 |
+| 744 | 0.8907 | 0.8560 | 0.9653 | 0.8620 | 0.9006 | 0.7711 | 256 | 19,790 |
+
+Top-5 mean **85.72%**, best 85.85%. Still climbing but the curve is flattening.
+
+### Capacity scaling (C3/C4 + C5a/C5b/C5c)
+
+| Patches | Conn | Test | ΔTest from prior | MNIST | Fashion | KMNIST | EMNIST |
+|--:|--:|--:|--:|--:|--:|--:|--:|
+| 64 (C3) | 5K | 0.759 | — | 0.908 | 0.803 | 0.789 | 0.641 |
+| 128 (C5b) | 10K | 0.824 | +6.5pp | 0.950 | 0.827 | 0.864 | 0.735 |
+| 256 (C5c) | 20K | 0.857 | +3.6pp | 0.965 | 0.863 | 0.905 | 0.776 |
+
+Each 2× in patches costs 2× connections and gives ~half the prior gain. Returns are diminishing but not yet near zero. MNIST is essentially saturated at 96.5%; Fashion / KMNIST / EMNIST still have headroom compared to Group B's single-task ceilings (~88% / ~96% / ~82%).
+
+### Connection pruning is dead
+
+`best_conn=19790` and `avg_conn=19790` for almost all of C5c. With `remove_connection_prob=0.05` *per-genome* per generation (rather than per-connection), only ~125 disable events fire across the entire 50-gen × 50-pop run, against ~19,800 connections. Effective prune rate <1%. The lottery-ticket hypothesis can't be tested at this prune rate.
+
+### Next
+
+- **C5d** — seed 512 (one more doubling); find the plateau.
+- **C6** — bump `remove_connection_prob` to a per-connection rate. Test whether evolution can compress a 256/512-seeded population back down.
+- **C7** — macro-mutation: an `add_patch_burst` that adds 8-16 patches at once. Tests whether the per-+1 fitness-noise problem can be sidestepped by larger jumps.
+
+---
+
+## C5d: Larger seed (512 patches)
+
+**Date**: 2026-05-13
+**Setup**: same as C4, `N_SEED_PATCHES=512`, seed 50641.
+
+**Result** (top-5 test):
+
+| id | fitness | test | M | F | K | E | patches | conn |
+|--|--:|--:|--:|--:|--:|--:|--:|--:|
+| 750 | 0.8865 | 0.8709 | 0.9706 | 0.8639 | 0.9220 | 0.7943 | 513 | 39,502 |
+| 570 | 0.8838 | **0.8738** | 0.9719 | 0.8697 | 0.9223 | 0.7980 | 513 | 39,502 |
+| 784 | 0.8837 | 0.8690 | 0.9685 | 0.8653 | 0.9166 | 0.7928 | 512 | 39,501 |
+| 772 | 0.8831 | 0.8716 | 0.9698 | 0.8674 | 0.9199 | 0.7959 | 513 | 39,501 |
+| 748 | 0.8828 | 0.8715 | 0.9698 | 0.8674 | 0.9209 | 0.7952 | 513 | 39,502 |
+
+Top-5 mean **87.14%**, best 87.38%.
+
+### Capacity scaling — log-linear with halving gains
+
+| Patches | Conn | Test | ΔTest from prior |
+|--:|--:|--:|--:|
+| 64 (C3) | 5K | 0.759 | — |
+| 128 (C5b) | 10K | 0.824 | +6.5pp |
+| 256 (C5c) | 20K | 0.857 | +3.3pp |
+| 512 (C5d) | 40K | 0.871 | +1.4pp |
+
+Each doubling roughly halves the gain. Extrapolated asymptote ~88% — the 4-way joint task's practical ceiling at this LR/steps configuration with a single linear classifier on top of patches. 1024 patches would project to +0.7pp.
+
+### Per-dataset comparison to Group B single-task ceilings
+
+| Task | C5d acc | Group B single-task best | Gap |
+|--|--:|--:|--:|
+| MNIST | 0.972 | ~0.987 ([128] MLP), ~0.997 ([128,64]) | 1.5pp (need depth) |
+| Fashion | 0.870 | ~0.88 | ~1pp (near ceiling) |
+| KMNIST | 0.922 | ~0.957 (M=64 multilayer) | 3.5pp (depth or geom) |
+| EMNIST | 0.798 | ~0.826 (M=0) | 2.8pp (more patches) |
+
+The under-capacities are well-targeted by Group B's task-conditional findings: MNIST and KMNIST want depth, EMNIST wants more raw patches. The patches-only architecture has a structural ceiling that depth would help break.
+
+### Connection prune signal is dead at default settings
+
+Across all C5* runs, `avg_conn` is essentially flat: 5005/9933/19790/39502 for seed 64/128/256/512. `remove_connection_prob=0.05` per-genome-per-gen produces <1% disable rate over the run. Lottery-ticket evolution can't function here. Fixed in C6 with a new `per_conn_remove_prob` (per-connection, per-generation independent draws).

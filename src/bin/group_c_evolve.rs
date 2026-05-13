@@ -192,12 +192,13 @@ fn main() {
     let n_seed_patches = env_u32("N_SEED_PATCHES", 64);
     let total_steps = env_u64("TOTAL_STEPS", 500_000);
     let add_patch_prob = env_f32("ADD_PATCH_PROB", 0.05);
+    let per_conn_remove_prob = env_f32("PER_CONN_REMOVE_PROB", 0.0);
     let seed = env_u64("SEED", 0xC301);
 
     println!("=== Group C: patch-evolved population ===");
     println!(
-        "POP_SIZE={}  STEPS={}  BATCH={}  LR={:.3}→{:.3}  N_SEED_PATCHES={}  PATCH_SIDE={}  ADD_PATCH_PROB={:.3}  SEED={:#x}",
-        POP_SIZE, total_steps, BATCH_SIZE, LR_START, LR_END, n_seed_patches, PATCH_SIDE, add_patch_prob, seed,
+        "POP_SIZE={}  STEPS={}  BATCH={}  LR={:.3}→{:.3}  N_SEED_PATCHES={}  PATCH_SIDE={}  ADD_PATCH_PROB={:.3}  PER_CONN_REMOVE_PROB={:.4}  SEED={:#x}",
+        POP_SIZE, total_steps, BATCH_SIZE, LR_START, LR_END, n_seed_patches, PATCH_SIDE, add_patch_prob, per_conn_remove_prob, seed,
     );
 
     let mut rng = StdRng::seed_from_u64(seed);
@@ -259,6 +260,7 @@ fn main() {
     evolution.mutation.toggle_connection_prob = 0.0;
     evolution.mutation.mutate_activation_prob = 0.0;
     evolution.mutation.add_patch_prob = add_patch_prob;
+    evolution.mutation.per_conn_remove_prob = per_conn_remove_prob;
     evolution.mutation.mutate_patch_indices_prob = 0.30;
     evolution.mutation.per_patch_index_swap_prob = 0.02;
     evolution.mutation.patch_img_width = IMG_WIDTH;
