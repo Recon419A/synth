@@ -1,0 +1,48 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+     Running `target/release/group_c_niche_growth`
+=== Group C / D2: patch-count evolution inside niches ===
+POP=50 STEPS=300000 SEED_PATCHES=128 ADD_PATCH=0.10 BURST(4)=0.05
+
+Loading datasets...
+  mnist    train=50000  test=10000
+  fashion  train=50000  test=10000
+  kmnist   train=50000  test=10000
+  emnist   train=94000  test=18800
+
+=== niche: mnist (ratios [1.0, 0.0, 0.0, 0.0]) ===
+  [mnist] step   30000 gen   2 lr=0.0455 best_fit=0.9342 avg_fit=0.9135  best_patches=129 avg_patches=128.3
+  [mnist] step   60000 gen   5 lr=0.0410 best_fit=0.9498 avg_fit=0.9374  best_patches=128 avg_patches=128.5
+  [mnist] step   90000 gen   8 lr=0.0365 best_fit=0.9371 avg_fit=0.9234  best_patches=128 avg_patches=128.5
+  [mnist] step  120000 gen  11 lr=0.0320 best_fit=0.9457 avg_fit=0.9338  best_patches=128 avg_patches=128.9
+  [mnist] step  150000 gen  14 lr=0.0275 best_fit=0.9587 avg_fit=0.9481  best_patches=128 avg_patches=128.4
+  [mnist] step  180000 gen  17 lr=0.0230 best_fit=0.9590 avg_fit=0.9529  best_patches=128 avg_patches=128.8
+  [mnist] step  210000 gen  20 lr=0.0185 best_fit=0.9675 avg_fit=0.9580  best_patches=128 avg_patches=128.5
+  [mnist] step  240000 gen  23 lr=0.0140 best_fit=0.9636 avg_fit=0.9532  best_patches=128 avg_patches=129.1
+  [mnist] step  270000 gen  26 lr=0.0095 best_fit=0.9692 avg_fit=0.9619  best_patches=128 avg_patches=128.6
+  [mnist] step  300000 gen  29 lr=0.0050 best_fit=0.9697 avg_fit=0.9641  best_patches=129 avg_patches=128.7
+  [mnist] id=  465 fit=0.9697 test=0.1983 m=0.9676 f=0.0000 k=0.0000 e=0.0000  patches=129 conn=9934
+  [mnist] id=  452 fit=0.9695 test=0.1984 m=0.9682 f=0.0000 k=0.0000 e=0.0000  patches=128 conn=9933
+  [mnist] id=  371 fit=0.9687 test=0.1984 m=0.9681 f=0.0000 k=0.0000 e=0.0000  patches=128 conn=9933
+  [mnist] total dangling connections pruned by crossover: 0
+
+=== niche: fashion (ratios [0.0, 1.0, 0.0, 0.0]) ===
+  [fashion] step   30000 gen   2 lr=0.0455 best_fit=0.8131 avg_fit=0.7978  best_patches=128 avg_patches=128.1
+  [fashion] step   60000 gen   5 lr=0.0410 best_fit=0.8594 avg_fit=0.8471  best_patches=128 avg_patches=128.2
+  [fashion] step   90000 gen   8 lr=0.0365 best_fit=0.8583 avg_fit=0.8381  best_patches=128 avg_patches=128.3
+  [fashion] step  120000 gen  11 lr=0.0320 best_fit=0.8620 avg_fit=0.8487  best_patches=128 avg_patches=128.1
+  [fashion] step  150000 gen  14 lr=0.0275 best_fit=0.8714 avg_fit=0.8580  best_patches=128 avg_patches=128.1
+  [fashion] step  180000 gen  17 lr=0.0230 best_fit=0.8606 avg_fit=0.8502  best_patches=128 avg_patches=128.0
+  [fashion] step  210000 gen  20 lr=0.0185 best_fit=0.8585 avg_fit=0.8489  best_patches=129 avg_patches=128.3
+  [fashion] step  240000 gen  23 lr=0.0140 best_fit=0.8802 avg_fit=0.8699  best_patches=128 avg_patches=128.7
+  [fashion] step  270000 gen  26 lr=0.0095 best_fit=0.8938 avg_fit=0.8866  best_patches=128 avg_patches=129.0
+  [fashion] step  300000 gen  29 lr=0.0050 best_fit=0.8837 avg_fit=0.8719  best_patches=129 avg_patches=128.7
+  [fashion] id=  482 fit=0.8837 test=0.1780 m=0.0000 f=0.8688 k=0.0000 e=0.0000  patches=129 conn=9935
+  [fashion] id=  465 fit=0.8823 test=0.1780 m=0.0000 f=0.8685 k=0.0000 e=0.0000  patches=129 conn=9934
+  [fashion] id=  430 fit=0.8805 test=0.1780 m=0.0000 f=0.8688 k=0.0000 e=0.0000  patches=129 conn=9934
+  [fashion] total dangling connections pruned by crossover: 0
+
+=== niche: kmnist (ratios [0.0, 0.0, 1.0, 0.0]) ===
+
+thread 'main' (124572) panicked at src/network/phenotype.rs:209:35:
+no entry found for key
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

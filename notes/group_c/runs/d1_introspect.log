@@ -1,0 +1,79 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+     Running `target/release/group_c_introspect`
+=== Group C / D1: per-patch introspection ===
+
+Loading datasets...
+  mnist    train=50000  test=10000
+  fashion  train=50000  test=10000
+  kmnist   train=50000  test=10000
+  emnist   train=94000  test=18800
+
+=== niche: mnist (ratios [1.0, 0.0, 0.0, 0.0]) ===
+  [mnist] step   30000 gen   2 lr=0.0455 best_fit=0.9347 avg_fit=0.9097
+  [mnist] step   60000 gen   5 lr=0.0410 best_fit=0.9366 avg_fit=0.9233
+  [mnist] step   90000 gen   8 lr=0.0365 best_fit=0.9495 avg_fit=0.9352
+  [mnist] step  120000 gen  11 lr=0.0320 best_fit=0.9596 avg_fit=0.9506
+  [mnist] step  150000 gen  14 lr=0.0275 best_fit=0.9315 avg_fit=0.9243
+  [mnist] step  180000 gen  17 lr=0.0230 best_fit=0.9458 avg_fit=0.9388
+  [mnist] step  210000 gen  20 lr=0.0185 best_fit=0.9533 avg_fit=0.9478
+  [mnist] step  240000 gen  23 lr=0.0140 best_fit=0.9663 avg_fit=0.9541
+  [mnist] step  270000 gen  26 lr=0.0095 best_fit=0.9559 avg_fit=0.9514
+  [mnist] step  300000 gen  29 lr=0.0050 best_fit=0.9712 avg_fit=0.9671
+  [mnist] top id=448 fit=0.9712 test=0.1988 m=0.9701 f=0.0000 k=0.0000 e=0.0000
+  [mnist] wrote notes/group_c/runs/d1/mnist_patches.pgm, notes/group_c/runs/d1/mnist_coverage.pgm, notes/group_c/runs/d1/mnist_popcoverage.pgm
+
+=== niche: fashion (ratios [0.0, 1.0, 0.0, 0.0]) ===
+  [fashion] step   30000 gen   2 lr=0.0455 best_fit=0.8197 avg_fit=0.8018
+  [fashion] step   60000 gen   5 lr=0.0410 best_fit=0.8375 avg_fit=0.8224
+  [fashion] step   90000 gen   8 lr=0.0365 best_fit=0.8653 avg_fit=0.8506
+  [fashion] step  120000 gen  11 lr=0.0320 best_fit=0.8631 avg_fit=0.8498
+  [fashion] step  150000 gen  14 lr=0.0275 best_fit=0.8747 avg_fit=0.8636
+  [fashion] step  180000 gen  17 lr=0.0230 best_fit=0.8757 avg_fit=0.8678
+  [fashion] step  210000 gen  20 lr=0.0185 best_fit=0.8583 avg_fit=0.8454
+  [fashion] step  240000 gen  23 lr=0.0140 best_fit=0.8708 avg_fit=0.8599
+  [fashion] step  270000 gen  26 lr=0.0095 best_fit=0.8797 avg_fit=0.8671
+  [fashion] step  300000 gen  29 lr=0.0050 best_fit=0.8621 avg_fit=0.8514
+  [fashion] top id=377 fit=0.8621 test=0.1772 m=0.0000 f=0.8647 k=0.0000 e=0.0000
+  [fashion] wrote notes/group_c/runs/d1/fashion_patches.pgm, notes/group_c/runs/d1/fashion_coverage.pgm, notes/group_c/runs/d1/fashion_popcoverage.pgm
+
+=== niche: kmnist (ratios [0.0, 0.0, 1.0, 0.0]) ===
+  [kmnist] step   30000 gen   2 lr=0.0455 best_fit=0.8761 avg_fit=0.8479
+  [kmnist] step   60000 gen   5 lr=0.0410 best_fit=0.8737 avg_fit=0.8563
+  [kmnist] step   90000 gen   8 lr=0.0365 best_fit=0.8946 avg_fit=0.8806
+  [kmnist] step  120000 gen  11 lr=0.0320 best_fit=0.9012 avg_fit=0.8840
+  [kmnist] step  150000 gen  14 lr=0.0275 best_fit=0.9109 avg_fit=0.8978
+  [kmnist] step  180000 gen  17 lr=0.0230 best_fit=0.9051 avg_fit=0.8949
+  [kmnist] step  210000 gen  20 lr=0.0185 best_fit=0.9090 avg_fit=0.9012
+  [kmnist] step  240000 gen  23 lr=0.0140 best_fit=0.9189 avg_fit=0.9099
+  [kmnist] step  270000 gen  26 lr=0.0095 best_fit=0.9162 avg_fit=0.9113
+  [kmnist] step  300000 gen  29 lr=0.0050 best_fit=0.9244 avg_fit=0.9187
+  [kmnist] top id=466 fit=0.9244 test=0.1848 m=0.0000 f=0.0000 k=0.9017 e=0.0000
+  [kmnist] wrote notes/group_c/runs/d1/kmnist_patches.pgm, notes/group_c/runs/d1/kmnist_coverage.pgm, notes/group_c/runs/d1/kmnist_popcoverage.pgm
+
+=== niche: emnist (ratios [0.0, 0.0, 0.0, 1.0]) ===
+  [emnist] step   30000 gen   2 lr=0.0455 best_fit=0.6564 avg_fit=0.6258
+  [emnist] step   60000 gen   5 lr=0.0410 best_fit=0.6741 avg_fit=0.6570
+  [emnist] step   90000 gen   8 lr=0.0365 best_fit=0.7163 avg_fit=0.6922
+  [emnist] step  120000 gen  11 lr=0.0320 best_fit=0.7545 avg_fit=0.7307
+  [emnist] step  150000 gen  14 lr=0.0275 best_fit=0.7580 avg_fit=0.7427
+  [emnist] step  180000 gen  17 lr=0.0230 best_fit=0.7627 avg_fit=0.7434
+  [emnist] step  210000 gen  20 lr=0.0185 best_fit=0.7900 avg_fit=0.7596
+  [emnist] step  240000 gen  23 lr=0.0140 best_fit=0.7727 avg_fit=0.7605
+  [emnist] step  270000 gen  26 lr=0.0095 best_fit=0.7492 avg_fit=0.7381
+  [emnist] step  300000 gen  29 lr=0.0050 best_fit=0.7874 avg_fit=0.7736
+  [emnist] top id=378 fit=0.7874 test=0.2989 m=0.0000 f=0.0000 k=0.0000 e=0.7757
+  [emnist] wrote notes/group_c/runs/d1/emnist_patches.pgm, notes/group_c/runs/d1/emnist_coverage.pgm, notes/group_c/runs/d1/emnist_popcoverage.pgm
+
+=== niche: mixed (ratios [0.25, 0.25, 0.25, 0.25]) ===
+  [mixed] step   30000 gen   2 lr=0.0455 best_fit=0.7066 avg_fit=0.6708
+  [mixed] step   60000 gen   5 lr=0.0410 best_fit=0.7527 avg_fit=0.7376
+  [mixed] step   90000 gen   8 lr=0.0365 best_fit=0.7951 avg_fit=0.7680
+  [mixed] step  120000 gen  11 lr=0.0320 best_fit=0.7892 avg_fit=0.7670
+  [mixed] step  150000 gen  14 lr=0.0275 best_fit=0.7973 avg_fit=0.7751
+  [mixed] step  180000 gen  17 lr=0.0230 best_fit=0.8034 avg_fit=0.7888
+  [mixed] step  210000 gen  20 lr=0.0185 best_fit=0.8228 avg_fit=0.8051
+  [mixed] step  240000 gen  23 lr=0.0140 best_fit=0.8184 avg_fit=0.8058
+  [mixed] step  270000 gen  26 lr=0.0095 best_fit=0.8446 avg_fit=0.8340
+  [mixed] step  300000 gen  29 lr=0.0050 best_fit=0.8278 avg_fit=0.8193
+  [mixed] top id=464 fit=0.8278 test=0.8135 m=0.9434 f=0.8280 k=0.8524 e=0.7161
+  [mixed] wrote notes/group_c/runs/d1/mixed_patches.pgm, notes/group_c/runs/d1/mixed_coverage.pgm, notes/group_c/runs/d1/mixed_popcoverage.pgm

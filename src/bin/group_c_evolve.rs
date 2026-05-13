@@ -139,6 +139,7 @@ fn build_population(
             n_seed_patches,
             PATCH_SIDE,
             init,
+            0,
             tracker,
             rng,
         );

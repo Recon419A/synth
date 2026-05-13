@@ -1,8 +1,17 @@
 use rand::Rng;
 use std::collections::HashSet;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::genome::Genome;
 use super::node::NodeKind;
+
+static DANGLING_PRUNES: AtomicUsize = AtomicUsize::new(0);
+
+/// How many dangling connections crossover has pruned so far in this process.
+/// If this stays at 0, the connection/node invariant holds across the run.
+pub fn dangling_prune_count() -> usize {
+    DANGLING_PRUNES.load(Ordering::Relaxed)
+}
 
 /// NEAT-style crossover. `parent_a` is the fitter parent.
 /// Matching genes: randomly inherited from either parent.
@@ -107,6 +116,24 @@ pub fn crossover(
         }
     }
     child_nodes.sort_by_key(|n| n.id);
+
+    // Defensive: drop any connection referencing a node not in child_nodes.
+    // This shouldn't happen given the invariants above (matching genes
+    // guarantee both parents have the from/to; disjoint A means parent_a
+    // has them) — but we've observed rare cases after many generations of
+    // patch evolution. Pruning is safe (the bad connection couldn't have
+    // contributed anyway) and the global counter lets us notice if this
+    // ever fires.
+    let node_ids: HashSet<u32> = child_nodes.iter().map(|n| n.id).collect();
+    let mut pruned = 0usize;
+    child_connections.retain(|c| {
+        let ok = node_ids.contains(&c.from_node) && node_ids.contains(&c.to_node);
+        if !ok { pruned += 1; }
+        ok
+    });
+    if pruned > 0 {
+        DANGLING_PRUNES.fetch_add(pruned, Ordering::Relaxed);
+    }
 
     Genome {
         nodes: child_nodes,

@@ -433,3 +433,65 @@ This satisfies the Group C charter and is the natural stopping point for this ph
 - **Patch *count* in niches**. Re-test add_patch + add_patch_burst inside niches (where competition is restricted to similar topologies). Group B's per-task data suggests EMNIST wants more patches than MNIST — would niching let evolution discover that?
 - **Cross-niche transfer.** Take the MNIST niche's best individual, transplant its patch geometry into a fresh genome, and train on Fashion. Does the geometry transfer cleanly, or does it need to re-evolve?
 - **What does each patch *look like*?** Per-patch visualization (which 25 pixels does it weight?) could show whether MNIST's niche has stroke-detector-like patches, KMNIST's niche has more arbitrary feature detectors, etc. Group B's mechanistic work (B31) related class-discriminability to evolved geometry — here we could do that empirically by mapping patches to their dominant input weights.
+
+---
+
+## D1: Per-patch introspection (Group C / Phase D)
+
+**Date**: 2026-05-13
+**Binary**: `src/bin/group_c_introspect.rs` (niches with patch-viz dump at end)
+**Hypothesis**: each niche's evolved patches should look different. MNIST should converge on stroke/edge-like patches concentrated near the digit; KMNIST should have spatially scattered, near-random patches. The C8 geometry signature (edge_frac) should manifest visually.
+
+**Setup**: same 5 niches as C8 (mnist, fashion, kmnist, emnist, mixed), 128 patches seeded 50/50 spatial+random, 300K steps per niche. At the end of each niche, dump three PGM files for the top individual:
+- `*_patches.pgm`: mosaic where each cell is a 28×28 weight map of one patch (signed grayscale, in-patch pixels brightness ∝ weight, out-of-patch pixels dark)
+- `*_coverage.pgm`: 28×28 heatmap of how often each input pixel is referenced across the individual's patches
+- `*_popcoverage.pgm`: same heatmap aggregated over the full population
+
+**Coverage stats** (from `group_c_analyze_pgm`):
+
+| Niche | Centroid (r, c) | Spread (r, c) | Center % | Edge % | Top-5%-pixel mass |
+|--|--|--|--:|--:|--:|
+| mnist | (13.97, 13.89) | (6.79, 7.21) | **37.1%** | 62.9% | 11.2% |
+| fashion | (13.44, 13.47) | (8.05, 8.16) | 23.6% | 76.4% | 10.5% |
+| kmnist | (13.66, 13.71) | (8.11, 8.16) | 23.8% | 76.2% | 10.5% |
+| emnist | (11.96, 12.30) | (7.19, 6.48) | **38.0%** | 62.0% | 11.7% |
+| mixed | (13.30, 13.67) | (6.88, 6.75) | 37.1% | 62.9% | 11.9% |
+
+A uniform random distribution would put 25% of mass in the 14×14 center region. MNIST (37%) and EMNIST (38%) concentrate well above uniform — selection preserved spatial 5×5 patches whose pixels cluster in the central region. Fashion (24%) and KMNIST (24%) are *at or below* uniform — selection drove the population to random-index patches that spread evenly across the image.
+
+This sharpens the C8 result: it's not just "edge_frac ≈ 1.0 vs 0.7" but a concrete map of *where* the patches concentrate.
+
+**EMNIST anisotropy**:
+- Centroid (11.96, 12.30) — offset from image center (13.5, 13.5) toward top-left
+- `col_std = 6.48 < row_std = 7.19` — significantly tighter horizontally than vertically
+
+EMNIST's printed letters/digits have central vertical strokes; the discriminative pixels live in a horizontally-tight, slightly-above-center band. Patches concentrate there. This is consistent with Group B B33 (EMNIST follows the rectangular wide-preference: 3×9 wide patches beat 9×3 tall).
+
+**Per-task accuracy** (rerun confirms C8 — D1 wasn't intended as a fresh accuracy run but matches within noise):
+
+| Niche | D1 own-task test | C8 own-task test |
+|--|--:|--:|
+| mnist | 97.0% | 96.8% |
+| fashion | 86.5% | 86.9% |
+| kmnist | 90.2% | 90.2% |
+| emnist | 77.6% | 78.3% |
+| mixed | 81.4% | 78.8% |
+
+### What D1 adds beyond C8
+
+C8 showed each niche evolves to a different aggregate geometry (edge_frac). D1 measures *what region of the input space* each niche's patches concentrate on, and visualizes the patches themselves. The two findings agree and the EMNIST anisotropy is a new, sharper signal: the niche evolved patches biased toward a specific band of the image consistent with the data's class-discriminative geometry.
+
+PGM files are in `notes/group_c/runs/d1/*.pgm`. Mosaic files are ~110KB each (16-col × 8-row grid of 28×28 weight maps with 1-pixel borders); coverage and population-coverage are 784-byte 28×28 heatmaps.
+
+---
+
+## D-prep: bugfix pass (silent-no-op connections, sticky-disabled crossover, dead-patch compilation, cycle-breaking sanitize)
+
+Four invariant fixes landed before D2 to keep long-running experiments safe:
+
+1. **`add_connection` excludes patch nodes as targets.** Patches' fan-in is via `PatchTopo.indices`; a `ConnectionGene` targeting a patch is silently ignored by the forward pass but inflates `connection_count`. Earlier Group C runs accumulated a small number of these inert connections.
+2. **Sticky-disabled crossover** (NEAT-classic 0.75 rule, exposed as `EvolutionConfig.disable_inheritance_prob`, default 0.0). When a matching connection gene has one parent disabled and the other enabled, the child inherits disabled with this probability. Lets pruning accumulate across generations instead of getting undone by the lesser parent's `enabled = true` half the time. Default 0.0 preserves prior behavior.
+3. **Dead-patch compilation skip.** Patches with zero enabled outgoing connections are no longer added to `PatchTopo`; the topo position still computes via the empty `conn_ranges` loop (yielding 0). Saves a tiny amount of compute and keeps `PatchTopo` reflecting "live" patches.
+4. **`Genome::sanitize()`** drops connections referencing absent nodes *and* breaks cycles in the enabled subgraph by iteratively disabling one inter-cycle edge per pass. Called at the end of `mutate()` as a defensive guard. Without it, D2 panics during phenotype compilation: Kahn's topo sort leaves cycle-trapped nodes out of `topo_order`, then a connection referencing one of them indexes into the incomplete `node_index` and triggers a `no entry found for key` panic at `phenotype.rs:209`.
+
+The cycle introduction mechanism (still incompletely characterized) involves crossover combining matching connection genes from both parents whose enabled/disabled patterns are individually acyclic but together close a cycle. `sanitize()` is the principled fix; identifying the exact cycle-creating gene combination is open work.

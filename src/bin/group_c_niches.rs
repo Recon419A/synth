@@ -118,7 +118,7 @@ fn build_population(
         let init = if i % 2 == 0 { PatchInit::Spatial } else { PatchInit::Random };
         let genome = Genome::new_with_patches(
             INPUT_COUNT, OUTPUT_COUNT, IMG_WIDTH, n_seed_patches, PATCH_SIDE,
-            init, tracker, rng,
+            init, 0, tracker, rng,
         );
         individuals.push(Individual::from_genome(genome, i as u32, FITNESS_WINDOW, N_DATASETS));
     }

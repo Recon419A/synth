@@ -483,4 +483,8 @@ pub fn mutate(
     if config.per_conn_remove_prob > 0.0 {
         prune_connections_per_conn(genome, config, rng);
     }
+    // Defensive sanitization — should be a no-op by construction, but a
+    // belt-and-braces guard against any mutation/crossover-induced
+    // invariant violations.
+    let _ = genome.sanitize();
 }

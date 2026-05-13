@@ -85,6 +85,7 @@ fn main() {
         N_PATCHES,
         PATCH_SIDE,
         PatchInit::Spatial,
+        0,
         &mut tracker,
         &mut rng,
     );

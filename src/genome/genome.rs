@@ -1,8 +1,20 @@
 use rand::Rng;
+use std::sync::atomic::AtomicUsize;
 
 use super::connection::ConnectionGene;
 use super::innovation::InnovationTracker;
 use super::node::{Activation, NodeGene, NodeKind, PatchParams};
+
+static DANGLING_DROPS: AtomicUsize = AtomicUsize::new(0);
+static CYCLE_BREAKS: AtomicUsize = AtomicUsize::new(0);
+
+pub fn sanitize_stats() -> (usize, usize) {
+    use std::sync::atomic::Ordering;
+    (
+        DANGLING_DROPS.load(Ordering::Relaxed),
+        CYCLE_BREAKS.load(Ordering::Relaxed),
+    )
+}
 
 #[derive(Clone, Debug)]
 pub struct Genome {
@@ -238,6 +250,57 @@ impl Genome {
         hidden_layers.iter().sum()
     }
 
+    /// Remove connections that reference nodes not present in `self.nodes`,
+    /// and disable connections that close a cycle in the enabled subgraph.
+    ///
+    /// Cycles can be introduced by NEAT crossover when two parents have a
+    /// matching pair of connection genes with different `enabled` states
+    /// that together would form a cycle. Each side acyclic individually;
+    /// child combines them and gets a cycle. The phenotype's Kahn topo
+    /// sort would then leave cycle-trapped nodes out of `topo_order` and
+    /// panic when compiling a connection that references them.
+    ///
+    /// Returns the number of corrections applied (dangling drops + cycle
+    /// edge disables).
+    pub fn sanitize(&mut self) -> usize {
+        // Drop dangling connections.
+        let ids: std::collections::HashSet<u32> = self.nodes.iter().map(|n| n.id).collect();
+        let before = self.connections.len();
+        self.connections.retain(|c| ids.contains(&c.from_node) && ids.contains(&c.to_node));
+        let dangling = before - self.connections.len();
+        if dangling > 0 {
+            DANGLING_DROPS.fetch_add(dangling, std::sync::atomic::Ordering::Relaxed);
+        }
+
+        // Iteratively break cycles by disabling one inter-cycle edge per pass.
+        let mut cycle_breaks = 0;
+        for _ in 0..256 {
+            let sorted = kahn_topo_set(self);
+            if sorted.len() == self.nodes.len() {
+                break;
+            }
+            // Find an enabled connection inside the cycle-trapped set and disable it.
+            let mut broke = false;
+            for c in self.connections.iter_mut() {
+                if c.enabled && !sorted.contains(&c.from_node) && !sorted.contains(&c.to_node) {
+                    c.enabled = false;
+                    cycle_breaks += 1;
+                    broke = true;
+                    break;
+                }
+            }
+            if !broke {
+                // Shouldn't happen — cycle-trapped nodes must have at least
+                // one enabled inter-cycle edge — but guard against infinite loops.
+                break;
+            }
+        }
+        if cycle_breaks > 0 {
+            CYCLE_BREAKS.fetch_add(cycle_breaks, std::sync::atomic::Ordering::Relaxed);
+        }
+        dangling + cycle_breaks
+    }
+
     /// Create a genome seeded with `n_patches` patch-matcher nodes feeding
     /// directly into the output layer (linear classifier on top).
     ///
@@ -258,6 +321,7 @@ impl Genome {
         n_patches: u32,
         patch_side: u32,
         patch_geom: PatchInit,
+        hidden_size: u32,
         tracker: &mut InnovationTracker,
         rng: &mut impl Rng,
     ) -> Self {
@@ -304,7 +368,20 @@ impl Genome {
             patch_ids.push(pid);
         }
 
-        // Output nodes, after patches.
+        // Optional scalar hidden layer between patches and outputs.
+        let hidden_start = nodes.last().map(|n| n.id + 1).unwrap_or(input_count + 1);
+        let mut hidden_ids: Vec<u32> = Vec::with_capacity(hidden_size as usize);
+        for h in 0..hidden_size {
+            nodes.push(NodeGene {
+                id: hidden_start + h,
+                kind: NodeKind::Hidden,
+                activation: Activation::ReLU,
+                patch: None,
+            });
+            hidden_ids.push(hidden_start + h);
+        }
+
+        // Output nodes.
         let output_start = nodes.last().map(|n| n.id + 1).unwrap_or(input_count + 1);
         for i in 0..output_count {
             nodes.push(NodeGene {
@@ -315,32 +392,86 @@ impl Genome {
             });
         }
 
-        // Fully-connect patches and bias to outputs.
-        let head_std = (2.0 / n_patches.max(1) as f32).sqrt();
         let mut connections = Vec::new();
-        for &pid in &patch_ids {
+
+        if hidden_size == 0 {
+            // Patches → outputs directly (existing behavior).
+            let head_std = (2.0 / n_patches.max(1) as f32).sqrt();
+            for &pid in &patch_ids {
+                for o in 0..output_count {
+                    let to = output_start + o;
+                    let innov = tracker.get_connection_innovation(pid, to);
+                    connections.push(ConnectionGene {
+                        innovation: innov,
+                        from_node: pid,
+                        to_node: to,
+                        weight: gaussian(rng) * head_std,
+                        enabled: true,
+                    });
+                }
+            }
+            // Bias → outputs.
             for o in 0..output_count {
                 let to = output_start + o;
-                let innov = tracker.get_connection_innovation(pid, to);
+                let innov = tracker.get_connection_innovation(bias_id, to);
                 connections.push(ConnectionGene {
                     innovation: innov,
-                    from_node: pid,
+                    from_node: bias_id,
                     to_node: to,
-                    weight: gaussian(rng) * head_std,
+                    weight: 0.0,
                     enabled: true,
                 });
             }
-        }
-        for o in 0..output_count {
-            let to = output_start + o;
-            let innov = tracker.get_connection_innovation(bias_id, to);
-            connections.push(ConnectionGene {
-                innovation: innov,
-                from_node: bias_id,
-                to_node: to,
-                weight: 0.0,
-                enabled: true,
-            });
+        } else {
+            // Patches → hidden, hidden → outputs, bias → hidden and outputs.
+            let patch_to_hidden_std = (2.0 / n_patches.max(1) as f32).sqrt();
+            for &pid in &patch_ids {
+                for &hid in &hidden_ids {
+                    let innov = tracker.get_connection_innovation(pid, hid);
+                    connections.push(ConnectionGene {
+                        innovation: innov,
+                        from_node: pid,
+                        to_node: hid,
+                        weight: gaussian(rng) * patch_to_hidden_std,
+                        enabled: true,
+                    });
+                }
+            }
+            let hidden_to_out_std = (2.0 / hidden_size.max(1) as f32).sqrt();
+            for &hid in &hidden_ids {
+                for o in 0..output_count {
+                    let to = output_start + o;
+                    let innov = tracker.get_connection_innovation(hid, to);
+                    connections.push(ConnectionGene {
+                        innovation: innov,
+                        from_node: hid,
+                        to_node: to,
+                        weight: gaussian(rng) * hidden_to_out_std,
+                        enabled: true,
+                    });
+                }
+            }
+            for &hid in &hidden_ids {
+                let innov = tracker.get_connection_innovation(bias_id, hid);
+                connections.push(ConnectionGene {
+                    innovation: innov,
+                    from_node: bias_id,
+                    to_node: hid,
+                    weight: 0.0,
+                    enabled: true,
+                });
+            }
+            for o in 0..output_count {
+                let to = output_start + o;
+                let innov = tracker.get_connection_innovation(bias_id, to);
+                connections.push(ConnectionGene {
+                    innovation: innov,
+                    from_node: bias_id,
+                    to_node: to,
+                    weight: 0.0,
+                    enabled: true,
+                });
+            }
         }
 
         connections.sort_by_key(|c| c.innovation);
@@ -383,4 +514,46 @@ fn random_indices(input_count: u32, k: usize, rng: &mut impl Rng) -> Vec<u32> {
     let mut all: Vec<u32> = (0..input_count).collect();
     all.shuffle(rng);
     all.into_iter().take(k).collect()
+}
+
+/// Run Kahn's topological sort over enabled connections and return the set of
+/// node IDs that were successfully processed. If the genome's enabled subgraph
+/// is acyclic, this is all of `self.nodes`. If there's a cycle, the cycle-
+/// trapped nodes are excluded.
+fn kahn_topo_set(genome: &Genome) -> std::collections::HashSet<u32> {
+    use std::collections::HashMap;
+    let mut in_degree: HashMap<u32, usize> = HashMap::new();
+    let mut successors: HashMap<u32, Vec<u32>> = HashMap::new();
+    for n in &genome.nodes {
+        in_degree.insert(n.id, 0);
+        successors.insert(n.id, Vec::new());
+    }
+    for c in &genome.connections {
+        if !c.enabled { continue; }
+        if let Some(d) = in_degree.get_mut(&c.to_node) {
+            *d += 1;
+        }
+        if let Some(s) = successors.get_mut(&c.from_node) {
+            s.push(c.to_node);
+        }
+    }
+    let mut queue: Vec<u32> = genome
+        .nodes
+        .iter()
+        .filter(|n| in_degree.get(&n.id).copied() == Some(0))
+        .map(|n| n.id)
+        .collect();
+    let mut sorted = std::collections::HashSet::new();
+    while let Some(node) = queue.pop() {
+        sorted.insert(node);
+        if let Some(succs) = successors.get(&node) {
+            for &succ in succs {
+                if let Some(d) = in_degree.get_mut(&succ) {
+                    *d -= 1;
+                    if *d == 0 { queue.push(succ); }
+                }
+            }
+        }
+    }
+    sorted
 }
