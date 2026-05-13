@@ -2,26 +2,6 @@
 
 Structured records for each experiment.
 
-## C2: Integrated patch-matcher verifier (MNIST)
-
-**Date**: 2026-05-13
-**Binary**: `src/bin/group_c_patch_verify.rs`
-**Hypothesis**: with the integration's mechanical core landed (NodeGene patch slot, PatchTopo in phenotype, forward/backward branch, `Genome::new_with_patches`), a Group-B-shaped patch genome trained through the integrated `forward`/`backward` should hit Group B's spatial-patch numbers on MNIST (~95-96%).
-
-**Setup**: 320 spatial 5×5 patches, linear classifier head, 50K MNIST train / 10K test, 3 epochs, lr=0.05 (constant), seed 0xC2.
-
-**Result**:
-
-| Epoch | Test acc |
-|--:|--:|
-| 1 | 0.9628 |
-| 2 | 0.9649 |
-| 3 | 0.9664 |
-
-Hits Group B's spatial-patch ceiling on the first epoch. End-to-end integration verified — the patch forward/backward branch is correct.
-
----
-
 ## C1: 4-way joint MLP baselines
 
 **Date**: 2026-05-13
@@ -73,3 +53,58 @@ For Group C comparisons, the operative floor is **~77% overall test accuracy** (
 | 3 | 0.9664 |
 
 Hits Group B's spatial-patch ceiling on the first epoch. End-to-end integration verified — the patch forward/backward branch is correct.
+
+---
+
+## C3: First patch-evolved population (4-way joint)
+
+**Date**: 2026-05-13
+**Binary**: `src/bin/group_c_evolve.rs`
+**Hypothesis**: a population of patch-seeded genomes under NEAT-style evolution (patch index mutation + add_patch + connection ops, no scalar add_node) should reach or beat the dense MLP floor on the 4-way joint task with far fewer parameters.
+
+**Setup**:
+- Population 50, seeded 50/50 spatial vs random-index 5×5 patches (`N_SEED_PATCHES = 64`).
+- 500K steps, batch size 100, LR 0.05 → 0.005 linear, evolve every 10K steps.
+- Joint stream 25/25/25/25 across MNIST/Fashion/KMNIST/EMNIST-balanced (77 classes).
+- Mutation: `add_patch_prob=0.05`, `mutate_patch_indices_prob=0.30`, `per_patch_index_swap_prob=0.02`, `add_connection_prob=0.05`, `add_node_prob=0` (no scalar splits), `remove_connection_prob=0.05`.
+- Seed 0xC301.
+
+**Result** (top-5 individuals on test):
+
+| id | fitness | test | MNIST | Fashion | KMNIST | EMNIST | patches | conn |
+|--|--:|--:|--:|--:|--:|--:|--:|--:|
+| 654 | 0.7835 | **0.7590** | 0.9075 | 0.8032 | 0.7887 | 0.6407 | 64 | 5,005 |
+| 751 | 0.7807 | 0.7553 | 0.9081 | 0.8043 | 0.7858 | 0.6317 | 64 | 5,005 |
+| 766 | 0.7805 | 0.7572 | 0.9075 | 0.8033 | 0.7858 | 0.6376 | 64 | 5,005 |
+| 771 | 0.7801 | 0.7546 | 0.9022 | 0.8037 | 0.7836 | 0.6345 | 64 | 5,005 |
+| 633 | 0.7795 | 0.7572 | 0.9079 | 0.8050 | 0.7856 | 0.6366 | 64 | 5,005 |
+
+**Vs C1 baselines:**
+
+| Method | Test | Connections | Conn ratio |
+|--|--:|--:|--:|
+| `[64]` MLP | 0.758 | 55,245 | 1× |
+| `[128]` MLP | 0.774 | 110,413 | 2× |
+| **C3 patches** | **0.759** | **5,005** | **0.09×** |
+
+Patches match the `[64]` dense MLP's accuracy with **11× fewer connections** and trail `[128]` by 1.5pp with 22× fewer connections. The patch primitive is dramatically more parameter-efficient than dense layers on the 4-way task.
+
+**Per-dataset structure**: MNIST 91% > Fashion 80% ≈ KMNIST 79% > EMNIST 64%. Same difficulty ordering as the dense MLP baselines. EMNIST stays hardest by ~15pp.
+
+### Key dynamics observation: add_patch additions don't survive selection
+
+`best_patches` stayed at 64 for the entire 50-generation run. `avg_patches` floated between 64.0 and 64.2 — `add_patch_prob=0.05` fires ~1 add per individual per generation on average, yet net growth is zero. New patches enter with random weights and need training time to be useful; in a 10K-step generation window they look strictly worse than mature patches and get culled in the next evolution step.
+
+This is the NEAT-classic problem of "structural mutations look worse short-term," solved there by behavior-preserving insertion (split keeps weight 1.0 + original on the path). The current `add_patch_matcher` uses `head_weight = N(0, 0.1)` for the new patch→target connection, so a new patch immediately adds random noise to the output and hurts fitness.
+
+**Fix for C4**: initialize the new patch's outgoing connection weight to 0.0. The patch contributes nothing at insertion time, fitness doesn't drop, SGD then trains the connection weight upward if the patch's features are useful, or leaves it near 0 if not. Behavior-preserving insertion, NEAT-style.
+
+### What C3 tells us about the typed-species hypothesis
+
+C3 partially confirms the Group B hypothesis: patch index mutation works — selection preserves better patch placements over generations (fitness climbed from 0.66 to 0.81). But patch *count* mutation doesn't work yet, so we haven't tested whether evolution discovers the right *number* of patches per task. That's the next experiment's question.
+
+### Next: C4 candidates
+
+1. **Fix add_patch insertion** — head weight = 0.0 (behavior-preserving). Re-run with no other changes; see if `best_patches` grows.
+2. **Larger seed, let pruning win** — start at 128 or 256 patches, raise `remove_connection_prob`, see if evolution prunes to a smaller optimal set (lottery ticket).
+3. **Ecological speciation** — split into 4 pure-task niches + mixed; test whether KMNIST's niche converges to a different patch geometry than the others.

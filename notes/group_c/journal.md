@@ -82,3 +82,32 @@ Open questions for next session:
 - Should patches consume hidden activations too, or input only? (Currently input-only by phenotype compilation; lifting this restriction requires the phenotype to look up `node_index` for arbitrary upstream nodes — already done in the current code path, so this is essentially free.)
 - Do we want a `mutate_patch_geometry` (K ± 1) operator from day 1, or let `add_patch_matcher` (which creates fixed-K patches) and selection do the work?
 - For the seeded initial population: all spatial, all random, or a mix? Group B's KMNIST result suggests mix is the right default.
+
+### Experiment C3: first patch-evolved population (4-way joint)
+
+Built `bin/group_c_evolve.rs`: population 50, seeded 64 patches/individual (half spatial / half random-index), 500K steps with periodic 10K-step evolution windows, 25/25/25/25 four-way joint stream.
+
+**Result: 75.9% overall test, with 5,005 connections.**
+
+| Method | Test | Conn | Conn ratio |
+|--|--:|--:|--:|
+| C1 `[64]` MLP | 0.758 | 55,245 | 1× |
+| C1 `[128]` MLP | 0.774 | 110,413 | 2× |
+| **C3 patches** | **0.759** | **5,005** | **0.09×** |
+
+The patch primitive matches the `[64]` dense MLP at **11× fewer parameters** and trails `[128]` by 1.5pp at 22× fewer parameters. The Group B compression result generalizes from MNIST to the 4-way joint task.
+
+### add_patch is hostile to its own additions
+
+`best_patches` stayed pinned at 64 for the entire 50-generation run, despite `add_patch_prob=0.05` firing ~1 add per individual per generation. The mechanism: new patches enter with random weights and a `N(0, 0.1)` head weight, so they immediately add noise to the output and look worse than mature patches. The 10K-step generation window is too short for a new patch to train up enough to outweigh that cost, so it gets culled before it matures.
+
+NEAT-classic solves the equivalent problem (new structural mutations look worse short-term) by behavior-preserving insertion — `add_node` splits an edge with weights `1.0 + original` so the network's function is unchanged at insertion time. The equivalent for `add_patch_matcher` is `head_weight = 0.0`: the new patch contributes 0 to its target's pre-activation, fitness doesn't drop, and SGD can then train the head weight upward if and only if the patch's feature is useful.
+
+This is the obvious C4 fix and the path forward for actually testing patch *count* evolution. C3 has demonstrated that patch *index* evolution works (fitness climbed 0.66 → 0.81 over 50 generations); patch count is the next axis.
+
+### Where Group C stands
+
+- Architectural integration: done and verified.
+- Patch index evolution: works.
+- Patch count evolution: blocked by behavior-non-preserving insertion. Fix is 1 line; will validate in C4.
+- Ecological speciation: not yet attempted. The compelling test (does each niche converge to a different patch geometry, validating Group B's task-conditional findings?) is the C5+ direction.

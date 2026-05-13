@@ -28,11 +28,11 @@ impl DatasetKind {
 
     /// EMNIST IDX files store images column-major (rotated 90° + flipped vs.
     /// the MNIST convention). Need to transpose at load.
-    fn transpose(&self) -> bool {
+    pub fn transpose(&self) -> bool {
         matches!(self, DatasetKind::EmnistBalanced)
     }
 
-    fn images_path(&self) -> &'static str {
+    pub fn images_path(&self) -> &'static str {
         match self {
             DatasetKind::Mnist => "data/train-images-idx3-ubyte",
             DatasetKind::FashionMnist => "data/fashion-train-images-idx3-ubyte",
@@ -41,7 +41,7 @@ impl DatasetKind {
         }
     }
 
-    fn labels_path(&self) -> &'static str {
+    pub fn labels_path(&self) -> &'static str {
         match self {
             DatasetKind::Mnist => "data/train-labels-idx1-ubyte",
             DatasetKind::FashionMnist => "data/fashion-train-labels-idx1-ubyte",
@@ -111,7 +111,7 @@ impl DatasetSplit {
     }
 }
 
-fn load_idx_images(path: &str, transpose: bool) -> std::io::Result<Vec<Vec<f32>>> {
+pub fn load_idx_images(path: &str, transpose: bool) -> std::io::Result<Vec<Vec<f32>>> {
     let mut r = BufReader::new(File::open(path)?);
     let magic = r.read_u32::<BigEndian>()?;
     assert_eq!(magic, 2051, "bad image magic in {}: {}", path, magic);
@@ -141,7 +141,7 @@ fn load_idx_images(path: &str, transpose: bool) -> std::io::Result<Vec<Vec<f32>>
     Ok(imgs)
 }
 
-fn load_idx_labels(path: &str) -> std::io::Result<Vec<u8>> {
+pub fn load_idx_labels(path: &str) -> std::io::Result<Vec<u8>> {
     let mut r = BufReader::new(File::open(path)?);
     let magic = r.read_u32::<BigEndian>()?;
     assert_eq!(magic, 2049, "bad label magic in {}: {}", path, magic);
