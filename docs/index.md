@@ -39,7 +39,9 @@ Only 160 errors on 60,000 MNIST images. The evolutionary system discovers sparse
 
 - **[Performance Journal](performance)** — Optimization measurements on the [128, 64] hot path. Includes a documented dead end where batched SoA autovectorized but lost to AoS on memory bandwidth.
 
-- **[Group B](group_b)** — A separate research stream on *typed neuronal species* (nodes with non-scalar I/O, like learnable convolutional patch matchers). Stripped-down standalone trainers in `src/bin/`, each its own experiment. Currently at 97.27% MNIST with 640 trained 5×5 patch nodes. ([journal](group_b_journal) · [experiments](group_b_experiments))
+- **[Group B](group_b)** — A separate research stream on *typed neuronal species* (nodes with non-scalar I/O, like learnable convolutional patch matchers). Stripped-down standalone trainers in `src/bin/`, each its own experiment. 35 experiments, ending with a mechanistic predictor of per-task locality direction and a clean transferability tally across MNIST/Fashion/KMNIST/EMNIST. ([journal](group_b_journal) · [experiments](group_b_experiments))
+
+- **[Group C](group_c)** — Group B's patch primitive lifted into the NEAT genome. Patch nodes as a typed species: indices + weights stored on the node, fan-in by pixel index, outgoing connections normal. The integration matches the `[64]` dense MLP at 11× fewer parameters and reaches 87% on the 4-way joint task at 512 patches. Ecological speciation independently rediscovers Group B's per-task locality directions — KMNIST's spatial-locality inversion shows up as the niche purging spatial patches in favor of random-index. ([journal](group_c_journal) · [experiments](group_c_experiments))
 
 - **[Source Code](https://github.com/Recon419A/synth)** — The full Rust codebase. ~2,000 lines, no dependencies beyond `rand` and `byteorder`.
 
