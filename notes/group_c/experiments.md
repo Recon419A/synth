@@ -147,3 +147,66 @@ Two follow-up experiments to disentangle this:
 
 - **C5a** — same as C4 with `add_patch_prob = 0.20` (4× higher). If patch growth is rate-limited rather than blocked, this should show stronger drift.
 - **C5b** — same as C4 with `N_SEED_PATCHES = 128`. Tests whether the joint task wants more capacity than 64 patches (in which case test accuracy goes up, and growing patches via evolution is meaningful), or whether 64 is already at saturation (in which case the system is correctly stable and we should be looking at *what* the patches represent, not how many of them there are).
+
+---
+
+## C5a: Higher add_patch_prob
+
+**Date**: 2026-05-13
+**Setup**: same as C4, `ADD_PATCH_PROB=0.20` (4× C4), seed 50593.
+
+**Result** (top-5 test):
+
+| id | fitness | test | M | F | K | E | patches |
+|--|--:|--:|--:|--:|--:|--:|--:|
+| 730 | 0.7781 | 0.7504 | 0.8942 | 0.8058 | 0.7945 | 0.6210 | 65 |
+| 426 | 0.7778 | **0.7530** | 0.8956 | 0.8078 | 0.7956 | 0.6253 | 65 |
+| 695 | 0.7768 | 0.7521 | 0.8957 | 0.8064 | 0.7943 | 0.6243 | 66 |
+| 707 | 0.7768 | 0.7527 | 0.8950 | 0.8086 | 0.7969 | 0.6237 | 65 |
+| 723 | 0.7760 | 0.7524 | 0.8957 | 0.8092 | 0.7963 | 0.6226 | **67** |
+
+`avg_patches` went 64.0 → 65.3 (vs C4's 64.8 and C3's 64.1). Top-5 test ~75.2% — basically identical to C4 (~74.9%) and C3 (~75.7%) within noise. **4× add_patch_prob produced no meaningful accuracy gain.**
+
+The bottleneck isn't insertion rate. Selection can't tell a 65-patch individual apart from a 64-patch individual because the +1 patch's marginal fitness contribution (~1/64 ≈ 1.5%) is below the per-generation fitness noise floor.
+
+---
+
+## C5b: Larger seed (128 patches)
+
+**Date**: 2026-05-13
+**Setup**: same as C4, `N_SEED_PATCHES=128` (2× C4), seed 50609.
+
+**Result** (top-5 test):
+
+| id | fitness | test | M | F | K | E | patches | conn |
+|--|--:|--:|--:|--:|--:|--:|--:|--:|
+| 752 | 0.8406 | 0.8202 | 0.9484 | 0.8275 | 0.8592 | 0.7273 | 128 | 9,933 |
+| 784 | 0.8389 | 0.8181 | 0.9465 | 0.8281 | 0.8596 | 0.7223 | 128 | 9,933 |
+| 537 | 0.8379 | 0.8244 | 0.9513 | 0.8284 | 0.8640 | 0.7338 | 128 | 9,933 |
+| 656 | 0.8368 | **0.8245** | 0.9503 | 0.8273 | 0.8635 | 0.7353 | 128 | 9,933 |
+| 769 | 0.8368 | 0.8189 | 0.9470 | 0.8260 | 0.8567 | 0.7269 | 128 | 9,933 |
+
+Top-5 test mean **82.1%**, best 82.45%. Beats every prior result.
+
+### Vs all prior runs
+
+| Method | Test | Conn | Conn ratio | MNIST | Fashion | KMNIST | EMNIST |
+|--|--:|--:|--:|--:|--:|--:|--:|
+| `[64]` MLP | 0.758 | 55,245 | 1× | 0.907 | 0.775 | 0.798 | 0.648 |
+| `[128]` MLP | 0.774 | 110,413 | 2× | 0.918 | 0.780 | 0.825 | 0.665 |
+| C3 (64p) | 0.759 | 5,005 | 0.09× | 0.908 | 0.803 | 0.789 | 0.641 |
+| C4 (64p) | 0.749 | 5,006 | 0.09× | 0.898 | 0.806 | 0.794 | 0.612 |
+| C5a (64p, 4×add) | 0.752 | 5,007 | 0.09× | 0.896 | 0.807 | 0.795 | 0.624 |
+| **C5b (128p)** | **0.824** | **9,933** | **0.18×** | **0.950** | **0.827** | **0.864** | **0.735** |
+
+C5b is **+5.0pp over `[128]` MLP at 11× fewer connections**, and **+6.5pp over the 64-patch population at 2× the connections**. The biggest per-dataset gains: KMNIST +6pp and EMNIST +9-11pp, exactly the tasks with the most headroom.
+
+### What C5a + C5b together imply
+
+- Patch *count* matters: 2× seed → +6.5pp overall, +11pp on EMNIST. The 64-patch baseline was under-capacitied.
+- Per-generation +1 patch mutation can't climb this gradient: even at 4× add rate (C5a) net growth stays around +1.3 patches over 50 gens.
+- **The evolutionary architectural search is too slow given the fitness noise floor.** A 1-patch change in a 64-patch network is statistically invisible to selection.
+
+### Next: C5c
+
+Seed 256 patches and re-run. If C5c continues climbing, the joint task wants even more capacity and we should be running large initial seeds + pruning (lottery ticket pattern). If C5c plateaus at C5b's number, 128 is approximately right for this 50-individual / 500K-step / 4-way config.
