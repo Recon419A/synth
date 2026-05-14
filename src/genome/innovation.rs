@@ -62,4 +62,16 @@ impl InnovationTracker {
         self.next_node_id += 1;
         id
     }
+
+    /// Ensure subsequent allocations return IDs strictly greater than `id`.
+    /// Called by `Genome::new_with_patches` after assigning locally-computed
+    /// hidden/output node IDs so the tracker doesn't later collide with them
+    /// in `allocate_patch_node_id`. Without this, a small-genome run can have
+    /// the tracker return an ID that already exists as an output node,
+    /// producing two `NodeGene`s with the same id in `genome.nodes`.
+    pub fn advance_past(&mut self, id: u32) {
+        if self.next_node_id <= id {
+            self.next_node_id = id + 1;
+        }
+    }
 }

@@ -646,3 +646,176 @@ pub fn mutate(
     // invariant violations.
     let _ = genome.sanitize();
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::genome::genome::{Genome, PatchInit};
+    use rand::SeedableRng;
+    use rand::rngs::StdRng;
+
+    fn config_with_warm() -> MutationConfig {
+        let mut c = MutationConfig::default();
+        c.warm_patch_insertion = true;
+        c.warm_parent_ratio = 0.5;
+        c.patch_img_width = 28;
+        c.patch_side = 5;
+        c
+    }
+
+    fn seeded_genome(n_patches: u32, hidden: u32, seed: u64) -> (Genome, InnovationTracker) {
+        let mut rng = StdRng::seed_from_u64(seed);
+        let mut tracker = InnovationTracker::new(784 + 1 + 10);
+        let g = Genome::new_with_patches(
+            784, 10, 28, n_patches, 5, PatchInit::Spatial, hidden,
+            &mut tracker, &mut rng,
+        );
+        (g, tracker)
+    }
+
+    #[test]
+    fn warm_patch_adds_exactly_one_node() {
+        let (mut g, mut tracker) = seeded_genome(8, 0, 0xA1);
+        let config = config_with_warm();
+        let n_before = g.nodes.len();
+        let mut rng = StdRng::seed_from_u64(0xA2);
+        let added = add_patch_warm(&mut g, &mut tracker, &config, &mut rng);
+        assert!(added, "warm insert should succeed on a seeded patch population");
+        assert_eq!(g.nodes.len(), n_before + 1, "exactly one node added");
+        let patches = g.nodes.iter().filter(|n| n.patch.is_some()).count();
+        assert_eq!(patches, 9, "patch count should increment from 8 to 9");
+    }
+
+    #[test]
+    fn warm_patch_splits_outgoing_weight_at_ratio_0_5() {
+        // Set up a tiny genome (4 patches → 10 outputs), record one parent's
+        // outgoing weight pre-insertion, fire warm-insert, verify the parent's
+        // outgoing weight is halved AND the child has matching halved-weight
+        // outgoing edges to the same targets.
+        let (mut g, mut tracker) = seeded_genome(4, 0, 0xB1);
+        let config = config_with_warm();
+
+        // Snapshot every (from_node, to_node) → weight mapping for *enabled* edges
+        // from patch nodes. We'll diff this after the warm insert.
+        let before: Vec<(u32, u32, f32)> = g.connections.iter()
+            .filter(|c| c.enabled)
+            .filter(|c| g.nodes.iter().any(|n| n.id == c.from_node && n.patch.is_some()))
+            .map(|c| (c.from_node, c.to_node, c.weight))
+            .collect();
+
+        let mut rng = StdRng::seed_from_u64(0xB2);
+        let added = add_patch_warm(&mut g, &mut tracker, &config, &mut rng);
+        assert!(added);
+
+        // Find the parent: the patch whose outgoing weights were halved.
+        // (One of the 4 originals will have weight ≈ 0.5 × pre value for every target.)
+        let halved_candidates: Vec<u32> = g
+            .nodes
+            .iter()
+            .filter(|n| n.patch.is_some())
+            .map(|n| n.id)
+            .filter(|&pid| {
+                let before_for_pid: Vec<&(u32, u32, f32)> =
+                    before.iter().filter(|(f, _, _)| *f == pid).collect();
+                if before_for_pid.is_empty() {
+                    return false;
+                }
+                before_for_pid.iter().all(|(_, to, w_before)| {
+                    let w_after = g
+                        .connections
+                        .iter()
+                        .find(|c| c.from_node == pid && c.to_node == *to && c.enabled)
+                        .map(|c| c.weight)
+                        .unwrap_or(f32::NAN);
+                    (w_after - w_before * 0.5).abs() < 1e-6
+                })
+            })
+            .collect();
+        assert_eq!(
+            halved_candidates.len(),
+            1,
+            "exactly one parent's outgoing weights should be halved (found {})",
+            halved_candidates.len()
+        );
+        let parent_id = halved_candidates[0];
+
+        // The new child is the patch node with the highest ID (last allocated).
+        let child_id = g
+            .nodes
+            .iter()
+            .filter(|n| n.patch.is_some())
+            .map(|n| n.id)
+            .max()
+            .unwrap();
+        assert_ne!(child_id, parent_id);
+
+        // Child's outgoing edges must mirror the parent's (same targets, half the original weight).
+        for (_, to, w_before) in before.iter().filter(|(f, _, _)| *f == parent_id) {
+            let child_w = g
+                .connections
+                .iter()
+                .find(|c| c.from_node == child_id && c.to_node == *to && c.enabled)
+                .map(|c| c.weight);
+            assert!(
+                child_w.is_some(),
+                "child should have an outgoing edge to target {}",
+                to
+            );
+            let diff = (child_w.unwrap() - w_before * 0.5).abs();
+            assert!(
+                diff < 1e-6,
+                "child weight to {} should be {} (half of {}), got {}",
+                to,
+                w_before * 0.5,
+                w_before,
+                child_w.unwrap()
+            );
+        }
+    }
+
+    #[test]
+    fn warm_patch_falls_back_to_cold_when_no_parent() {
+        // Start with a genome that has NO patches (just nodes/connections by
+        // the test scaffold) and call add_patch_warm. It should fall back to
+        // cold add_patch_matcher and still produce a new patch node.
+        let mut rng = StdRng::seed_from_u64(0xC1);
+        let mut tracker = InnovationTracker::new(784 + 1 + 10);
+        // Build a minimal patchless genome manually.
+        let mut g = Genome::new_with_patches(
+            784, 10, 28, 0, 5, PatchInit::Spatial, 0,
+            &mut tracker, &mut rng,
+        );
+        assert_eq!(
+            g.nodes.iter().filter(|n| n.patch.is_some()).count(),
+            0,
+            "scaffold should have zero patches"
+        );
+
+        let config = config_with_warm();
+        let added = add_patch_warm(&mut g, &mut tracker, &config, &mut rng);
+        assert!(added, "should fall back and still add a patch");
+        let patches = g.nodes.iter().filter(|n| n.patch.is_some()).count();
+        assert_eq!(patches, 1, "fallback should produce one cold patch");
+    }
+
+    #[test]
+    fn warm_patch_preserves_dag_invariant() {
+        // Warm insert must never introduce a cycle. Construct a normal genome,
+        // fire many warm-inserts, verify the resulting genome is still a DAG.
+        let (mut g, mut tracker) = seeded_genome(8, 0, 0xD1);
+        let config = config_with_warm();
+        let mut rng = StdRng::seed_from_u64(0xD2);
+        for _ in 0..50 {
+            let _ = add_patch_warm(&mut g, &mut tracker, &config, &mut rng);
+        }
+        // Sanitize should report 0 cycle breaks: warm-insert can't create cycles
+        // because the child is a freshly-allocated node with only outgoing edges
+        // to existing-non-source targets.
+        let breaks = g.sanitize();
+        assert_eq!(
+            breaks, 0,
+            "warm-insert never introduces cycles, expected 0 cycle breaks, got {}",
+            breaks
+        );
+    }
+}

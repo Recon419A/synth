@@ -495,6 +495,11 @@ impl Genome {
         }
 
         connections.sort_by_key(|c| c.innovation);
+        // Ensure the tracker can't later allocate a patch ID that collides
+        // with one of the locally-computed hidden/output IDs we just assigned.
+        if let Some(max_id) = nodes.iter().map(|n| n.id).max() {
+            tracker.advance_past(max_id);
+        }
         Genome { nodes, connections }
     }
 }
