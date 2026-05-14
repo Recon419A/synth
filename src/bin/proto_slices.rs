@@ -152,8 +152,14 @@ fn run_one(
         }
     }
 
-    let train_feats: Vec<Vec<f32>> = train_imgs.iter().map(|img| featurize(img, &patches)).collect();
-    let test_feats: Vec<Vec<f32>> = test_imgs.iter().map(|img| featurize(img, &patches)).collect();
+    let train_feats: Vec<Vec<f32>> = train_imgs
+        .iter()
+        .map(|img| featurize(img, &patches))
+        .collect();
+    let test_feats: Vec<Vec<f32>> = test_imgs
+        .iter()
+        .map(|img| featurize(img, &patches))
+        .collect();
 
     let mut w: Vec<Vec<f32>> = vec![vec![0.0f32; n_features]; N_CLASSES];
     let mut b: Vec<f32> = vec![0.0f32; N_CLASSES];
@@ -220,7 +226,10 @@ fn main() {
         }
     }
 
-    println!("Sweep: prototype-slice patches at {}x{}", PATCH_SIZE, PATCH_SIZE);
+    println!(
+        "Sweep: prototype-slice patches at {}x{}",
+        PATCH_SIZE, PATCH_SIZE
+    );
     println!(
         "{:>8} {:>10} {:>10} {:>10}",
         "N/class", "features", "final %", "best %"

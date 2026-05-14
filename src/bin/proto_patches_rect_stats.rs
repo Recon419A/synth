@@ -41,11 +41,8 @@ const SHAPES: &[(usize, usize)] = &[
 ];
 
 // Mirror pairs for paired-difference tests (h, w) vs (w, h)
-const PAIRS: &[((usize, usize), (usize, usize))] = &[
-    ((4, 6), (6, 4)),
-    ((3, 9), (9, 3)),
-    ((5, 7), (7, 5)),
-];
+const PAIRS: &[((usize, usize), (usize, usize))] =
+    &[((4, 6), (6, 4)), ((3, 9), (9, 3)), ((5, 7), (7, 5))];
 
 const EPOCHS: usize = 10;
 const LR: f32 = 0.05;
@@ -82,8 +79,12 @@ impl SampleStats {
             for &x in xs {
                 let d = x - mean;
                 sq += d * d;
-                if x < min { min = x; }
-                if x > max { max = x; }
+                if x < min {
+                    min = x;
+                }
+                if x > max {
+                    max = x;
+                }
             }
             (sq / (n - 1) as f64, min, max)
         };
@@ -93,7 +94,14 @@ impl SampleStats {
         }
         let std = var.sqrt();
         let sem = std / (n as f64).sqrt();
-        SampleStats { n, mean, std, sem, min, max }
+        SampleStats {
+            n,
+            mean,
+            std,
+            sem,
+            min,
+            max,
+        }
     }
 }
 
@@ -144,11 +152,17 @@ impl PairedComparison {
 
 fn cohen_d_label(d: f64) -> &'static str {
     let a = d.abs();
-    if a < 0.2 { "trivial" }
-    else if a < 0.5 { "small" }
-    else if a < 0.8 { "medium" }
-    else if a < 1.2 { "large" }
-    else { "very large" }
+    if a < 0.2 {
+        "trivial"
+    } else if a < 0.5 {
+        "small"
+    } else if a < 0.8 {
+        "medium"
+    } else if a < 1.2 {
+        "large"
+    } else {
+        "very large"
+    }
 }
 
 // =================================================================
@@ -185,33 +199,55 @@ fn patch_forward(p: &Patch, image: &[f32]) -> (f32, f32) {
 }
 
 fn argmax(scores: &[f32]) -> usize {
-    scores.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).unwrap().0
+    scores
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+        .unwrap()
+        .0
 }
 
 fn softmax(logits: &mut [f32]) {
     let max = logits.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
     let mut sum = 0.0;
-    for v in logits.iter_mut() { *v = (*v - max).exp(); sum += *v; }
-    for v in logits.iter_mut() { *v /= sum; }
+    for v in logits.iter_mut() {
+        *v = (*v - max).exp();
+        sum += *v;
+    }
+    for v in logits.iter_mut() {
+        *v /= sum;
+    }
 }
 
 fn predict(image: &[f32], patches: &[Patch], w: &[Vec<f32>], b: &[f32]) -> usize {
     let n = patches.len();
     let mut a = vec![0.0f32; n];
-    for (i, p) in patches.iter().enumerate() { a[i] = patch_forward(p, image).1; }
+    for (i, p) in patches.iter().enumerate() {
+        a[i] = patch_forward(p, image).1;
+    }
     let mut logits = vec![0.0f32; N_CLASSES];
     for c in 0..N_CLASSES {
         let mut s = b[c];
-        for k in 0..n { s += w[c][k] * a[k]; }
+        for k in 0..n {
+            s += w[c][k] * a[k];
+        }
         logits[c] = s;
     }
     argmax(&logits)
 }
 
-fn test_accuracy(images: &[Vec<f32>], labels: &[u8], patches: &[Patch], w: &[Vec<f32>], b: &[f32]) -> f32 {
+fn test_accuracy(
+    images: &[Vec<f32>],
+    labels: &[u8],
+    patches: &[Patch],
+    w: &[Vec<f32>],
+    b: &[f32],
+) -> f32 {
     let mut correct = 0usize;
     for (img, &lbl) in images.iter().zip(labels) {
-        if predict(img, patches, w, b) == lbl as usize { correct += 1; }
+        if predict(img, patches, w, b) == lbl as usize {
+            correct += 1;
+        }
     }
     correct as f32 / images.len() as f32
 }
@@ -244,14 +280,27 @@ fn run_one(
         .map(|_| {
             let top = top_dist.sample(&mut rng);
             let left = left_dist.sample(&mut rng);
-            let weights: Vec<f32> = (0..patch_area).map(|_| sample_normal(&mut rng, he_std)).collect();
-            Patch { top, left, height, width, weights, bias: 0.0 }
+            let weights: Vec<f32> = (0..patch_area)
+                .map(|_| sample_normal(&mut rng, he_std))
+                .collect();
+            Patch {
+                top,
+                left,
+                height,
+                width,
+                weights,
+                bias: 0.0,
+            }
         })
         .collect();
 
     let head_std = (2.0 / n_patches as f32).sqrt();
     let mut w: Vec<Vec<f32>> = (0..N_CLASSES)
-        .map(|_| (0..n_patches).map(|_| sample_normal(&mut rng, head_std)).collect())
+        .map(|_| {
+            (0..n_patches)
+                .map(|_| sample_normal(&mut rng, head_std))
+                .collect()
+        })
         .collect();
     let mut b: Vec<f32> = vec![0.0f32; N_CLASSES];
 
@@ -268,12 +317,15 @@ fn run_one(
 
             for (k, p) in patches.iter().enumerate() {
                 let (zk, ak) = patch_forward(p, img);
-                z[k] = zk; a[k] = ak;
+                z[k] = zk;
+                a[k] = ak;
             }
             let mut logits = vec![0.0f32; N_CLASSES];
             for c in 0..N_CLASSES {
                 let mut s = b[c];
-                for k in 0..n_patches { s += w[c][k] * a[k]; }
+                for k in 0..n_patches {
+                    s += w[c][k] * a[k];
+                }
                 logits[c] = s;
             }
 
@@ -285,17 +337,23 @@ fn run_one(
             let mut da = vec![0.0f32; n_patches];
             for c in 0..N_CLASSES {
                 let g = dlogit[c];
-                for k in 0..n_patches { da[k] += w[c][k] * g; }
+                for k in 0..n_patches {
+                    da[k] += w[c][k] * g;
+                }
             }
 
             for c in 0..N_CLASSES {
                 let g = dlogit[c];
-                for k in 0..n_patches { w[c][k] -= LR * g * a[k]; }
+                for k in 0..n_patches {
+                    w[c][k] -= LR * g * a[k];
+                }
                 b[c] -= LR * g;
             }
 
             for (k, p) in patches.iter_mut().enumerate() {
-                if z[k] <= 0.0 { continue; }
+                if z[k] <= 0.0 {
+                    continue;
+                }
                 let dz = da[k];
                 for r in 0..p.height {
                     let row_start = (p.top + r) * IMG_W + p.left;
@@ -309,7 +367,9 @@ fn run_one(
         }
 
         let test_acc = test_accuracy(test_imgs, test_lbls, &patches, &w, &b);
-        if test_acc > best_test { best_test = test_acc; }
+        if test_acc > best_test {
+            best_test = test_acc;
+        }
     }
 
     best_test
@@ -333,14 +393,24 @@ fn main() {
     println!();
 
     // results[(h, w)] -> Vec<f32> of length N_SEEDS, one acc per seed
-    let mut results: std::collections::HashMap<(usize, usize), Vec<f32>> = std::collections::HashMap::new();
+    let mut results: std::collections::HashMap<(usize, usize), Vec<f32>> =
+        std::collections::HashMap::new();
 
     use std::io::Write;
     print!("Running");
     std::io::stdout().flush().ok();
     for (seed_idx, &base_seed) in BASE_SEEDS.iter().enumerate() {
         for &shape in SHAPES {
-            let acc = run_one(shape.0, shape.1, N_PATCHES, &train_imgs_v, train_lbls, &test_imgs_v, test_lbls, base_seed);
+            let acc = run_one(
+                shape.0,
+                shape.1,
+                N_PATCHES,
+                &train_imgs_v,
+                train_lbls,
+                &test_imgs_v,
+                test_lbls,
+                base_seed,
+            );
             results.entry(shape).or_insert_with(Vec::new).push(acc);
             print!(".");
             std::io::stdout().flush().ok();
@@ -350,12 +420,18 @@ fn main() {
     println!();
 
     // Per-shape statistics
-    println!("=== Per-shape statistics (N={}, n={} seeds) ===", N_PATCHES, N_SEEDS);
+    println!(
+        "=== Per-shape statistics (N={}, n={} seeds) ===",
+        N_PATCHES, N_SEEDS
+    );
     println!(
         "{:>5} {:>10}  {:>9}  {:>9}  {:>9}  {:>9}  {:>9}",
         "shape", "patch_px", "mean %", "std %", "sem %", "min %", "max %"
     );
-    println!("{:->5} {:->10}--{:->9}--{:->9}--{:->9}--{:->9}--{:->9}", "", "", "", "", "", "", "");
+    println!(
+        "{:->5} {:->10}--{:->9}--{:->9}--{:->9}--{:->9}--{:->9}",
+        "", "", "", "", "", "", ""
+    );
     for &shape in SHAPES {
         let xs: Vec<f64> = results[&shape].iter().map(|&v| v as f64 * 100.0).collect();
         let s = SampleStats::from(&xs);
@@ -383,11 +459,22 @@ fn main() {
         let p = PairedComparison::from(&a, &b);
         println!(
             "{:>2}x{:<2}  {:>2}x{:<2}   {:>+8.3}  {:>8.3}  {:>8.3}  {:>+7.2}  {:>+7.2}  {:>11}  {:>4}",
-            wide.0, wide.1, tall.0, tall.1,
-            p.mean_diff, p.sd_diff, p.se_diff, p.t, p.d_z, cohen_d_label(p.d_z), p.sig
+            wide.0,
+            wide.1,
+            tall.0,
+            tall.1,
+            p.mean_diff,
+            p.sd_diff,
+            p.se_diff,
+            p.t,
+            p.d_z,
+            cohen_d_label(p.d_z),
+            p.sig
         );
     }
     println!();
     println!("Significance (paired t, normal approx): ns |t|<1.96, * <2.58, ** <3.29, *** ≥3.29");
-    println!("Cohen's d_z magnitude: trivial <0.2, small <0.5, medium <0.8, large <1.2, very large ≥1.2");
+    println!(
+        "Cohen's d_z magnitude: trivial <0.2, small <0.5, medium <0.8, large <1.2, very large ≥1.2"
+    );
 }

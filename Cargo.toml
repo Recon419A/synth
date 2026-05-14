@@ -10,3 +10,18 @@ rayon = "1"
 
 [profile.release]
 debug = true
+
+# Lint config. Lib code must be clean. Research binaries (src/bin/) tolerate
+# style noise — they're one-off experiment scripts cloned from each other.
+[lints.clippy]
+# Project-wide allows:
+# Many `step % INTERVAL == 0` checks; the manual form reads better than `.is_multiple_of()`.
+manual_is_multiple_of = "allow"
+# Module structure is `genome/genome.rs` (re-exported); this is fine.
+module_inception = "allow"
+# Population::new + new_with_patches have many config args by design.
+too_many_arguments = "allow"
+# `EvolutionConfig::default()` + field assignment is the established pattern
+# at every binary call site; switching all of them to struct-update syntax
+# is gratuitous churn.
+field_reassign_with_default = "allow"

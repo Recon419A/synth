@@ -24,8 +24,8 @@ use rand::rngs::StdRng;
 
 use synth::data::mixed::{self, DatasetKind};
 use synth::data::stream::{DataStream, Dataset};
-use synth::genome::genome::{sanitize_stats, Genome, PatchInit};
 use synth::genome::crossover::dangling_prune_count;
+use synth::genome::genome::{Genome, PatchInit, sanitize_stats};
 use synth::genome::innovation::InnovationTracker;
 use synth::population::individual::Individual;
 use synth::population::niche::Niche;
@@ -67,7 +67,10 @@ fn argmax(xs: &[f32]) -> usize {
     let mut best = 0usize;
     let mut best_v = f32::NEG_INFINITY;
     for (i, &v) in xs.iter().enumerate() {
-        if v > best_v { best_v = v; best = i; }
+        if v > best_v {
+            best_v = v;
+            best = i;
+        }
     }
     best
 }
@@ -98,11 +101,20 @@ fn load_parts(kind: DatasetKind, train_fraction: f32) -> std::io::Result<Dataset
             test_labels.push(lbl);
         }
     }
-    Ok(DatasetParts { train_images, train_labels, test_images, test_labels })
+    Ok(DatasetParts {
+        train_images,
+        train_labels,
+        test_images,
+        test_labels,
+    })
 }
 
 fn count_patches(ind: &Individual) -> usize {
-    ind.genome.nodes.iter().filter(|n| n.patch.is_some()).count()
+    ind.genome
+        .nodes
+        .iter()
+        .filter(|n| n.patch.is_some())
+        .count()
 }
 
 fn main() {
@@ -118,12 +130,18 @@ fn main() {
         let p = load_parts(kind, TRAIN_FRACTION).expect("load");
         println!(
             "  {:<8} train={}  test={}",
-            kind.short_name(), p.train_images.len(), p.test_images.len(),
+            kind.short_name(),
+            p.train_images.len(),
+            p.test_images.len(),
         );
         parts.push(p);
     }
-    let train_datasets: Vec<Dataset> = parts.iter()
-        .map(|p| Dataset { images: p.train_images.clone(), labels: p.train_labels.clone() })
+    let train_datasets: Vec<Dataset> = parts
+        .iter()
+        .map(|p| Dataset {
+            images: p.train_images.clone(),
+            labels: p.train_labels.clone(),
+        })
         .collect();
     let train_datasets_arc = Arc::new(train_datasets);
     let emnist_test = {
@@ -136,14 +154,34 @@ fn main() {
 
     let mut individuals = Vec::with_capacity(POP_SIZE);
     for i in 0..POP_SIZE {
-        let init = if i % 2 == 0 { PatchInit::Spatial } else { PatchInit::Random };
+        let init = if i % 2 == 0 {
+            PatchInit::Spatial
+        } else {
+            PatchInit::Random
+        };
         let genome = Genome::new_with_patches(
-            INPUT_COUNT, OUTPUT_COUNT, IMG_WIDTH, N_SEED_PATCHES, PATCH_SIDE,
-            init, 0, &mut tracker, &mut rng,
+            INPUT_COUNT,
+            OUTPUT_COUNT,
+            IMG_WIDTH,
+            N_SEED_PATCHES,
+            PATCH_SIDE,
+            init,
+            0,
+            &mut tracker,
+            &mut rng,
         );
-        individuals.push(Individual::from_genome(genome, i as u32, FITNESS_WINDOW, N_DATASETS));
+        individuals.push(Individual::from_genome(
+            genome,
+            i as u32,
+            FITNESS_WINDOW,
+            N_DATASETS,
+        ));
     }
-    let population = Population { individuals, generation: 0, next_individual_id: POP_SIZE as u32 };
+    let population = Population {
+        individuals,
+        generation: 0,
+        next_individual_id: POP_SIZE as u32,
+    };
 
     let stream = DataStream::new(
         Arc::clone(&train_datasets_arc),
@@ -177,15 +215,18 @@ fn main() {
         niche.train_batch(lr, BATCH_SIZE as usize);
         step += BATCH_SIZE;
         if step % LOG_INTERVAL == 0 {
-            let total_patches: usize = niche.population.individuals.iter()
-                .map(count_patches).sum();
+            let total_patches: usize = niche.population.individuals.iter().map(count_patches).sum();
             let avg_patches = total_patches as f32 / niche.population.individuals.len() as f32;
             let best_patches = count_patches(niche.best_individual());
             println!(
                 "  step {:>7} gen {:>3} lr={:.4} best_fit={:.4} avg_fit={:.4}  best_patches={} avg_patches={:.1}",
-                step, niche.population.generation, lr,
-                niche.best_fitness(), niche.avg_fitness(),
-                best_patches, avg_patches,
+                step,
+                niche.population.generation,
+                lr,
+                niche.best_fitness(),
+                niche.avg_fitness(),
+                best_patches,
+                avg_patches,
             );
         }
         if step % EVOLVE_INTERVAL == 0 && step < TOTAL_STEPS {
@@ -196,7 +237,8 @@ fn main() {
     // Top-3 cross-eval on EMNIST test.
     let mut indices: Vec<usize> = (0..niche.population.individuals.len()).collect();
     indices.sort_by(|&a, &b| {
-        niche.population.individuals[b].fitness_score()
+        niche.population.individuals[b]
+            .fitness_score()
             .partial_cmp(&niche.population.individuals[a].fitness_score())
             .unwrap()
     });
@@ -210,18 +252,28 @@ fn main() {
         for (img, &lbl) in emnist_test.0.iter().zip(emnist_test.1.iter()) {
             let probs = ind.network.forward(img);
             let target = lbl as usize + EMNIST_LABEL_OFFSET;
-            if argmax(probs) == target { correct += 1; }
+            if argmax(probs) == target {
+                correct += 1;
+            }
         }
         let acc = correct as f32 / emnist_test.0.len() as f32;
         println!(
             "  id={:>5} fit={:.4}  test_emnist={:.4} ({}/{})  patches={} conn={}",
-            id, fit, acc, correct, emnist_test.0.len(), p, ind.network.connection_count,
+            id,
+            fit,
+            acc,
+            correct,
+            emnist_test.0.len(),
+            p,
+            ind.network.connection_count,
         );
     }
 
     let (dangling, cycle_breaks) = sanitize_stats();
     println!(
         "\nsanitize stats: dangling_drops={} cycle_breaks={} (crossover-pruned={})",
-        dangling, cycle_breaks, dangling_prune_count(),
+        dangling,
+        cycle_breaks,
+        dangling_prune_count(),
     );
 }

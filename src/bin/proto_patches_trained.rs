@@ -135,15 +135,26 @@ fn run_one(
         .map(|_| {
             let top = pos_dist.sample(&mut rng);
             let left = pos_dist.sample(&mut rng);
-            let weights: Vec<f32> = (0..PATCH_AREA).map(|_| sample_normal(&mut rng, he_std)).collect();
-            Patch { top, left, weights, bias: 0.0 }
+            let weights: Vec<f32> = (0..PATCH_AREA)
+                .map(|_| sample_normal(&mut rng, he_std))
+                .collect();
+            Patch {
+                top,
+                left,
+                weights,
+                bias: 0.0,
+            }
         })
         .collect();
 
     // He init for the discriminator weights too (fan-in = n_patches)
     let head_std = (2.0 / n_patches as f32).sqrt();
     let mut w: Vec<Vec<f32>> = (0..N_CLASSES)
-        .map(|_| (0..n_patches).map(|_| sample_normal(&mut rng, head_std)).collect())
+        .map(|_| {
+            (0..n_patches)
+                .map(|_| sample_normal(&mut rng, head_std))
+                .collect()
+        })
         .collect();
     let mut b: Vec<f32> = vec![0.0f32; N_CLASSES];
 
@@ -242,10 +253,7 @@ fn main() {
         PATCH_SIZE, PATCH_SIZE
     );
     println!("LR={}  Epochs={}", LR, EPOCHS);
-    println!(
-        "{:>10} {:>10} {:>10}",
-        "patches", "params", "best %"
-    );
+    println!("{:>10} {:>10} {:>10}", "patches", "params", "best %");
     for &n_patches in PATCH_COUNT_SWEEP {
         let (_final_acc, best_acc) = run_one(
             n_patches,

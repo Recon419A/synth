@@ -29,28 +29,55 @@ const EPOCHS: usize = 10;
 const LR: f32 = 0.05;
 
 #[allow(dead_code)]
-struct SampleStats { n: usize, mean: f64, std: f64, sem: f64, min: f64, max: f64 }
+struct SampleStats {
+    n: usize,
+    mean: f64,
+    std: f64,
+    sem: f64,
+    min: f64,
+    max: f64,
+}
 
 impl SampleStats {
     fn from(xs: &[f64]) -> Self {
         let n = xs.len();
         let sum: f64 = xs.iter().sum();
         let mean = sum / n as f64;
-        let mut sq = 0.0; let mut min = f64::INFINITY; let mut max = f64::NEG_INFINITY;
+        let mut sq = 0.0;
+        let mut min = f64::INFINITY;
+        let mut max = f64::NEG_INFINITY;
         for &x in xs {
-            let d = x - mean; sq += d * d;
-            if x < min { min = x; }
-            if x > max { max = x; }
+            let d = x - mean;
+            sq += d * d;
+            if x < min {
+                min = x;
+            }
+            if x > max {
+                max = x;
+            }
         }
         let var = if n < 2 { 0.0 } else { sq / (n - 1) as f64 };
         let std = var.sqrt();
         let sem = std / (n as f64).sqrt();
-        SampleStats { n, mean, std, sem, min, max }
+        SampleStats {
+            n,
+            mean,
+            std,
+            sem,
+            min,
+            max,
+        }
     }
 }
 
 #[allow(dead_code)]
-struct PairedComparison { mean_diff: f64, sd_diff: f64, t: f64, d_z: f64, sig: &'static str }
+struct PairedComparison {
+    mean_diff: f64,
+    sd_diff: f64,
+    t: f64,
+    d_z: f64,
+    sig: &'static str,
+}
 
 impl PairedComparison {
     fn from(a: &[f64], b: &[f64]) -> Self {
@@ -58,10 +85,22 @@ impl PairedComparison {
         let s = SampleStats::from(&diffs);
         let t = s.mean / s.sem.max(1e-12);
         let d_z = s.mean / s.std.max(1e-12);
-        let sig = if t.abs() >= 3.29 { "***" }
-        else if t.abs() >= 2.58 { "**" }
-        else if t.abs() >= 1.96 { "*" } else { "ns" };
-        PairedComparison { mean_diff: s.mean, sd_diff: s.std, t, d_z, sig }
+        let sig = if t.abs() >= 3.29 {
+            "***"
+        } else if t.abs() >= 2.58 {
+            "**"
+        } else if t.abs() >= 1.96 {
+            "*"
+        } else {
+            "ns"
+        };
+        PairedComparison {
+            mean_diff: s.mean,
+            sd_diff: s.std,
+            t,
+            d_z,
+            sig,
+        }
     }
 }
 
@@ -94,33 +133,55 @@ fn patch_forward(p: &Patch, image: &[f32]) -> (f32, f32) {
 }
 
 fn argmax(scores: &[f32]) -> usize {
-    scores.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).unwrap().0
+    scores
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+        .unwrap()
+        .0
 }
 
 fn softmax(logits: &mut [f32]) {
     let max = logits.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
     let mut sum = 0.0;
-    for v in logits.iter_mut() { *v = (*v - max).exp(); sum += *v; }
-    for v in logits.iter_mut() { *v /= sum; }
+    for v in logits.iter_mut() {
+        *v = (*v - max).exp();
+        sum += *v;
+    }
+    for v in logits.iter_mut() {
+        *v /= sum;
+    }
 }
 
 fn predict(image: &[f32], patches: &[Patch], w: &[Vec<f32>], b: &[f32]) -> usize {
     let n = patches.len();
     let mut a = vec![0.0f32; n];
-    for (i, p) in patches.iter().enumerate() { a[i] = patch_forward(p, image).1; }
+    for (i, p) in patches.iter().enumerate() {
+        a[i] = patch_forward(p, image).1;
+    }
     let mut logits = vec![0.0f32; N_CLASSES];
     for c in 0..N_CLASSES {
         let mut s = b[c];
-        for k in 0..n { s += w[c][k] * a[k]; }
+        for k in 0..n {
+            s += w[c][k] * a[k];
+        }
         logits[c] = s;
     }
     argmax(&logits)
 }
 
-fn test_accuracy(images: &[Vec<f32>], labels: &[u8], patches: &[Patch], w: &[Vec<f32>], b: &[f32]) -> f32 {
+fn test_accuracy(
+    images: &[Vec<f32>],
+    labels: &[u8],
+    patches: &[Patch],
+    w: &[Vec<f32>],
+    b: &[f32],
+) -> f32 {
     let mut correct = 0usize;
     for (img, &lbl) in images.iter().zip(labels) {
-        if predict(img, patches, w, b) == lbl as usize { correct += 1; }
+        if predict(img, patches, w, b) == lbl as usize {
+            correct += 1;
+        }
     }
     correct as f32 / images.len() as f32
 }
@@ -132,11 +193,20 @@ fn make_patch(size: usize, rng: &mut StdRng) -> Patch {
     let top = pos_dist.sample(rng);
     let left = pos_dist.sample(rng);
     let weights: Vec<f32> = (0..area).map(|_| sample_normal(rng, he_std)).collect();
-    Patch { top, left, size, weights, bias: 0.0 }
+    Patch {
+        top,
+        left,
+        size,
+        weights,
+        bias: 0.0,
+    }
 }
 
 #[derive(Copy, Clone)]
-enum Mix { SingleFive, MixedThirds }
+enum Mix {
+    SingleFive,
+    MixedThirds,
+}
 
 fn build_patches(mix: Mix, total: usize, rng: &mut StdRng) -> Vec<Patch> {
     match mix {
@@ -147,18 +217,27 @@ fn build_patches(mix: Mix, total: usize, rng: &mut StdRng) -> Vec<Patch> {
             let n5 = total / 3;
             let n7 = total - n3 - n5;
             let mut v = Vec::with_capacity(total);
-            for _ in 0..n3 { v.push(make_patch(3, rng)); }
-            for _ in 0..n5 { v.push(make_patch(5, rng)); }
-            for _ in 0..n7 { v.push(make_patch(7, rng)); }
+            for _ in 0..n3 {
+                v.push(make_patch(3, rng));
+            }
+            for _ in 0..n5 {
+                v.push(make_patch(5, rng));
+            }
+            for _ in 0..n7 {
+                v.push(make_patch(7, rng));
+            }
             v
         }
     }
 }
 
 fn run_one(
-    mix: Mix, n_patches: usize,
-    train_imgs: &[Vec<f32>], train_lbls: &[u8],
-    test_imgs: &[Vec<f32>], test_lbls: &[u8],
+    mix: Mix,
+    n_patches: usize,
+    train_imgs: &[Vec<f32>],
+    train_lbls: &[u8],
+    test_imgs: &[Vec<f32>],
+    test_lbls: &[u8],
     base_seed: u64,
 ) -> (f32, usize) {
     let mut rng = StdRng::seed_from_u64(base_seed.wrapping_add(n_patches as u64));
@@ -167,7 +246,12 @@ fn run_one(
 
     let head_std = (2.0 / n_patches as f32).sqrt();
     let mut w: Vec<Vec<f32>> = (0..N_CLASSES)
-        .map(|_| (0..n_patches).map(|_| sample_normal(&mut rng, head_std)).collect()).collect();
+        .map(|_| {
+            (0..n_patches)
+                .map(|_| sample_normal(&mut rng, head_std))
+                .collect()
+        })
+        .collect();
     let mut b: Vec<f32> = vec![0.0f32; N_CLASSES];
 
     let mut order: Vec<usize> = (0..train_imgs.len()).collect();
@@ -183,12 +267,15 @@ fn run_one(
 
             for (k, p) in patches.iter().enumerate() {
                 let (zk, ak) = patch_forward(p, img);
-                z[k] = zk; a[k] = ak;
+                z[k] = zk;
+                a[k] = ak;
             }
             let mut logits = vec![0.0f32; N_CLASSES];
             for c in 0..N_CLASSES {
                 let mut s = b[c];
-                for k in 0..n_patches { s += w[c][k] * a[k]; }
+                for k in 0..n_patches {
+                    s += w[c][k] * a[k];
+                }
                 logits[c] = s;
             }
             let mut probs = logits.clone();
@@ -199,16 +286,22 @@ fn run_one(
             let mut da = vec![0.0f32; n_patches];
             for c in 0..N_CLASSES {
                 let g = dlogit[c];
-                for k in 0..n_patches { da[k] += w[c][k] * g; }
+                for k in 0..n_patches {
+                    da[k] += w[c][k] * g;
+                }
             }
             for c in 0..N_CLASSES {
                 let g = dlogit[c];
-                for k in 0..n_patches { w[c][k] -= LR * g * a[k]; }
+                for k in 0..n_patches {
+                    w[c][k] -= LR * g * a[k];
+                }
                 b[c] -= LR * g;
             }
 
             for (k, p) in patches.iter_mut().enumerate() {
-                if z[k] <= 0.0 { continue; }
+                if z[k] <= 0.0 {
+                    continue;
+                }
                 let dz = da[k];
                 for r in 0..p.size {
                     let row_start = (p.top + r) * IMG_W + p.left;
@@ -221,7 +314,9 @@ fn run_one(
             }
         }
         let test_acc = test_accuracy(test_imgs, test_lbls, &patches, &w, &b);
-        if test_acc > best_test { best_test = test_acc; }
+        if test_acc > best_test {
+            best_test = test_acc;
+        }
     }
     (best_test, total_patch_params)
 }
@@ -246,9 +341,26 @@ fn main() {
         let mut mixed_params = 0;
 
         for &seed in BASE_SEEDS {
-            print!("seed {:#x} ... ", seed); std::io::stdout().flush().ok();
-            let (s_acc, s_p) = run_one(Mix::SingleFive, n, &train_imgs_v, train_lbls, &test_imgs_v, test_lbls, seed);
-            let (m_acc, m_p) = run_one(Mix::MixedThirds, n, &train_imgs_v, train_lbls, &test_imgs_v, test_lbls, seed);
+            print!("seed {:#x} ... ", seed);
+            std::io::stdout().flush().ok();
+            let (s_acc, s_p) = run_one(
+                Mix::SingleFive,
+                n,
+                &train_imgs_v,
+                train_lbls,
+                &test_imgs_v,
+                test_lbls,
+                seed,
+            );
+            let (m_acc, m_p) = run_one(
+                Mix::MixedThirds,
+                n,
+                &train_imgs_v,
+                train_lbls,
+                &test_imgs_v,
+                test_lbls,
+                seed,
+            );
             single_results.push(s_acc);
             mixed_results.push(m_acc);
             single_params = s_p;
@@ -263,9 +375,18 @@ fn main() {
         let cmp = PairedComparison::from(&m_xs, &s_xs); // mixed minus single
 
         println!();
-        println!("Single 5x5:    mean={:.3}±{:.3}  ({} patch params + biases)", s_stats.mean, s_stats.std, single_params);
-        println!("Mixed 3/5/7:   mean={:.3}±{:.3}  ({} patch params + biases)", m_stats.mean, m_stats.std, mixed_params);
-        println!("Δ (mixed-single) = {:+.3}pp   t={:+.2}   d_z={:+.2}   {}", cmp.mean_diff, cmp.t, cmp.d_z, cmp.sig);
+        println!(
+            "Single 5x5:    mean={:.3}±{:.3}  ({} patch params + biases)",
+            s_stats.mean, s_stats.std, single_params
+        );
+        println!(
+            "Mixed 3/5/7:   mean={:.3}±{:.3}  ({} patch params + biases)",
+            m_stats.mean, m_stats.std, mixed_params
+        );
+        println!(
+            "Δ (mixed-single) = {:+.3}pp   t={:+.2}   d_z={:+.2}   {}",
+            cmp.mean_diff, cmp.t, cmp.d_z, cmp.sig
+        );
         println!();
     }
 }

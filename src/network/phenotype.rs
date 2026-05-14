@@ -122,7 +122,10 @@ impl Network {
         }
         for (_, conn) in &enabled_conns {
             *in_degree.get_mut(&conn.to_node).unwrap() += 1;
-            successors.get_mut(&conn.from_node).unwrap().push(conn.to_node);
+            successors
+                .get_mut(&conn.from_node)
+                .unwrap()
+                .push(conn.to_node);
         }
 
         // Kahn's algorithm
@@ -190,10 +193,7 @@ impl Network {
             .iter()
             .map(|&id| node_activation_map[&id])
             .collect();
-        let node_kinds: Vec<NodeKind> = topo_order
-            .iter()
-            .map(|&id| node_kind_map[&id])
-            .collect();
+        let node_kinds: Vec<NodeKind> = topo_order.iter().map(|&id| node_kind_map[&id]).collect();
 
         // Compile connections: sort by to_idx for conn_ranges grouping
         struct TempConn {

@@ -105,12 +105,7 @@ fn main() {
     }
     let centered: Vec<Vec<f32>> = prototypes
         .iter()
-        .map(|p| {
-            p.iter()
-                .zip(&grand_mean)
-                .map(|(pv, mv)| pv - mv)
-                .collect()
-        })
+        .map(|p| p.iter().zip(&grand_mean).map(|(pv, mv)| pv - mv).collect())
         .collect();
 
     let proto_norms: Vec<f32> = prototypes.iter().map(|p| norm(p)).collect();

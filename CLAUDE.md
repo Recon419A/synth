@@ -8,7 +8,26 @@ Synth is an online-learning neuroevolution system written in Rust (edition 2024)
 cargo build --release
 cargo run --release
 ```
-No tests yet. Validation is done by running and observing output behavior.
+
+## Tests, lint, fmt
+
+```bash
+cargo test --release --lib       # 30 unit tests across sanitize, warm-patch, crossover, fitness, network
+cargo clippy --lib -- -D warnings # lib must be warning-free
+cargo fmt --check                # all source under src/ must be formatted
+```
+
+CI (`.github/workflows/ci.yml`) runs all four on every push/PR. Lib + lib-tests
+are the contract; research binaries in `src/bin/` are *not* gated for style
+(they accumulate noise from being cloned across experiments) but the full
+release build must succeed.
+
+When adding behaviour to the lib, add or extend tests in the same file as
+the change. See `src/genome/genome.rs` (sanitize), `src/genome/mutation.rs`
+(warm-patch), `src/genome/crossover.rs`, `src/fitness/tracker.rs`,
+`src/network/forward.rs` for existing test modules — they all use small
+hand-built genomes (`skeleton`/`skeleton_with` helpers) plus seeded RNGs
+to stay deterministic.
 
 ## Rust Edition 2024 / Rand 0.9 Notes
 - `choose()`, `choose_multiple()` require `use rand::seq::IndexedRandom` (NOT `SliceRandom`)

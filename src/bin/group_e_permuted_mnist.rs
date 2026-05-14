@@ -38,8 +38,8 @@ use rand::seq::SliceRandom;
 
 use synth::data::mixed::{self, DatasetKind};
 use synth::data::stream::{DataStream, Dataset};
-use synth::genome::genome::{late_cycle_breaks, sanitize_stats, Genome, PatchInit};
 use synth::genome::crossover::dangling_prune_count;
+use synth::genome::genome::{Genome, PatchInit, late_cycle_breaks, sanitize_stats};
 use synth::genome::innovation::InnovationTracker;
 use synth::population::individual::Individual;
 use synth::population::niche::Niche;
@@ -71,7 +71,10 @@ fn argmax(xs: &[f32]) -> usize {
     let mut best = 0usize;
     let mut best_v = f32::NEG_INFINITY;
     for (i, &v) in xs.iter().enumerate() {
-        if v > best_v { best_v = v; best = i; }
+        if v > best_v {
+            best_v = v;
+            best = i;
+        }
     }
     best
 }
@@ -80,13 +83,15 @@ fn argmax(xs: &[f32]) -> usize {
 /// to every image in `imgs`.
 fn permute_images(imgs: &[Vec<f32>], perm: &[u32]) -> Vec<Vec<f32>> {
     let n_pix = perm.len();
-    imgs.iter().map(|img| {
-        let mut out = vec![0.0f32; n_pix];
-        for i in 0..n_pix {
-            out[i] = img[perm[i] as usize];
-        }
-        out
-    }).collect()
+    imgs.iter()
+        .map(|img| {
+            let mut out = vec![0.0f32; n_pix];
+            for i in 0..n_pix {
+                out[i] = img[perm[i] as usize];
+            }
+            out
+        })
+        .collect()
 }
 
 fn build_permutation(seed: u64, n: usize) -> Vec<u32> {
@@ -96,15 +101,13 @@ fn build_permutation(seed: u64, n: usize) -> Vec<u32> {
     perm
 }
 
-fn evaluate_on(
-    ind: &mut Individual,
-    test_imgs: &[Vec<f32>],
-    test_lbls: &[u8],
-) -> f32 {
+fn evaluate_on(ind: &mut Individual, test_imgs: &[Vec<f32>], test_lbls: &[u8]) -> f32 {
     let mut correct = 0usize;
     for (img, &lbl) in test_imgs.iter().zip(test_lbls.iter()) {
         let probs = ind.network.forward(img);
-        if argmax(probs) == lbl as usize { correct += 1; }
+        if argmax(probs) == lbl as usize {
+            correct += 1;
+        }
     }
     correct as f32 / test_imgs.len() as f32
 }
@@ -118,14 +121,34 @@ fn build_population(
 ) -> Population {
     let mut individuals = Vec::with_capacity(pop_size);
     for i in 0..pop_size {
-        let init = if i % 2 == 0 { PatchInit::Spatial } else { PatchInit::Random };
+        let init = if i % 2 == 0 {
+            PatchInit::Spatial
+        } else {
+            PatchInit::Random
+        };
         let genome = Genome::new_with_patches(
-            INPUT_COUNT, OUTPUT_COUNT, IMG_WIDTH, n_seed_patches, PATCH_SIDE,
-            init, 0, tracker, rng,
+            INPUT_COUNT,
+            OUTPUT_COUNT,
+            IMG_WIDTH,
+            n_seed_patches,
+            PATCH_SIDE,
+            init,
+            0,
+            tracker,
+            rng,
         );
-        individuals.push(Individual::from_genome(genome, i as u32, FITNESS_WINDOW, num_datasets));
+        individuals.push(Individual::from_genome(
+            genome,
+            i as u32,
+            FITNESS_WINDOW,
+            num_datasets,
+        ));
     }
-    Population { individuals, generation: 0, next_individual_id: pop_size as u32 }
+    Population {
+        individuals,
+        generation: 0,
+        next_individual_id: pop_size as u32,
+    }
 }
 
 fn run_condition(
@@ -176,18 +199,9 @@ fn run_condition(
             labels: train_labels[task_idx].clone(),
         };
         let arc_datasets = Arc::new(vec![dataset]);
-        let stream = DataStream::new(
-            Arc::clone(&arc_datasets),
-            vec![1.0],
-            vec![0],
-        );
+        let stream = DataStream::new(Arc::clone(&arc_datasets), vec![1.0], vec![0]);
         let niche_rng = StdRng::seed_from_u64(rng.random::<u64>());
-        let mut niche = Niche::new(
-            population,
-            stream,
-            format!("task_{}", task_idx),
-            niche_rng,
-        );
+        let mut niche = Niche::new(population, stream, format!("task_{}", task_idx), niche_rng);
 
         println!("  --- training on task {} ---", task_idx);
         let mut step = 0u64;
@@ -198,8 +212,11 @@ fn run_condition(
             if step % LOG_INTERVAL == 0 {
                 println!(
                     "    step {:>7} gen {:>3} lr={:.4} best_fit={:.4} avg_fit={:.4}",
-                    step, niche.population.generation, lr,
-                    niche.best_fitness(), niche.avg_fitness(),
+                    step,
+                    niche.population.generation,
+                    lr,
+                    niche.best_fitness(),
+                    niche.avg_fitness(),
                 );
             }
             if step % EVOLVE_INTERVAL == 0 && step < STEPS_PER_TASK {
@@ -213,13 +230,16 @@ fn run_condition(
             let mut best_acc = 0.0f32;
             for ind in population.individuals.iter_mut() {
                 let a = evaluate_on(ind, &test_per_task[eval_idx].0, &test_per_task[eval_idx].1);
-                if a > best_acc { best_acc = a; }
+                if a > best_acc {
+                    best_acc = a;
+                }
             }
             acc_matrix[task_idx][eval_idx] = best_acc;
         }
         println!(
             "  after task {}: acc on tasks 0..{} = {:?}",
-            task_idx, N_TASKS - 1,
+            task_idx,
+            N_TASKS - 1,
             acc_matrix[task_idx]
                 .iter()
                 .map(|a| (a * 1000.0).round() / 1000.0)
@@ -251,13 +271,18 @@ fn print_matrix(label: &str, matrix: &[Vec<f32>]) {
     let mut fwd_max: Vec<f32> = vec![0.0; N_TASKS];
     for row in matrix.iter() {
         for (j, &v) in row.iter().enumerate() {
-            if v > fwd_max[j] { fwd_max[j] = v; }
+            if v > fwd_max[j] {
+                fwd_max[j] = v;
+            }
         }
     }
     let forgetting: Vec<f32> = (0..N_TASKS).map(|j| fwd_max[j] - final_row[j]).collect();
     println!(
         "  per-task forgetting (max-acc - final): {:?}",
-        forgetting.iter().map(|f| (f * 1000.0).round() / 1000.0).collect::<Vec<f32>>(),
+        forgetting
+            .iter()
+            .map(|f| (f * 1000.0).round() / 1000.0)
+            .collect::<Vec<f32>>(),
     );
     let avg_forget: f32 = forgetting.iter().sum::<f32>() / forgetting.len() as f32;
     println!("  avg forgetting: {:.4}", avg_forget);
@@ -274,28 +299,32 @@ fn main() {
     let mnist_imgs = mixed::load_idx_images(
         DatasetKind::Mnist.images_path(),
         DatasetKind::Mnist.transpose(),
-    ).expect("load mnist images");
-    let mnist_lbls = mixed::load_idx_labels(
-        DatasetKind::Mnist.labels_path(),
-    ).expect("load mnist labels");
+    )
+    .expect("load mnist images");
+    let mnist_lbls =
+        mixed::load_idx_labels(DatasetKind::Mnist.labels_path()).expect("load mnist labels");
     assert_eq!(mnist_imgs.len(), mnist_lbls.len());
     let n = mnist_imgs.len();
     let train_n = (n as f32 * TRAIN_FRACTION) as usize;
 
     // Split into train and test once; permute both.
     let (base_train_imgs, base_test_imgs): (Vec<_>, Vec<_>) = mnist_imgs
-        .into_iter().enumerate()
+        .into_iter()
+        .enumerate()
         .partition(|(i, _)| *i < train_n);
     let base_train_imgs: Vec<Vec<f32>> = base_train_imgs.into_iter().map(|(_, v)| v).collect();
     let base_test_imgs: Vec<Vec<f32>> = base_test_imgs.into_iter().map(|(_, v)| v).collect();
     let (base_train_lbls, base_test_lbls): (Vec<_>, Vec<_>) = mnist_lbls
-        .into_iter().enumerate()
+        .into_iter()
+        .enumerate()
         .partition(|(i, _)| *i < train_n);
     let base_train_lbls: Vec<u8> = base_train_lbls.into_iter().map(|(_, v)| v).collect();
     let base_test_lbls: Vec<u8> = base_test_lbls.into_iter().map(|(_, v)| v).collect();
     println!(
         "  train={} test={} (split fraction {})",
-        base_train_imgs.len(), base_test_imgs.len(), TRAIN_FRACTION,
+        base_train_imgs.len(),
+        base_test_imgs.len(),
+        TRAIN_FRACTION,
     );
 
     // Build N_TASKS permutations (task 0 = identity).
@@ -309,20 +338,37 @@ fn main() {
             build_permutation(SEED + 100 + t as u64, (IMG_WIDTH * IMG_WIDTH) as usize)
         };
         train_per_task.push(permute_images(&base_train_imgs, &perm));
-        test_per_task.push((permute_images(&base_test_imgs, &perm), base_test_lbls.clone()));
-        println!("  task {} ready (perm seed {})", t, if t == 0 { 0 } else { SEED + 100 + t as u64 });
+        test_per_task.push((
+            permute_images(&base_test_imgs, &perm),
+            base_test_lbls.clone(),
+        ));
+        println!(
+            "  task {} ready (perm seed {})",
+            t,
+            if t == 0 { 0 } else { SEED + 100 + t as u64 }
+        );
     }
 
     // Condition A: single individual, no warm-start (pop=1).
     let acc_a = run_condition(
-        "A (pop=1 no warm)", 1, false,
-        &train_per_task, &train_labels, &test_per_task, SEED,
+        "A (pop=1 no warm)",
+        1,
+        false,
+        &train_per_task,
+        &train_labels,
+        &test_per_task,
+        SEED,
     );
 
     // Condition B: population, warm-start enabled (pop=50).
     let acc_b = run_condition(
-        "B (pop=50 warm)", 50, true,
-        &train_per_task, &train_labels, &test_per_task, SEED + 1,
+        "B (pop=50 warm)",
+        50,
+        true,
+        &train_per_task,
+        &train_labels,
+        &test_per_task,
+        SEED + 1,
     );
 
     print_matrix("A (pop=1 no warm)", &acc_a);
@@ -332,6 +378,9 @@ fn main() {
     let late = late_cycle_breaks();
     println!(
         "\nsanitize stats: dangling_drops={} cycle_breaks={} late={} (crossover-pruned={})",
-        dangling, cycle_breaks, late, dangling_prune_count(),
+        dangling,
+        cycle_breaks,
+        late,
+        dangling_prune_count(),
     );
 }

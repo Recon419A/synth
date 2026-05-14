@@ -42,11 +42,18 @@ fn analyze(name: &str, path: &str) {
     for r in 0..IMG_W {
         for c in 0..IMG_W {
             let v = px[r * IMG_W + c] as u64;
-            if v == 0 { continue; }
-            if r < 14 && c < 14 { nw += v; }
-            else if r < 14 { ne += v; }
-            else if c < 14 { sw += v; }
-            else { se += v; }
+            if v == 0 {
+                continue;
+            }
+            if r < 14 && c < 14 {
+                nw += v;
+            } else if r < 14 {
+                ne += v;
+            } else if c < 14 {
+                sw += v;
+            } else {
+                se += v;
+            }
             if (7..=20).contains(&r) && (7..=20).contains(&c) {
                 center += v;
             } else {
@@ -76,7 +83,14 @@ fn analyze(name: &str, path: &str) {
 
     println!(
         "{:>14} : centroid=({:.2},{:.2})  spread=({:.2},{:.2})  center={:5.1}%  edge={:5.1}%  top5%px={:5.1}%",
-        name, r_mu, c_mu, r_std, c_std, center_pct, edge_pct, top5_frac * 100.0,
+        name,
+        r_mu,
+        c_mu,
+        r_std,
+        c_std,
+        center_pct,
+        edge_pct,
+        top5_frac * 100.0,
     );
 }
 

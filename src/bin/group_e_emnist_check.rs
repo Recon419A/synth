@@ -60,14 +60,20 @@ fn argmax(xs: &[f32]) -> usize {
     let mut best = 0usize;
     let mut best_v = f32::NEG_INFINITY;
     for (i, &v) in xs.iter().enumerate() {
-        if v > best_v { best_v = v; best = i; }
+        if v > best_v {
+            best_v = v;
+            best = i;
+        }
     }
     best
 }
 
 fn main() {
     println!("=== Group E / E0: EMNIST data sanity check (C8/D1 reproduction) ===");
-    println!("POP={} STEPS={} SEED_PATCHES={} ADD_PATCH=0.0 (no mutation)", POP_SIZE, TOTAL_STEPS, N_SEED_PATCHES);
+    println!(
+        "POP={} STEPS={} SEED_PATCHES={} ADD_PATCH=0.0 (no mutation)",
+        POP_SIZE, TOTAL_STEPS, N_SEED_PATCHES
+    );
 
     // Load all 4 datasets so label-offsets match the 4-way setup (only EMNIST is used).
     let mut all_train: Vec<Vec<Vec<f32>>> = Vec::new();
@@ -91,7 +97,12 @@ fn main() {
                 test_lbls.push(lbl);
             }
         }
-        println!("  {:<8} train={}  test={}", kind.short_name(), train_imgs.len(), test_imgs.len());
+        println!(
+            "  {:<8} train={}  test={}",
+            kind.short_name(),
+            train_imgs.len(),
+            test_imgs.len()
+        );
         all_train.push(train_imgs);
         all_labels.push(train_lbls);
         if kind == DatasetKind::EmnistBalanced {
@@ -99,8 +110,13 @@ fn main() {
         }
     }
 
-    let train_datasets: Vec<Dataset> = all_train.iter().zip(all_labels.iter())
-        .map(|(imgs, lbls)| Dataset { images: imgs.clone(), labels: lbls.clone() })
+    let train_datasets: Vec<Dataset> = all_train
+        .iter()
+        .zip(all_labels.iter())
+        .map(|(imgs, lbls)| Dataset {
+            images: imgs.clone(),
+            labels: lbls.clone(),
+        })
         .collect();
     let train_datasets_arc = Arc::new(train_datasets);
     let (test_images, test_labels) = emnist_test.expect("emnist test loaded");
@@ -110,14 +126,34 @@ fn main() {
 
     let mut individuals = Vec::with_capacity(POP_SIZE);
     for i in 0..POP_SIZE {
-        let init = if i % 2 == 0 { PatchInit::Spatial } else { PatchInit::Random };
+        let init = if i % 2 == 0 {
+            PatchInit::Spatial
+        } else {
+            PatchInit::Random
+        };
         let genome = Genome::new_with_patches(
-            INPUT_COUNT, OUTPUT_COUNT, IMG_WIDTH, N_SEED_PATCHES, PATCH_SIDE,
-            init, 0, &mut tracker, &mut rng,
+            INPUT_COUNT,
+            OUTPUT_COUNT,
+            IMG_WIDTH,
+            N_SEED_PATCHES,
+            PATCH_SIDE,
+            init,
+            0,
+            &mut tracker,
+            &mut rng,
         );
-        individuals.push(Individual::from_genome(genome, i as u32, FITNESS_WINDOW, N_DATASETS));
+        individuals.push(Individual::from_genome(
+            genome,
+            i as u32,
+            FITNESS_WINDOW,
+            N_DATASETS,
+        ));
     }
-    let population = Population { individuals, generation: 0, next_individual_id: POP_SIZE as u32 };
+    let population = Population {
+        individuals,
+        generation: 0,
+        next_individual_id: POP_SIZE as u32,
+    };
 
     // Pure EMNIST niche (ratios [0, 0, 0, 1]).
     let stream = DataStream::new(
@@ -153,8 +189,11 @@ fn main() {
             let best = niche.best_individual();
             println!(
                 "  step {:>7} gen {:>3} lr={:.4} best_fit={:.4} avg_fit={:.4}  conn={}",
-                step, niche.population.generation, lr,
-                niche.best_fitness(), niche.avg_fitness(),
+                step,
+                niche.population.generation,
+                lr,
+                niche.best_fitness(),
+                niche.avg_fitness(),
                 best.network.connection_count,
             );
         }
@@ -166,7 +205,8 @@ fn main() {
     // Top-3 cross-eval on EMNIST test set only.
     let mut indices: Vec<usize> = (0..niche.population.individuals.len()).collect();
     indices.sort_by(|&a, &b| {
-        niche.population.individuals[b].fitness_score()
+        niche.population.individuals[b]
+            .fitness_score()
             .partial_cmp(&niche.population.individuals[a].fitness_score())
             .unwrap()
     });
@@ -180,13 +220,22 @@ fn main() {
         for (img, &lbl) in test_images.iter().zip(test_labels.iter()) {
             let probs = ind.network.forward(img);
             let target = lbl as usize + LABEL_OFFSETS[3];
-            if argmax(probs) == target { correct += 1; }
+            if argmax(probs) == target {
+                correct += 1;
+            }
         }
         let acc = correct as f32 / test_images.len() as f32;
         println!(
             "  id={:>5} fit={:.4}  test_emnist={:.4}  ({}/{})  conn={}",
-            id, fit, acc, correct, test_images.len(), ind.network.connection_count,
+            id,
+            fit,
+            acc,
+            correct,
+            test_images.len(),
+            ind.network.connection_count,
         );
     }
-    println!("\nReference: D1/C8 baseline was 78.3% on EMNIST. Pass band: 77.5%+ → parquet OK; <77% → likely drift.");
+    println!(
+        "\nReference: D1/C8 baseline was 78.3% on EMNIST. Pass band: 77.5%+ → parquet OK; <77% → likely drift."
+    );
 }

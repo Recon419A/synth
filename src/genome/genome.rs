@@ -220,8 +220,7 @@ impl Genome {
             let last_start = layer_starts[hidden_layers.len() - 1];
             for h in 0..last_layer_size {
                 for o in 0..output_count {
-                    let innov =
-                        tracker.get_connection_innovation(last_start + h, output_start + o);
+                    let innov = tracker.get_connection_innovation(last_start + h, output_start + o);
                     connections.push(ConnectionGene {
                         innovation: innov,
                         from_node: last_start + h,
@@ -286,7 +285,8 @@ impl Genome {
         // Drop dangling connections.
         let ids: std::collections::HashSet<u32> = self.nodes.iter().map(|n| n.id).collect();
         let before = self.connections.len();
-        self.connections.retain(|c| ids.contains(&c.from_node) && ids.contains(&c.to_node));
+        self.connections
+            .retain(|c| ids.contains(&c.from_node) && ids.contains(&c.to_node));
         let dangling = before - self.connections.len();
         if dangling > 0 {
             DANGLING_DROPS.fetch_add(dangling, std::sync::atomic::Ordering::Relaxed);
@@ -554,7 +554,9 @@ fn kahn_topo_set(genome: &Genome) -> std::collections::HashSet<u32> {
         successors.insert(n.id, Vec::new());
     }
     for c in &genome.connections {
-        if !c.enabled { continue; }
+        if !c.enabled {
+            continue;
+        }
         if let Some(d) = in_degree.get_mut(&c.to_node) {
             *d += 1;
         }
@@ -575,7 +577,9 @@ fn kahn_topo_set(genome: &Genome) -> std::collections::HashSet<u32> {
             for &succ in succs {
                 if let Some(d) = in_degree.get_mut(&succ) {
                     *d -= 1;
-                    if *d == 0 { queue.push(succ); }
+                    if *d == 0 {
+                        queue.push(succ);
+                    }
                 }
             }
         }
@@ -593,8 +597,18 @@ mod tests {
     /// no connections. Caller adds the connections via `add_edge`.
     fn skeleton(n_hidden: u32) -> Genome {
         let mut nodes = vec![
-            NodeGene { id: 0, kind: NodeKind::Input, activation: Activation::Identity, patch: None },
-            NodeGene { id: 1, kind: NodeKind::Bias, activation: Activation::Identity, patch: None },
+            NodeGene {
+                id: 0,
+                kind: NodeKind::Input,
+                activation: Activation::Identity,
+                patch: None,
+            },
+            NodeGene {
+                id: 1,
+                kind: NodeKind::Bias,
+                activation: Activation::Identity,
+                patch: None,
+            },
         ];
         for h in 0..n_hidden {
             nodes.push(NodeGene {
@@ -610,7 +624,10 @@ mod tests {
             activation: Activation::Identity,
             patch: None,
         });
-        Genome { nodes, connections: Vec::new() }
+        Genome {
+            nodes,
+            connections: Vec::new(),
+        }
     }
 
     fn add_edge(genome: &mut Genome, from: u32, to: u32, innov: u32) {
@@ -643,13 +660,17 @@ mod tests {
     fn sanitize_breaks_a_three_cycle() {
         // Build: input → A, A → B, B → C, C → A (cycle A↔B↔C), output for completeness.
         let mut g = skeleton(3); // hidden 2 (=A), 3 (=B), 4 (=C); output 5
-        add_edge(&mut g, 0, 2, 0);   // input → A (keeps A reachable but doesn't break cycle)
-        add_edge(&mut g, 2, 3, 1);   // A → B
-        add_edge(&mut g, 3, 4, 2);   // B → C
-        add_edge(&mut g, 4, 2, 3);   // C → A — closes the cycle
-        add_edge(&mut g, 4, 5, 4);   // C → output
+        add_edge(&mut g, 0, 2, 0); // input → A (keeps A reachable but doesn't break cycle)
+        add_edge(&mut g, 2, 3, 1); // A → B
+        add_edge(&mut g, 3, 4, 2); // B → C
+        add_edge(&mut g, 4, 2, 3); // C → A — closes the cycle
+        add_edge(&mut g, 4, 5, 4); // C → output
         let breaks = g.sanitize();
-        assert!(breaks >= 1, "expected at least one cycle edge disabled, got {}", breaks);
+        assert!(
+            breaks >= 1,
+            "expected at least one cycle edge disabled, got {}",
+            breaks
+        );
         // After sanitize, the genome must be a DAG.
         let sorted = kahn_topo_set(&g);
         assert_eq!(
@@ -703,7 +724,8 @@ mod tests {
         let mut g = skeleton(5);
         // Hidden nodes 2,3,4,5,6. Output 7.
         let mut innov = 0u32;
-        add_edge(&mut g, 0, 2, innov); innov += 1; // input → 2 (so 2 has a non-cycle in-edge)
+        add_edge(&mut g, 0, 2, innov);
+        innov += 1; // input → 2 (so 2 has a non-cycle in-edge)
         for from in 2u32..=6 {
             for to in 2u32..=6 {
                 if from != to {
@@ -722,7 +744,10 @@ mod tests {
         );
         // Sanity: at least 16 edges (5*4 = 20 SCC edges minus 4 minimum to make DAG) disabled.
         let disabled = g.connections.iter().filter(|c| !c.enabled).count();
-        assert!(disabled > 0, "at least one edge must be disabled to break SCC");
+        assert!(
+            disabled > 0,
+            "at least one edge must be disabled to break SCC"
+        );
     }
 
     #[test]
@@ -733,7 +758,9 @@ mod tests {
         add_edge(&mut g, 0, 2, 0); // valid
         add_edge(&mut g, 0, 99, 1); // dangling: 99 not in nodes
         g.sanitize();
-        let dangling_left = g.connections.iter()
+        let dangling_left = g
+            .connections
+            .iter()
             .any(|c| c.to_node == 99 || c.from_node == 99);
         assert!(!dangling_left, "dangling connection must be removed");
     }
@@ -747,7 +774,9 @@ mod tests {
         add_edge(&mut g, 2, 4, 2);
         g.sanitize();
         // The self-loop must be disabled (or removed). Other edges remain enabled.
-        let self_loop = g.connections.iter()
+        let self_loop = g
+            .connections
+            .iter()
             .find(|c| c.from_node == 2 && c.to_node == 2);
         if let Some(loop_edge) = self_loop {
             assert!(!loop_edge.enabled, "self-loop must be disabled");

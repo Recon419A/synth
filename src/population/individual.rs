@@ -1,5 +1,5 @@
 use crate::fitness::tracker::FitnessTracker;
-use crate::genome::genome::{record_late_cycle_breaks, Genome};
+use crate::genome::genome::{Genome, record_late_cycle_breaks};
 use crate::network::phenotype::Network;
 
 pub struct Individual {
@@ -10,7 +10,12 @@ pub struct Individual {
 }
 
 impl Individual {
-    pub fn from_genome(mut genome: Genome, id: u32, fitness_window: usize, num_datasets: usize) -> Self {
+    pub fn from_genome(
+        mut genome: Genome,
+        id: u32,
+        fitness_window: usize,
+        num_datasets: usize,
+    ) -> Self {
         // Defensive guard: ensure the genome is a DAG before building the
         // phenotype. `mutate()` ends with `sanitize()` but E3 tripped a
         // cycle that Network::from_genome panicked on — the post-mutate
@@ -29,7 +34,13 @@ impl Individual {
     }
 
     /// Process one training example: forward, check prediction, backward, record fitness.
-    pub fn train_on_example(&mut self, input: &[f32], label: usize, learning_rate: f32, dataset_id: usize) {
+    pub fn train_on_example(
+        &mut self,
+        input: &[f32],
+        label: usize,
+        learning_rate: f32,
+        dataset_id: usize,
+    ) {
         let output = self.network.forward(input);
         let prediction = output
             .iter()

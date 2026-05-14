@@ -28,19 +28,19 @@ const TRAIN_SIZE: usize = 50_000;
 // Shapes ordered roughly by parameter count
 const SHAPES: &[(usize, usize)] = &[
     // ~16-21 params: low capacity, asymmetric pairs
-    (4, 4),  // 16  square
-    (3, 7),  // 21  wide
-    (7, 3),  // 21  tall
+    (4, 4), // 16  square
+    (3, 7), // 21  wide
+    (7, 3), // 21  tall
     // ~24-27 params: mid capacity
-    (4, 6),  // 24  mild wide
-    (6, 4),  // 24  mild tall
-    (5, 5),  // 25  square baseline
-    (3, 9),  // 27  extreme wide
-    (9, 3),  // 27  extreme tall
+    (4, 6), // 24  mild wide
+    (6, 4), // 24  mild tall
+    (5, 5), // 25  square baseline
+    (3, 9), // 27  extreme wide
+    (9, 3), // 27  extreme tall
     // ~35-36 params: high capacity
-    (6, 6),  // 36  square baseline
-    (5, 7),  // 35  wide
-    (7, 5),  // 35  tall
+    (6, 6), // 36  square baseline
+    (5, 7), // 35  wide
+    (7, 5), // 35  tall
 ];
 const PATCH_COUNTS: &[usize] = &[160, 320];
 
@@ -78,33 +78,55 @@ fn patch_forward(p: &Patch, image: &[f32]) -> (f32, f32) {
 }
 
 fn argmax(scores: &[f32]) -> usize {
-    scores.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).unwrap().0
+    scores
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+        .unwrap()
+        .0
 }
 
 fn softmax(logits: &mut [f32]) {
     let max = logits.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
     let mut sum = 0.0;
-    for v in logits.iter_mut() { *v = (*v - max).exp(); sum += *v; }
-    for v in logits.iter_mut() { *v /= sum; }
+    for v in logits.iter_mut() {
+        *v = (*v - max).exp();
+        sum += *v;
+    }
+    for v in logits.iter_mut() {
+        *v /= sum;
+    }
 }
 
 fn predict(image: &[f32], patches: &[Patch], w: &[Vec<f32>], b: &[f32]) -> usize {
     let n = patches.len();
     let mut a = vec![0.0f32; n];
-    for (i, p) in patches.iter().enumerate() { a[i] = patch_forward(p, image).1; }
+    for (i, p) in patches.iter().enumerate() {
+        a[i] = patch_forward(p, image).1;
+    }
     let mut logits = vec![0.0f32; N_CLASSES];
     for c in 0..N_CLASSES {
         let mut s = b[c];
-        for k in 0..n { s += w[c][k] * a[k]; }
+        for k in 0..n {
+            s += w[c][k] * a[k];
+        }
         logits[c] = s;
     }
     argmax(&logits)
 }
 
-fn test_accuracy(images: &[Vec<f32>], labels: &[u8], patches: &[Patch], w: &[Vec<f32>], b: &[f32]) -> f32 {
+fn test_accuracy(
+    images: &[Vec<f32>],
+    labels: &[u8],
+    patches: &[Patch],
+    w: &[Vec<f32>],
+    b: &[f32],
+) -> f32 {
     let mut correct = 0usize;
     for (img, &lbl) in images.iter().zip(labels) {
-        if predict(img, patches, w, b) == lbl as usize { correct += 1; }
+        if predict(img, patches, w, b) == lbl as usize {
+            correct += 1;
+        }
     }
     correct as f32 / images.len() as f32
 }
@@ -137,14 +159,27 @@ fn run_one(
         .map(|_| {
             let top = top_dist.sample(&mut rng);
             let left = left_dist.sample(&mut rng);
-            let weights: Vec<f32> = (0..patch_area).map(|_| sample_normal(&mut rng, he_std)).collect();
-            Patch { top, left, height, width, weights, bias: 0.0 }
+            let weights: Vec<f32> = (0..patch_area)
+                .map(|_| sample_normal(&mut rng, he_std))
+                .collect();
+            Patch {
+                top,
+                left,
+                height,
+                width,
+                weights,
+                bias: 0.0,
+            }
         })
         .collect();
 
     let head_std = (2.0 / n_patches as f32).sqrt();
     let mut w: Vec<Vec<f32>> = (0..N_CLASSES)
-        .map(|_| (0..n_patches).map(|_| sample_normal(&mut rng, head_std)).collect())
+        .map(|_| {
+            (0..n_patches)
+                .map(|_| sample_normal(&mut rng, head_std))
+                .collect()
+        })
         .collect();
     let mut b: Vec<f32> = vec![0.0f32; N_CLASSES];
 
@@ -161,12 +196,15 @@ fn run_one(
 
             for (k, p) in patches.iter().enumerate() {
                 let (zk, ak) = patch_forward(p, img);
-                z[k] = zk; a[k] = ak;
+                z[k] = zk;
+                a[k] = ak;
             }
             let mut logits = vec![0.0f32; N_CLASSES];
             for c in 0..N_CLASSES {
                 let mut s = b[c];
-                for k in 0..n_patches { s += w[c][k] * a[k]; }
+                for k in 0..n_patches {
+                    s += w[c][k] * a[k];
+                }
                 logits[c] = s;
             }
 
@@ -178,17 +216,23 @@ fn run_one(
             let mut da = vec![0.0f32; n_patches];
             for c in 0..N_CLASSES {
                 let g = dlogit[c];
-                for k in 0..n_patches { da[k] += w[c][k] * g; }
+                for k in 0..n_patches {
+                    da[k] += w[c][k] * g;
+                }
             }
 
             for c in 0..N_CLASSES {
                 let g = dlogit[c];
-                for k in 0..n_patches { w[c][k] -= LR * g * a[k]; }
+                for k in 0..n_patches {
+                    w[c][k] -= LR * g * a[k];
+                }
                 b[c] -= LR * g;
             }
 
             for (k, p) in patches.iter_mut().enumerate() {
-                if z[k] <= 0.0 { continue; }
+                if z[k] <= 0.0 {
+                    continue;
+                }
                 let dz = da[k];
                 for r in 0..p.height {
                     let row_start = (p.top + r) * IMG_W + p.left;
@@ -202,7 +246,9 @@ fn run_one(
         }
 
         let test_acc = test_accuracy(test_imgs, test_lbls, &patches, &w, &b);
-        if test_acc > best_test { best_test = test_acc; }
+        if test_acc > best_test {
+            best_test = test_acc;
+        }
     }
 
     best_test
@@ -222,7 +268,8 @@ fn main() {
 
     println!(
         "{:>6} {:>10}  {}",
-        "shape", "patch px",
+        "shape",
+        "patch px",
         PATCH_COUNTS
             .iter()
             .map(|n| format!("N={:<4} (params)  ", n))
@@ -237,7 +284,16 @@ fn main() {
         let area = h * w_dim;
         print!("{:>3}x{:<2} {:>10}  ", h, w_dim, area);
         for &n in PATCH_COUNTS {
-            let acc = run_one(h, w_dim, n, &train_imgs_v, train_lbls, &test_imgs_v, test_lbls, SEED);
+            let acc = run_one(
+                h,
+                w_dim,
+                n,
+                &train_imgs_v,
+                train_lbls,
+                &test_imgs_v,
+                test_lbls,
+                SEED,
+            );
             let total = n * area + N_CLASSES * (n + 1) + n;
             print!("{:>5.2}% ({:>5}p)  ", acc * 100.0, total);
             std::io::stdout().flush().ok();

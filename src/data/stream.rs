@@ -31,11 +31,7 @@ pub struct DataStream {
 
 impl DataStream {
     /// Create a stream with explicit mix ratios and label offsets.
-    pub fn new(
-        datasets: Arc<Vec<Dataset>>,
-        ratios: Vec<f32>,
-        label_offsets: Vec<usize>,
-    ) -> Self {
+    pub fn new(datasets: Arc<Vec<Dataset>>, ratios: Vec<f32>, label_offsets: Vec<usize>) -> Self {
         assert_eq!(datasets.len(), ratios.len());
         assert_eq!(datasets.len(), label_offsets.len());
         assert!(!ratios.is_empty());

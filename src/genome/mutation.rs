@@ -91,7 +91,10 @@ fn would_create_cycle(genome: &Genome, from: u32, to: u32) -> bool {
     let mut adjacency: HashMap<u32, Vec<u32>> = HashMap::new();
     for conn in &genome.connections {
         if conn.enabled {
-            adjacency.entry(conn.from_node).or_default().push(conn.to_node);
+            adjacency
+                .entry(conn.from_node)
+                .or_default()
+                .push(conn.to_node);
         }
     }
 
@@ -140,11 +143,7 @@ pub fn add_connection(
     let targets: Vec<u32> = genome
         .nodes
         .iter()
-        .filter(|n| {
-            n.kind != NodeKind::Input
-                && n.kind != NodeKind::Bias
-                && n.patch.is_none()
-        })
+        .filter(|n| n.kind != NodeKind::Input && n.kind != NodeKind::Bias && n.patch.is_none())
         .map(|n| n.id)
         .collect();
 
@@ -180,11 +179,7 @@ pub fn add_connection(
 
 /// Split an existing connection: disable it, add a new hidden node,
 /// add two connections through the new node preserving behavior.
-pub fn add_node(
-    genome: &mut Genome,
-    tracker: &mut InnovationTracker,
-    rng: &mut impl Rng,
-) -> bool {
+pub fn add_node(genome: &mut Genome, tracker: &mut InnovationTracker, rng: &mut impl Rng) -> bool {
     let enabled_indices: Vec<usize> = genome
         .connections
         .iter()
@@ -342,9 +337,7 @@ pub fn add_patch_matcher(
     let targets: Vec<u32> = genome
         .nodes
         .iter()
-        .filter(|n| {
-            !matches!(n.kind, NodeKind::Input | NodeKind::Bias) && n.patch.is_none()
-        })
+        .filter(|n| !matches!(n.kind, NodeKind::Input | NodeKind::Bias) && n.patch.is_none())
         .map(|n| n.id)
         .collect();
     if targets.is_empty() {
@@ -359,12 +352,23 @@ pub fn add_patch_matcher(
         .filter(|n| n.kind == NodeKind::Input)
         .count() as u32;
     let img_w = config.patch_img_width;
-    debug_assert!(img_w * img_w <= input_count, "patch_img_width too large for input count");
+    debug_assert!(
+        img_w * img_w <= input_count,
+        "patch_img_width too large for input count"
+    );
 
     let side = config.patch_side.max(1);
     let max_top = img_w.saturating_sub(side);
-    let top = if max_top == 0 { 0 } else { rng.random_range(0..=max_top) };
-    let left = if max_top == 0 { 0 } else { rng.random_range(0..=max_top) };
+    let top = if max_top == 0 {
+        0
+    } else {
+        rng.random_range(0..=max_top)
+    };
+    let left = if max_top == 0 {
+        0
+    } else {
+        rng.random_range(0..=max_top)
+    };
 
     let area = (side * side) as usize;
     let mut indices = Vec::with_capacity(area);
@@ -382,7 +386,11 @@ pub fn add_patch_matcher(
         id: pid,
         kind: NodeKind::Hidden,
         activation: Activation::ReLU,
-        patch: Some(PatchParams { indices, weights, bias: 0.0 }),
+        patch: Some(PatchParams {
+            indices,
+            weights,
+            bias: 0.0,
+        }),
     });
 
     // Behavior-preserving insertion: head weight = 0 so the new patch
@@ -479,9 +487,9 @@ pub fn add_patch_warm(
         .count() as u32;
     let mut new_indices = parent_patch.indices.clone();
     let mut used: HashSet<u32> = new_indices.iter().copied().collect();
-    for k in 0..new_indices.len() {
+    for elem in &mut new_indices {
         if rng.random::<f32>() < 0.5 {
-            let old = new_indices[k];
+            let old = *elem;
             let row = (old as i32) / img_w;
             let col = (old as i32) % img_w;
             let dr = rng.random_range(-2..=2);
@@ -492,7 +500,7 @@ pub fn add_patch_warm(
             if new_idx < input_count && !used.contains(&new_idx) {
                 used.remove(&old);
                 used.insert(new_idx);
-                new_indices[k] = new_idx;
+                *elem = new_idx;
             }
         }
     }
@@ -569,7 +577,9 @@ pub fn mutate_patch_indices(genome: &mut Genome, config: &MutationConfig, rng: &
         return;
     }
     for node in genome.nodes.iter_mut() {
-        let Some(p) = node.patch.as_mut() else { continue };
+        let Some(p) = node.patch.as_mut() else {
+            continue;
+        };
         let used: HashSet<u32> = p.indices.iter().copied().collect();
         let candidates: Vec<u32> = (0..input_count).filter(|i| !used.contains(i)).collect();
         if candidates.is_empty() {
@@ -667,8 +677,15 @@ mod tests {
         let mut rng = StdRng::seed_from_u64(seed);
         let mut tracker = InnovationTracker::new(784 + 1 + 10);
         let g = Genome::new_with_patches(
-            784, 10, 28, n_patches, 5, PatchInit::Spatial, hidden,
-            &mut tracker, &mut rng,
+            784,
+            10,
+            28,
+            n_patches,
+            5,
+            PatchInit::Spatial,
+            hidden,
+            &mut tracker,
+            &mut rng,
         );
         (g, tracker)
     }
@@ -680,7 +697,10 @@ mod tests {
         let n_before = g.nodes.len();
         let mut rng = StdRng::seed_from_u64(0xA2);
         let added = add_patch_warm(&mut g, &mut tracker, &config, &mut rng);
-        assert!(added, "warm insert should succeed on a seeded patch population");
+        assert!(
+            added,
+            "warm insert should succeed on a seeded patch population"
+        );
         assert_eq!(g.nodes.len(), n_before + 1, "exactly one node added");
         let patches = g.nodes.iter().filter(|n| n.patch.is_some()).count();
         assert_eq!(patches, 9, "patch count should increment from 8 to 9");
@@ -697,9 +717,15 @@ mod tests {
 
         // Snapshot every (from_node, to_node) → weight mapping for *enabled* edges
         // from patch nodes. We'll diff this after the warm insert.
-        let before: Vec<(u32, u32, f32)> = g.connections.iter()
+        let before: Vec<(u32, u32, f32)> = g
+            .connections
+            .iter()
             .filter(|c| c.enabled)
-            .filter(|c| g.nodes.iter().any(|n| n.id == c.from_node && n.patch.is_some()))
+            .filter(|c| {
+                g.nodes
+                    .iter()
+                    .any(|n| n.id == c.from_node && n.patch.is_some())
+            })
             .map(|c| (c.from_node, c.to_node, c.weight))
             .collect();
 
@@ -782,8 +808,15 @@ mod tests {
         let mut tracker = InnovationTracker::new(784 + 1 + 10);
         // Build a minimal patchless genome manually.
         let mut g = Genome::new_with_patches(
-            784, 10, 28, 0, 5, PatchInit::Spatial, 0,
-            &mut tracker, &mut rng,
+            784,
+            10,
+            28,
+            0,
+            5,
+            PatchInit::Spatial,
+            0,
+            &mut tracker,
+            &mut rng,
         );
         assert_eq!(
             g.nodes.iter().filter(|n| n.patch.is_some()).count(),

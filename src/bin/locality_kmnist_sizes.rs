@@ -24,27 +24,54 @@ const EPOCHS: usize = 10;
 const LR: f32 = 0.05;
 
 #[allow(dead_code)]
-struct SampleStats { n: usize, mean: f64, std: f64, sem: f64, min: f64, max: f64 }
+struct SampleStats {
+    n: usize,
+    mean: f64,
+    std: f64,
+    sem: f64,
+    min: f64,
+    max: f64,
+}
 
 impl SampleStats {
     fn from(xs: &[f64]) -> Self {
         let n = xs.len();
         let sum: f64 = xs.iter().sum();
         let mean = sum / n as f64;
-        let mut sq = 0.0; let mut min = f64::INFINITY; let mut max = f64::NEG_INFINITY;
+        let mut sq = 0.0;
+        let mut min = f64::INFINITY;
+        let mut max = f64::NEG_INFINITY;
         for &x in xs {
-            let d = x - mean; sq += d * d;
-            if x < min { min = x; }
-            if x > max { max = x; }
+            let d = x - mean;
+            sq += d * d;
+            if x < min {
+                min = x;
+            }
+            if x > max {
+                max = x;
+            }
         }
         let var = if n < 2 { 0.0 } else { sq / (n - 1) as f64 };
         let std = var.sqrt();
         let sem = std / (n as f64).sqrt();
-        SampleStats { n, mean, std, sem, min, max }
+        SampleStats {
+            n,
+            mean,
+            std,
+            sem,
+            min,
+            max,
+        }
     }
 }
 
-struct PairedComparison { mean_diff: f64, sd_diff: f64, t: f64, d_z: f64, sig: &'static str }
+struct PairedComparison {
+    mean_diff: f64,
+    sd_diff: f64,
+    t: f64,
+    d_z: f64,
+    sig: &'static str,
+}
 
 impl PairedComparison {
     fn from(a: &[f64], b: &[f64]) -> Self {
@@ -52,10 +79,22 @@ impl PairedComparison {
         let s = SampleStats::from(&diffs);
         let t = s.mean / s.sem.max(1e-12);
         let d_z = s.mean / s.std.max(1e-12);
-        let sig = if t.abs() >= 3.29 { "***" }
-        else if t.abs() >= 2.58 { "**" }
-        else if t.abs() >= 1.96 { "*" } else { "ns" };
-        PairedComparison { mean_diff: s.mean, sd_diff: s.std, t, d_z, sig }
+        let sig = if t.abs() >= 3.29 {
+            "***"
+        } else if t.abs() >= 2.58 {
+            "**"
+        } else if t.abs() >= 1.96 {
+            "*"
+        } else {
+            "ns"
+        };
+        PairedComparison {
+            mean_diff: s.mean,
+            sd_diff: s.std,
+            t,
+            d_z,
+            sig,
+        }
     }
 }
 
@@ -68,15 +107,31 @@ fn sample_normal(rng: &mut StdRng, std: f32) -> f32 {
 
 #[derive(Clone)]
 enum Patch {
-    Spatial { top: usize, left: usize, size: usize, weights: Vec<f32>, bias: f32 },
-    Indexed { indices: Vec<usize>, weights: Vec<f32>, bias: f32 },
+    Spatial {
+        top: usize,
+        left: usize,
+        size: usize,
+        weights: Vec<f32>,
+        bias: f32,
+    },
+    Indexed {
+        indices: Vec<usize>,
+        weights: Vec<f32>,
+        bias: f32,
+    },
 }
 
 impl Patch {
     fn forward(&self, image: &[f32]) -> (f32, f32) {
         let mut z;
         match self {
-            Patch::Spatial { top, left, size, weights, bias } => {
+            Patch::Spatial {
+                top,
+                left,
+                size,
+                weights,
+                bias,
+            } => {
                 z = *bias;
                 for r in 0..*size {
                     let row_start = (top + r) * IMG_W + left;
@@ -85,7 +140,11 @@ impl Patch {
                     }
                 }
             }
-            Patch::Indexed { indices, weights, bias } => {
+            Patch::Indexed {
+                indices,
+                weights,
+                bias,
+            } => {
                 z = *bias;
                 for k in 0..weights.len() {
                     z += weights[k] * image[indices[k]];
@@ -98,7 +157,13 @@ impl Patch {
 
     fn backward_weights(&mut self, dz: f32, image: &[f32], lr: f32) {
         match self {
-            Patch::Spatial { top, left, size, weights, bias } => {
+            Patch::Spatial {
+                top,
+                left,
+                size,
+                weights,
+                bias,
+            } => {
                 for r in 0..*size {
                     let row_start = (*top + r) * IMG_W + *left;
                     for c in 0..*size {
@@ -107,7 +172,11 @@ impl Patch {
                 }
                 *bias -= lr * dz;
             }
-            Patch::Indexed { indices, weights, bias } => {
+            Patch::Indexed {
+                indices,
+                weights,
+                bias,
+            } => {
                 for k in 0..weights.len() {
                     weights[k] -= lr * dz * image[indices[k]];
                 }
@@ -118,39 +187,65 @@ impl Patch {
 }
 
 fn argmax(scores: &[f32]) -> usize {
-    scores.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).unwrap().0
+    scores
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+        .unwrap()
+        .0
 }
 
 fn softmax(logits: &mut [f32]) {
     let max = logits.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
     let mut sum = 0.0;
-    for v in logits.iter_mut() { *v = (*v - max).exp(); sum += *v; }
-    for v in logits.iter_mut() { *v /= sum; }
+    for v in logits.iter_mut() {
+        *v = (*v - max).exp();
+        sum += *v;
+    }
+    for v in logits.iter_mut() {
+        *v /= sum;
+    }
 }
 
 fn predict(image: &[f32], patches: &[Patch], w: &[Vec<f32>], b: &[f32], n_classes: usize) -> usize {
     let n = patches.len();
     let mut a = vec![0.0f32; n];
-    for (i, p) in patches.iter().enumerate() { a[i] = p.forward(image).1; }
+    for (i, p) in patches.iter().enumerate() {
+        a[i] = p.forward(image).1;
+    }
     let mut logits = vec![0.0f32; n_classes];
     for c in 0..n_classes {
         let mut s = b[c];
-        for k in 0..n { s += w[c][k] * a[k]; }
+        for k in 0..n {
+            s += w[c][k] * a[k];
+        }
         logits[c] = s;
     }
     argmax(&logits)
 }
 
-fn test_accuracy(images: &[Vec<f32>], labels: &[u32], patches: &[Patch], w: &[Vec<f32>], b: &[f32], n_classes: usize) -> f32 {
+fn test_accuracy(
+    images: &[Vec<f32>],
+    labels: &[u32],
+    patches: &[Patch],
+    w: &[Vec<f32>],
+    b: &[f32],
+    n_classes: usize,
+) -> f32 {
     let mut correct = 0usize;
     for (img, &lbl) in images.iter().zip(labels) {
-        if predict(img, patches, w, b, n_classes) == lbl as usize { correct += 1; }
+        if predict(img, patches, w, b, n_classes) == lbl as usize {
+            correct += 1;
+        }
     }
     correct as f32 / images.len() as f32
 }
 
 #[derive(Copy, Clone)]
-enum InitKind { Spatial, Indexed }
+enum InitKind {
+    Spatial,
+    Indexed,
+}
 
 fn init_patches(kind: InitKind, size: usize, n: usize, rng: &mut StdRng) -> Vec<Patch> {
     let area = size * size;
@@ -158,29 +253,45 @@ fn init_patches(kind: InitKind, size: usize, n: usize, rng: &mut StdRng) -> Vec<
     match kind {
         InitKind::Spatial => {
             let pos_dist = Uniform::new_inclusive(0, IMG_W - size).expect("uniform");
-            (0..n).map(|_| {
-                let top = pos_dist.sample(rng);
-                let left = pos_dist.sample(rng);
-                let weights: Vec<f32> = (0..area).map(|_| sample_normal(rng, he_std)).collect();
-                Patch::Spatial { top, left, size, weights, bias: 0.0 }
-            }).collect()
+            (0..n)
+                .map(|_| {
+                    let top = pos_dist.sample(rng);
+                    let left = pos_dist.sample(rng);
+                    let weights: Vec<f32> = (0..area).map(|_| sample_normal(rng, he_std)).collect();
+                    Patch::Spatial {
+                        top,
+                        left,
+                        size,
+                        weights,
+                        bias: 0.0,
+                    }
+                })
+                .collect()
         }
-        InitKind::Indexed => {
-            (0..n).map(|_| {
+        InitKind::Indexed => (0..n)
+            .map(|_| {
                 let mut all: Vec<usize> = (0..IMG_SIZE).collect();
                 all.shuffle(rng);
                 let indices = all[..area].to_vec();
                 let weights: Vec<f32> = (0..area).map(|_| sample_normal(rng, he_std)).collect();
-                Patch::Indexed { indices, weights, bias: 0.0 }
-            }).collect()
-        }
+                Patch::Indexed {
+                    indices,
+                    weights,
+                    bias: 0.0,
+                }
+            })
+            .collect(),
     }
 }
 
 fn run_one(
-    kind: InitKind, size: usize, n_classes: usize,
-    train_imgs: &[Vec<f32>], train_lbls: &[u32],
-    test_imgs: &[Vec<f32>], test_lbls: &[u32],
+    kind: InitKind,
+    size: usize,
+    n_classes: usize,
+    train_imgs: &[Vec<f32>],
+    train_lbls: &[u32],
+    test_imgs: &[Vec<f32>],
+    test_lbls: &[u32],
     base_seed: u64,
 ) -> f32 {
     let mut rng = StdRng::seed_from_u64(base_seed.wrapping_add(size as u64 * 7919));
@@ -188,7 +299,12 @@ fn run_one(
 
     let head_std = (2.0 / N_PATCHES as f32).sqrt();
     let mut w: Vec<Vec<f32>> = (0..n_classes)
-        .map(|_| (0..N_PATCHES).map(|_| sample_normal(&mut rng, head_std)).collect()).collect();
+        .map(|_| {
+            (0..N_PATCHES)
+                .map(|_| sample_normal(&mut rng, head_std))
+                .collect()
+        })
+        .collect();
     let mut b: Vec<f32> = vec![0.0f32; n_classes];
 
     let mut order: Vec<usize> = (0..train_imgs.len()).collect();
@@ -204,12 +320,15 @@ fn run_one(
 
             for (k, p) in patches.iter().enumerate() {
                 let (zk, ak) = p.forward(img);
-                z[k] = zk; a[k] = ak;
+                z[k] = zk;
+                a[k] = ak;
             }
             let mut logits = vec![0.0f32; n_classes];
             for c in 0..n_classes {
                 let mut s = b[c];
-                for k in 0..N_PATCHES { s += w[c][k] * a[k]; }
+                for k in 0..N_PATCHES {
+                    s += w[c][k] * a[k];
+                }
                 logits[c] = s;
             }
             let mut probs = logits.clone();
@@ -220,33 +339,47 @@ fn run_one(
             let mut da = vec![0.0f32; N_PATCHES];
             for c in 0..n_classes {
                 let g = dlogit[c];
-                for k in 0..N_PATCHES { da[k] += w[c][k] * g; }
+                for k in 0..N_PATCHES {
+                    da[k] += w[c][k] * g;
+                }
             }
             for c in 0..n_classes {
                 let g = dlogit[c];
-                for k in 0..N_PATCHES { w[c][k] -= LR * g * a[k]; }
+                for k in 0..N_PATCHES {
+                    w[c][k] -= LR * g * a[k];
+                }
                 b[c] -= LR * g;
             }
 
             for (k, p) in patches.iter_mut().enumerate() {
-                if z[k] <= 0.0 { continue; }
+                if z[k] <= 0.0 {
+                    continue;
+                }
                 p.backward_weights(da[k], img, LR);
             }
         }
         let test_acc = test_accuracy(test_imgs, test_lbls, &patches, &w, &b, n_classes);
-        if test_acc > best_test { best_test = test_acc; }
+        if test_acc > best_test {
+            best_test = test_acc;
+        }
     }
     best_test
 }
 
 fn main() {
     let task = vec![DatasetKind::Kmnist];
-    let split = DatasetSplit::load(&task, 5.0/6.0).expect("load");
+    let split = DatasetSplit::load(&task, 5.0 / 6.0).expect("load");
 
-    println!("Random-index vs spatial patches across sizes ({}, {} classes, train_n={})",
-        split.task_label(), split.n_classes, split.train_images.len());
-    println!("N_patches={}  sizes={:?}  LR={}  Epochs={}  seeds={:?}",
-        N_PATCHES, SIZES, LR, EPOCHS, BASE_SEEDS);
+    println!(
+        "Random-index vs spatial patches across sizes ({}, {} classes, train_n={})",
+        split.task_label(),
+        split.n_classes,
+        split.train_images.len()
+    );
+    println!(
+        "N_patches={}  sizes={:?}  LR={}  Epochs={}  seeds={:?}",
+        N_PATCHES, SIZES, LR, EPOCHS, BASE_SEEDS
+    );
     println!();
 
     use std::io::Write;
@@ -255,13 +388,28 @@ fn main() {
         let mut spatial: Vec<f32> = Vec::with_capacity(N_SEEDS);
         let mut indexed: Vec<f32> = Vec::with_capacity(N_SEEDS);
         for &seed in BASE_SEEDS {
-            print!("seed {:#x} ... ", seed); std::io::stdout().flush().ok();
-            let s = run_one(InitKind::Spatial, size, split.n_classes,
-                &split.train_images, &split.train_labels,
-                &split.test_images, &split.test_labels, seed);
-            let i = run_one(InitKind::Indexed, size, split.n_classes,
-                &split.train_images, &split.train_labels,
-                &split.test_images, &split.test_labels, seed);
+            print!("seed {:#x} ... ", seed);
+            std::io::stdout().flush().ok();
+            let s = run_one(
+                InitKind::Spatial,
+                size,
+                split.n_classes,
+                &split.train_images,
+                &split.train_labels,
+                &split.test_images,
+                &split.test_labels,
+                seed,
+            );
+            let i = run_one(
+                InitKind::Indexed,
+                size,
+                split.n_classes,
+                &split.train_images,
+                &split.train_labels,
+                &split.test_images,
+                &split.test_labels,
+                seed,
+            );
             spatial.push(s);
             indexed.push(i);
             println!("spatial={:.3}%  indexed={:.3}%", s * 100.0, i * 100.0);
@@ -273,8 +421,10 @@ fn main() {
         let cmp = PairedComparison::from(&s_xs, &i_xs);
         println!("Spatial:  mean={:.3}±{:.3}", s_stats.mean, s_stats.std);
         println!("Indexed:  mean={:.3}±{:.3}", i_stats.mean, i_stats.std);
-        println!("Δ (spatial − indexed) = {:+.3}pp   sd_Δ={:.3}   t={:+.2}   d_z={:+.2}   {}",
-            cmp.mean_diff, cmp.sd_diff, cmp.t, cmp.d_z, cmp.sig);
+        println!(
+            "Δ (spatial − indexed) = {:+.3}pp   sd_Δ={:.3}   t={:+.2}   d_z={:+.2}   {}",
+            cmp.mean_diff, cmp.sd_diff, cmp.t, cmp.d_z, cmp.sig
+        );
         println!();
     }
 }

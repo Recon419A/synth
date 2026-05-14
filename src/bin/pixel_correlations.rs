@@ -39,10 +39,14 @@ fn pooled_correlation(images: &[Vec<f32>], dr: i32, dc: i32) -> f64 {
     for img in images {
         for r in 0..IMG_W as i32 {
             let r2 = r + dr;
-            if r2 < 0 || r2 >= IMG_W as i32 { continue; }
+            if r2 < 0 || r2 >= IMG_W as i32 {
+                continue;
+            }
             for c in 0..IMG_W as i32 {
                 let c2 = c + dc;
-                if c2 < 0 || c2 >= IMG_W as i32 { continue; }
+                if c2 < 0 || c2 >= IMG_W as i32 {
+                    continue;
+                }
                 let x = img[(r as usize) * IMG_W + (c as usize)] as f64;
                 let y = img[(r2 as usize) * IMG_W + (c2 as usize)] as f64;
                 sum_x += x;
@@ -91,12 +95,19 @@ fn main() {
     ];
 
     println!("Pixel correlation statistics across datasets");
-    println!("{} pixels per image, training set only (subsampled to 5000 images for speed)", IMG_SIZE);
+    println!(
+        "{} pixels per image, training set only (subsampled to 5000 images for speed)",
+        IMG_SIZE
+    );
     println!();
-    println!("{:>12}  {:>9}  {:>9}  {:>9}  {:>9}  {:>9}  {:>9}",
-        "dataset", "mean px", "std px", "r(0,1) H", "r(1,0) V", "r(0,5) H5", "r(0,10) H10");
-    println!("{:->12}--{:->9}--{:->9}--{:->9}--{:->9}--{:->9}--{:->9}",
-        "", "", "", "", "", "", "");
+    println!(
+        "{:>12}  {:>9}  {:>9}  {:>9}  {:>9}  {:>9}  {:>9}",
+        "dataset", "mean px", "std px", "r(0,1) H", "r(1,0) V", "r(0,5) H5", "r(0,10) H10"
+    );
+    println!(
+        "{:->12}--{:->9}--{:->9}--{:->9}--{:->9}--{:->9}--{:->9}",
+        "", "", "", "", "", "", ""
+    );
 
     for &kind in &datasets {
         let split = DatasetSplit::load(&[kind], 1.0).expect("load");
@@ -110,7 +121,15 @@ fn main() {
         let r_h5 = pooled_correlation(imgs, 0, 5);
         let r_h10 = pooled_correlation(imgs, 0, 10);
 
-        println!("{:>12}  {:>9.4}  {:>9.4}  {:>9.4}  {:>9.4}  {:>9.4}  {:>9.4}",
-            kind.short_name(), mean_px, std_px, r_h1, r_v1, r_h5, r_h10);
+        println!(
+            "{:>12}  {:>9.4}  {:>9.4}  {:>9.4}  {:>9.4}  {:>9.4}  {:>9.4}",
+            kind.short_name(),
+            mean_px,
+            std_px,
+            r_h1,
+            r_v1,
+            r_h5,
+            r_h10
+        );
     }
 }

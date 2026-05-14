@@ -22,9 +22,9 @@
 
 use std::sync::Arc;
 
+use rand::Rng;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
-use rand::Rng;
 
 use synth::data::mixed::{self, DatasetKind};
 use synth::data::stream::{DataStream, Dataset};
@@ -104,7 +104,12 @@ fn load_parts(kind: DatasetKind, train_fraction: f32) -> std::io::Result<Dataset
             test_labels.push(lbl);
         }
     }
-    Ok(DatasetParts { train_images, train_labels, test_images, test_labels })
+    Ok(DatasetParts {
+        train_images,
+        train_labels,
+        test_images,
+        test_labels,
+    })
 }
 
 fn build_population(
@@ -115,14 +120,34 @@ fn build_population(
 ) -> Population {
     let mut individuals = Vec::with_capacity(pop_size);
     for i in 0..pop_size {
-        let init = if i % 2 == 0 { PatchInit::Spatial } else { PatchInit::Random };
+        let init = if i % 2 == 0 {
+            PatchInit::Spatial
+        } else {
+            PatchInit::Random
+        };
         let genome = Genome::new_with_patches(
-            INPUT_COUNT, OUTPUT_COUNT, IMG_WIDTH, n_seed_patches, PATCH_SIDE,
-            init, 0, tracker, rng,
+            INPUT_COUNT,
+            OUTPUT_COUNT,
+            IMG_WIDTH,
+            n_seed_patches,
+            PATCH_SIDE,
+            init,
+            0,
+            tracker,
+            rng,
         );
-        individuals.push(Individual::from_genome(genome, i as u32, FITNESS_WINDOW, N_DATASETS));
+        individuals.push(Individual::from_genome(
+            genome,
+            i as u32,
+            FITNESS_WINDOW,
+            N_DATASETS,
+        ));
     }
-    Population { individuals, generation: 0, next_individual_id: pop_size as u32 }
+    Population {
+        individuals,
+        generation: 0,
+        next_individual_id: pop_size as u32,
+    }
 }
 
 fn evaluate(
@@ -144,12 +169,18 @@ fn evaluate(
     }
     let total: usize = total_by_ds.iter().sum();
     let correct_total: usize = correct_by_ds.iter().sum();
-    let overall = if total > 0 { correct_total as f32 / total as f32 } else { 0.0 };
+    let overall = if total > 0 {
+        correct_total as f32 / total as f32
+    } else {
+        0.0
+    };
     let mut per_ds = [0.0f32; N_DATASETS];
     for i in 0..N_DATASETS {
         per_ds[i] = if total_by_ds[i] > 0 {
             correct_by_ds[i] as f32 / total_by_ds[i] as f32
-        } else { 0.0 };
+        } else {
+            0.0
+        };
     }
     (overall, per_ds)
 }
@@ -183,7 +214,9 @@ fn patch_geometry_stats(pop: &Population) -> (f32, f32, f32, f32, f32) {
                         has_edge_pixel = true;
                     }
                 }
-                if has_edge_pixel { edge_count += 1; }
+                if has_edge_pixel {
+                    edge_count += 1;
+                }
             }
         }
     }
@@ -194,7 +227,9 @@ fn patch_geometry_stats(pop: &Population) -> (f32, f32, f32, f32, f32) {
     let col_std = ((col_sq / nf - (col_sum / nf).powi(2)).max(0.0).sqrt()) as f32;
     let edge_frac = if total_patches > 0 {
         edge_count as f32 / total_patches as f32
-    } else { 0.0 };
+    } else {
+        0.0
+    };
     (row_mean, col_mean, row_std, col_std, edge_frac)
 }
 
@@ -223,7 +258,7 @@ fn train_one_niche(
     evolution.mutation.remove_connection_prob = 0.05;
     evolution.mutation.toggle_connection_prob = 0.0;
     evolution.mutation.mutate_activation_prob = 0.0;
-    evolution.mutation.add_patch_prob = 0.0;            // disable add (C4-C7: ineffective)
+    evolution.mutation.add_patch_prob = 0.0; // disable add (C4-C7: ineffective)
     evolution.mutation.mutate_patch_indices_prob = 0.30; // keep index evolution
     evolution.mutation.per_patch_index_swap_prob = 0.02;
     evolution.mutation.patch_img_width = IMG_WIDTH;
@@ -238,9 +273,17 @@ fn train_one_niche(
             let (r_mu, c_mu, r_sd, c_sd, ef) = patch_geometry_stats(&niche.population);
             println!(
                 "  [{}] step {:>7} gen {:>3} lr={:.4} best_fit={:.4} avg_fit={:.4} | patch_row={:.2}±{:.2} patch_col={:.2}±{:.2} edge_frac={:.3}",
-                name, step, niche.population.generation, lr,
-                niche.best_fitness(), niche.avg_fitness(),
-                r_mu, r_sd, c_mu, c_sd, ef,
+                name,
+                step,
+                niche.population.generation,
+                lr,
+                niche.best_fitness(),
+                niche.avg_fitness(),
+                r_mu,
+                r_sd,
+                c_mu,
+                c_sd,
+                ef,
             );
         }
         if step % EVOLVE_INTERVAL == 0 && step < TOTAL_STEPS {
@@ -251,7 +294,8 @@ fn train_one_niche(
     println!("  [{}] === cross-eval ===", name);
     let mut indices: Vec<usize> = (0..niche.population.individuals.len()).collect();
     indices.sort_by(|&a, &b| {
-        niche.population.individuals[b].fitness_score()
+        niche.population.individuals[b]
+            .fitness_score()
             .partial_cmp(&niche.population.individuals[a].fitness_score())
             .unwrap()
     });
@@ -260,8 +304,14 @@ fn train_one_niche(
         let (overall, per_ds) = evaluate(&mut ind.network, test_per_ds);
         println!(
             "  [{}] id={:>5} fit={:.4}  test={:.4}  m={:.4} f={:.4} k={:.4} e={:.4}  conn={}",
-            name, ind.id, ind.fitness_score(),
-            overall, per_ds[0], per_ds[1], per_ds[2], per_ds[3],
+            name,
+            ind.id,
+            ind.fitness_score(),
+            overall,
+            per_ds[0],
+            per_ds[1],
+            per_ds[2],
+            per_ds[3],
             ind.network.connection_count,
         );
     }
@@ -275,7 +325,10 @@ fn train_one_niche(
 
 fn main() {
     println!("=== Group C / C8: ecological speciation ===");
-    println!("POP={} STEPS_PER_NICHE={} SEED_PATCHES={} PATCH_SIDE={}", POP_SIZE, TOTAL_STEPS, N_SEED_PATCHES, PATCH_SIDE);
+    println!(
+        "POP={} STEPS_PER_NICHE={} SEED_PATCHES={} PATCH_SIDE={}",
+        POP_SIZE, TOTAL_STEPS, N_SEED_PATCHES, PATCH_SIDE
+    );
 
     println!("\nLoading datasets...");
     let mut parts: Vec<DatasetParts> = Vec::with_capacity(N_DATASETS);
@@ -283,29 +336,43 @@ fn main() {
         let p = load_parts(kind, TRAIN_FRACTION).expect("load");
         println!(
             "  {:<8} train={}  test={}",
-            kind.short_name(), p.train_images.len(), p.test_images.len(),
+            kind.short_name(),
+            p.train_images.len(),
+            p.test_images.len(),
         );
         parts.push(p);
     }
 
-    let train_datasets: Vec<Dataset> = parts.iter()
-        .map(|p| Dataset { images: p.train_images.clone(), labels: p.train_labels.clone() })
+    let train_datasets: Vec<Dataset> = parts
+        .iter()
+        .map(|p| Dataset {
+            images: p.train_images.clone(),
+            labels: p.train_labels.clone(),
+        })
         .collect();
     let train_datasets_arc = Arc::new(train_datasets);
-    let test_per_ds: Vec<(Vec<Vec<f32>>, Vec<u8>)> = parts.into_iter()
-        .map(|p| (p.test_images, p.test_labels)).collect();
+    let test_per_ds: Vec<(Vec<Vec<f32>>, Vec<u8>)> = parts
+        .into_iter()
+        .map(|p| (p.test_images, p.test_labels))
+        .collect();
 
     let niches: &[(&str, Vec<f32>)] = &[
-        ("mnist",   vec![1.0, 0.0, 0.0, 0.0]),
+        ("mnist", vec![1.0, 0.0, 0.0, 0.0]),
         ("fashion", vec![0.0, 1.0, 0.0, 0.0]),
-        ("kmnist",  vec![0.0, 0.0, 1.0, 0.0]),
-        ("emnist",  vec![0.0, 0.0, 0.0, 1.0]),
-        ("mixed",   vec![0.25, 0.25, 0.25, 0.25]),
+        ("kmnist", vec![0.0, 0.0, 1.0, 0.0]),
+        ("emnist", vec![0.0, 0.0, 0.0, 1.0]),
+        ("mixed", vec![0.25, 0.25, 0.25, 0.25]),
     ];
 
     let mut seed = SEED;
     for (name, ratios) in niches {
-        train_one_niche(name, ratios.clone(), Arc::clone(&train_datasets_arc), &test_per_ds, seed);
+        train_one_niche(
+            name,
+            ratios.clone(),
+            Arc::clone(&train_datasets_arc),
+            &test_per_ds,
+            seed,
+        );
         seed = seed.wrapping_add(17);
     }
 }

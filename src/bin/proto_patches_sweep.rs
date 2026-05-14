@@ -122,13 +122,21 @@ fn run_one(
         .map(|_| {
             let top = pos_dist.sample(&mut rng);
             let left = pos_dist.sample(&mut rng);
-            let weights: Vec<f32> = (0..PATCH_AREA).map(|_| sample_normal(&mut rng, he_std)).collect();
+            let weights: Vec<f32> = (0..PATCH_AREA)
+                .map(|_| sample_normal(&mut rng, he_std))
+                .collect();
             Patch { top, left, weights }
         })
         .collect();
 
-    let train_feats: Vec<Vec<f32>> = train_imgs.iter().map(|img| featurize(img, &patches)).collect();
-    let test_feats: Vec<Vec<f32>> = test_imgs.iter().map(|img| featurize(img, &patches)).collect();
+    let train_feats: Vec<Vec<f32>> = train_imgs
+        .iter()
+        .map(|img| featurize(img, &patches))
+        .collect();
+    let test_feats: Vec<Vec<f32>> = test_imgs
+        .iter()
+        .map(|img| featurize(img, &patches))
+        .collect();
 
     let total_firing: usize = train_feats
         .iter()
@@ -187,7 +195,10 @@ fn main() {
     let train_imgs_v: Vec<Vec<f32>> = train_imgs.to_vec();
     let test_imgs_v: Vec<Vec<f32>> = test_imgs.to_vec();
 
-    println!("Sweep: random {}x{} patches (frozen) -> trained linear classifier", PATCH_SIZE, PATCH_SIZE);
+    println!(
+        "Sweep: random {}x{} patches (frozen) -> trained linear classifier",
+        PATCH_SIZE, PATCH_SIZE
+    );
     println!(
         "{:>10} {:>10} {:>12} {:>10}",
         "patches", "params", "avg firing", "best %"

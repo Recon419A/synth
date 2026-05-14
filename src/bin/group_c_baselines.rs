@@ -72,11 +72,7 @@ struct SeedResult {
     connections: usize,
 }
 
-fn evaluate(
-    net: &mut Network,
-    images: &[Vec<f32>],
-    labels: &[u32],
-) -> (f32, [f32; 4], [usize; 4]) {
+fn evaluate(net: &mut Network, images: &[Vec<f32>], labels: &[u32]) -> (f32, [f32; 4], [usize; 4]) {
     let mut correct_by_ds = [0usize; 4];
     let mut total_by_ds = [0usize; 4];
     for (img, &lbl) in images.iter().zip(labels.iter()) {
@@ -90,7 +86,11 @@ fn evaluate(
     }
     let total: usize = total_by_ds.iter().sum();
     let correct_total: usize = correct_by_ds.iter().sum();
-    let overall = if total > 0 { correct_total as f32 / total as f32 } else { 0.0 };
+    let overall = if total > 0 {
+        correct_total as f32 / total as f32
+    } else {
+        0.0
+    };
     let mut per_ds = [0.0f32; 4];
     for i in 0..4 {
         per_ds[i] = if total_by_ds[i] > 0 {
@@ -272,8 +272,7 @@ fn main() {
         let (em, es) = mean_std(&emnist);
         println!(
             "{:>14}  {:>5.3}±{:.3}  {:>5.3}±{:.3}  {:>5.3}±{:.3}  {:>5.3}±{:.3}  {:>5.3}±{:.3}",
-            r.arch,
-            om, os, mm, ms, fm, fs, km, ks, em, es,
+            r.arch, om, os, mm, ms, fm, fs, km, ks, em, es,
         );
     }
 }

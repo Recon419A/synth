@@ -16,7 +16,7 @@
 //! Run:
 //!   cargo run --release --bin group_c_introspect
 
-use std::fs::{create_dir_all, File};
+use std::fs::{File, create_dir_all};
 use std::io::Write;
 use std::sync::Arc;
 
@@ -105,7 +105,12 @@ fn load_parts(kind: DatasetKind, train_fraction: f32) -> std::io::Result<Dataset
             test_labels.push(lbl);
         }
     }
-    Ok(DatasetParts { train_images, train_labels, test_images, test_labels })
+    Ok(DatasetParts {
+        train_images,
+        train_labels,
+        test_images,
+        test_labels,
+    })
 }
 
 fn build_population(
@@ -116,14 +121,34 @@ fn build_population(
 ) -> Population {
     let mut individuals = Vec::with_capacity(pop_size);
     for i in 0..pop_size {
-        let init = if i % 2 == 0 { PatchInit::Spatial } else { PatchInit::Random };
+        let init = if i % 2 == 0 {
+            PatchInit::Spatial
+        } else {
+            PatchInit::Random
+        };
         let genome = Genome::new_with_patches(
-            INPUT_COUNT, OUTPUT_COUNT, IMG_WIDTH, n_seed_patches, PATCH_SIDE,
-            init, 0, tracker, rng,
+            INPUT_COUNT,
+            OUTPUT_COUNT,
+            IMG_WIDTH,
+            n_seed_patches,
+            PATCH_SIDE,
+            init,
+            0,
+            tracker,
+            rng,
         );
-        individuals.push(Individual::from_genome(genome, i as u32, FITNESS_WINDOW, N_DATASETS));
+        individuals.push(Individual::from_genome(
+            genome,
+            i as u32,
+            FITNESS_WINDOW,
+            N_DATASETS,
+        ));
     }
-    Population { individuals, generation: 0, next_individual_id: pop_size as u32 }
+    Population {
+        individuals,
+        generation: 0,
+        next_individual_id: pop_size as u32,
+    }
 }
 
 fn evaluate(
@@ -145,12 +170,18 @@ fn evaluate(
     }
     let total: usize = total_by_ds.iter().sum();
     let correct_total: usize = correct_by_ds.iter().sum();
-    let overall = if total > 0 { correct_total as f32 / total as f32 } else { 0.0 };
+    let overall = if total > 0 {
+        correct_total as f32 / total as f32
+    } else {
+        0.0
+    };
     let mut per_ds = [0.0f32; N_DATASETS];
     for i in 0..N_DATASETS {
         per_ds[i] = if total_by_ds[i] > 0 {
             correct_by_ds[i] as f32 / total_by_ds[i] as f32
-        } else { 0.0 };
+        } else {
+            0.0
+        };
     }
     (overall, per_ds)
 }
@@ -170,11 +201,16 @@ fn write_pgm(path: &str, width: usize, height: usize, bytes: &[u8]) -> std::io::
 /// is a 28x28 weight map for one patch. In-patch pixels are colored by
 /// signed weight; out-of-patch pixels are dark gray (background 32).
 fn dump_patch_mosaic(ind: &Individual, path: &str) -> std::io::Result<()> {
-    let patches: Vec<_> = ind.genome.nodes.iter()
+    let patches: Vec<_> = ind
+        .genome
+        .nodes
+        .iter()
         .filter_map(|n| n.patch.as_ref())
         .collect();
     let n = patches.len();
-    if n == 0 { return Ok(()); }
+    if n == 0 {
+        return Ok(());
+    }
 
     // Square-ish grid, e.g. for n=128 → 16 cols × 8 rows.
     let cols = (n as f32).sqrt().ceil() as usize;
@@ -199,7 +235,12 @@ fn dump_patch_mosaic(ind: &Individual, path: &str) -> std::io::Result<()> {
         }
 
         // Determine max absolute weight for this patch (for normalization).
-        let max_abs = p.weights.iter().map(|w| w.abs()).fold(0.0f32, f32::max).max(1e-6);
+        let max_abs = p
+            .weights
+            .iter()
+            .map(|w| w.abs())
+            .fold(0.0f32, f32::max)
+            .max(1e-6);
 
         // Paint each indexed pixel with a signed brightness.
         for (k, &idx) in p.indices.iter().enumerate() {
@@ -295,8 +336,12 @@ fn train_one_niche(
         if step % LOG_INTERVAL == 0 {
             println!(
                 "  [{}] step {:>7} gen {:>3} lr={:.4} best_fit={:.4} avg_fit={:.4}",
-                name, step, niche.population.generation, lr,
-                niche.best_fitness(), niche.avg_fitness(),
+                name,
+                step,
+                niche.population.generation,
+                lr,
+                niche.best_fitness(),
+                niche.avg_fitness(),
             );
         }
         if step % EVOLVE_INTERVAL == 0 && step < TOTAL_STEPS {
@@ -313,7 +358,8 @@ fn train_one_niche(
     // Pick top individual by fitness.
     let mut indices: Vec<usize> = (0..niche.population.individuals.len()).collect();
     indices.sort_by(|&a, &b| {
-        niche.population.individuals[b].fitness_score()
+        niche.population.individuals[b]
+            .fitness_score()
             .partial_cmp(&niche.population.individuals[a].fitness_score())
             .unwrap()
     });
@@ -325,8 +371,14 @@ fn train_one_niche(
     let ind = &niche.population.individuals[top_idx];
     println!(
         "  [{}] top id={} fit={:.4} test={:.4} m={:.4} f={:.4} k={:.4} e={:.4}",
-        name, ind.id, ind.fitness_score(), overall,
-        per_ds[0], per_ds[1], per_ds[2], per_ds[3],
+        name,
+        ind.id,
+        ind.fitness_score(),
+        overall,
+        per_ds[0],
+        per_ds[1],
+        per_ds[2],
+        per_ds[3],
     );
 
     let mosaic_path = format!("{}/{}_patches.pgm", VIZ_DIR, name);
@@ -352,28 +404,42 @@ fn main() -> std::io::Result<()> {
         let p = load_parts(kind, TRAIN_FRACTION).expect("load");
         println!(
             "  {:<8} train={}  test={}",
-            kind.short_name(), p.train_images.len(), p.test_images.len(),
+            kind.short_name(),
+            p.train_images.len(),
+            p.test_images.len(),
         );
         parts.push(p);
     }
-    let train_datasets: Vec<Dataset> = parts.iter()
-        .map(|p| Dataset { images: p.train_images.clone(), labels: p.train_labels.clone() })
+    let train_datasets: Vec<Dataset> = parts
+        .iter()
+        .map(|p| Dataset {
+            images: p.train_images.clone(),
+            labels: p.train_labels.clone(),
+        })
         .collect();
     let train_datasets_arc = Arc::new(train_datasets);
-    let test_per_ds: Vec<(Vec<Vec<f32>>, Vec<u8>)> = parts.into_iter()
-        .map(|p| (p.test_images, p.test_labels)).collect();
+    let test_per_ds: Vec<(Vec<Vec<f32>>, Vec<u8>)> = parts
+        .into_iter()
+        .map(|p| (p.test_images, p.test_labels))
+        .collect();
 
     let niches: &[(&str, Vec<f32>)] = &[
-        ("mnist",   vec![1.0, 0.0, 0.0, 0.0]),
+        ("mnist", vec![1.0, 0.0, 0.0, 0.0]),
         ("fashion", vec![0.0, 1.0, 0.0, 0.0]),
-        ("kmnist",  vec![0.0, 0.0, 1.0, 0.0]),
-        ("emnist",  vec![0.0, 0.0, 0.0, 1.0]),
-        ("mixed",   vec![0.25, 0.25, 0.25, 0.25]),
+        ("kmnist", vec![0.0, 0.0, 1.0, 0.0]),
+        ("emnist", vec![0.0, 0.0, 0.0, 1.0]),
+        ("mixed", vec![0.25, 0.25, 0.25, 0.25]),
     ];
 
     let mut seed = SEED;
     for (name, ratios) in niches {
-        train_one_niche(name, ratios.clone(), Arc::clone(&train_datasets_arc), &test_per_ds, seed)?;
+        train_one_niche(
+            name,
+            ratios.clone(),
+            Arc::clone(&train_datasets_arc),
+            &test_per_ds,
+            seed,
+        )?;
         seed = seed.wrapping_add(17);
     }
     Ok(())

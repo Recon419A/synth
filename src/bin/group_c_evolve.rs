@@ -51,13 +51,22 @@ const LR_END: f32 = 0.005;
 //   TOTAL_STEPS      — total training steps (default 500_000)
 //   SEED             — RNG seed (default 0xC301)
 fn env_u32(key: &str, default: u32) -> u32 {
-    std::env::var(key).ok().and_then(|s| s.parse().ok()).unwrap_or(default)
+    std::env::var(key)
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(default)
 }
 fn env_u64(key: &str, default: u64) -> u64 {
-    std::env::var(key).ok().and_then(|s| s.parse().ok()).unwrap_or(default)
+    std::env::var(key)
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(default)
 }
 fn env_f32(key: &str, default: f32) -> f32 {
-    std::env::var(key).ok().and_then(|s| s.parse().ok()).unwrap_or(default)
+    std::env::var(key)
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(default)
 }
 
 const DATASET_KINDS: &[DatasetKind] = &[
@@ -131,7 +140,11 @@ fn build_population(
     for i in 0..pop_size {
         // Mix half spatial / half random index patches per individual to seed
         // both styles into the population — selection decides which wins.
-        let init = if i % 2 == 0 { PatchInit::Spatial } else { PatchInit::Random };
+        let init = if i % 2 == 0 {
+            PatchInit::Spatial
+        } else {
+            PatchInit::Random
+        };
         let genome = Genome::new_with_patches(
             INPUT_COUNT,
             OUTPUT_COUNT,
@@ -177,7 +190,11 @@ fn evaluate_individual(
     }
     let total: usize = total_by_ds.iter().sum();
     let correct_total: usize = correct_by_ds.iter().sum();
-    let overall = if total > 0 { correct_total as f32 / total as f32 } else { 0.0 };
+    let overall = if total > 0 {
+        correct_total as f32 / total as f32
+    } else {
+        0.0
+    };
     let mut per_ds = [0.0f32; N_DATASETS];
     for i in 0..N_DATASETS {
         per_ds[i] = if total_by_ds[i] > 0 {
@@ -285,10 +302,20 @@ fn main() {
             let best = niche.best_individual();
             let mut total_patches = 0usize;
             for ind in &niche.population.individuals {
-                total_patches += ind.genome.nodes.iter().filter(|n| n.patch.is_some()).count();
+                total_patches += ind
+                    .genome
+                    .nodes
+                    .iter()
+                    .filter(|n| n.patch.is_some())
+                    .count();
             }
             let avg_patches = total_patches as f32 / niche.population.individuals.len() as f32;
-            let best_patches = best.genome.nodes.iter().filter(|n| n.patch.is_some()).count();
+            let best_patches = best
+                .genome
+                .nodes
+                .iter()
+                .filter(|n| n.patch.is_some())
+                .count();
             println!(
                 "step {:>7}  gen {:>3}  lr={:.4}  best_fit={:.4} avg_fit={:.4}  best_patches={} avg_patches={:.1}  best_conn={} avg_conn={:.0}",
                 step,
@@ -318,7 +345,12 @@ fn main() {
     });
     for &idx in indices.iter().take(5) {
         let ind = &mut niche.population.individuals[idx];
-        let n_patches = ind.genome.nodes.iter().filter(|n| n.patch.is_some()).count();
+        let n_patches = ind
+            .genome
+            .nodes
+            .iter()
+            .filter(|n| n.patch.is_some())
+            .count();
         let (overall, per_ds, _) = evaluate_individual(&mut ind.network, &test_per_ds);
         println!(
             "  id={:>5} fit={:.4}  test={:.4}  m={:.4} f={:.4} k={:.4} e={:.4}  patches={} conn={}",

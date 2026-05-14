@@ -37,7 +37,12 @@ impl Niche {
     /// processes all batch_size examples for one individual, amortizing dispatch overhead.
     pub fn train_batch(&mut self, learning_rate: f32, batch_size: usize) {
         // Destructure to get independent borrows of stream, rng, and population
-        let Niche { stream, rng, population, .. } = self;
+        let Niche {
+            stream,
+            rng,
+            population,
+            ..
+        } = self;
 
         let mut samples = Vec::with_capacity(batch_size);
         for _ in 0..batch_size {
@@ -57,11 +62,7 @@ impl Niche {
     }
 
     /// Run one evolutionary cycle on this niche's population.
-    pub fn evolve(
-        &mut self,
-        tracker: &mut InnovationTracker,
-        config: &EvolutionConfig,
-    ) {
+    pub fn evolve(&mut self, tracker: &mut InnovationTracker, config: &EvolutionConfig) {
         self.population.evolve(tracker, config, &mut self.rng);
     }
 

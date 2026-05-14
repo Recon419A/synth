@@ -74,7 +74,12 @@ fn main() {
     let acc = correct as f32 / test_size as f32;
     println!("Prototype matcher (raw dot product)");
     println!("Train: {} images   Test: {} images", TRAIN_SIZE, test_size);
-    println!("Accuracy: {:.2}% ({}/{})\n", acc * 100.0, correct, test_size);
+    println!(
+        "Accuracy: {:.2}% ({}/{})\n",
+        acc * 100.0,
+        correct,
+        test_size
+    );
 
     println!("Confusion matrix (rows = true, cols = predicted):");
     print!("     ");
@@ -89,7 +94,10 @@ fn main() {
         }
         let row_total: u32 = confusion[t].iter().sum();
         let row_correct = confusion[t][t];
-        println!("    {:>5.1}%", 100.0 * row_correct as f32 / row_total as f32);
+        println!(
+            "    {:>5.1}%",
+            100.0 * row_correct as f32 / row_total as f32
+        );
     }
 
     println!("\nMean dot-product score (rows = true class, cols = prototype):");

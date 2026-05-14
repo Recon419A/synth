@@ -157,8 +157,14 @@ fn main() {
         "Precomputing patch features for {} train + {} test images...",
         TRAIN_SIZE, test_size
     );
-    let train_feats: Vec<Vec<f32>> = train_imgs.iter().map(|img| featurize(img, &patches)).collect();
-    let test_feats: Vec<Vec<f32>> = test_imgs.iter().map(|img| featurize(img, &patches)).collect();
+    let train_feats: Vec<Vec<f32>> = train_imgs
+        .iter()
+        .map(|img| featurize(img, &patches))
+        .collect();
+    let test_feats: Vec<Vec<f32>> = test_imgs
+        .iter()
+        .map(|img| featurize(img, &patches))
+        .collect();
 
     // Sanity: how many patches are firing per image on average?
     let total_firing: usize = train_feats
@@ -237,7 +243,13 @@ fn main() {
         }
     }
     let acc = correct as f32 / test_size as f32;
-    println!("\nFinal: {:.2}% ({}/{})  (best across epochs: {:.2}%)", acc * 100.0, correct, test_size, best_test * 100.0);
+    println!(
+        "\nFinal: {:.2}% ({}/{})  (best across epochs: {:.2}%)",
+        acc * 100.0,
+        correct,
+        test_size,
+        best_test * 100.0
+    );
 
     println!("\nPer-class accuracy:");
     for t in 0..N_CLASSES {

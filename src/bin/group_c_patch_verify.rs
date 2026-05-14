@@ -67,17 +67,12 @@ fn main() {
     let data = MnistDataset::load(TRAIN_IMAGES, TRAIN_LABELS).expect("load MNIST");
     let (train_imgs, test_imgs) = data.images.split_at(TRAIN_SIZE);
     let (train_lbls, test_lbls) = data.labels.split_at(TRAIN_SIZE);
-    println!(
-        "Train: {}  Test: {}",
-        train_imgs.len(),
-        test_imgs.len(),
-    );
+    println!("Train: {}  Test: {}", train_imgs.len(), test_imgs.len(),);
 
     let mut rng = StdRng::seed_from_u64(SEED);
     // Reserve IDs 0..(input + bias + output). Patches will be allocated
     // beyond that range via allocate_patch_node_id.
-    let mut tracker =
-        InnovationTracker::new(INPUT_COUNT + 1 + OUTPUT_COUNT);
+    let mut tracker = InnovationTracker::new(INPUT_COUNT + 1 + OUTPUT_COUNT);
     let genome = Genome::new_with_patches(
         INPUT_COUNT,
         OUTPUT_COUNT,
@@ -91,11 +86,7 @@ fn main() {
     );
     let mut net = Network::from_genome(&genome);
 
-    let patch_count: usize = genome
-        .nodes
-        .iter()
-        .filter(|n| n.patch.is_some())
-        .count();
+    let patch_count: usize = genome.nodes.iter().filter(|n| n.patch.is_some()).count();
     println!(
         "Network: {} nodes ({} patches), {} connections, {} patch entries",
         net.node_count,

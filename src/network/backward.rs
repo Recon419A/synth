@@ -11,8 +11,7 @@ impl Network {
         // Output gradient: softmax - one_hot
         for i in 0..self.output_count {
             let topo_idx = self.output_start + i;
-            self.gradients[topo_idx] =
-                self.softmax_output[i] - if i == target { 1.0 } else { 0.0 };
+            self.gradients[topo_idx] = self.softmax_output[i] - if i == target { 1.0 } else { 0.0 };
         }
 
         // Reverse topo order: only hidden and output nodes (input/bias are contiguous at front)

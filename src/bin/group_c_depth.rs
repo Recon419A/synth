@@ -63,7 +63,10 @@ fn argmax(xs: &[f32]) -> usize {
     let mut best = 0usize;
     let mut best_v = f32::NEG_INFINITY;
     for (i, &v) in xs.iter().enumerate() {
-        if v > best_v { best_v = v; best = i; }
+        if v > best_v {
+            best_v = v;
+            best = i;
+        }
     }
     best
 }
@@ -94,7 +97,12 @@ fn load_parts(kind: DatasetKind, train_fraction: f32) -> std::io::Result<Dataset
             test_labels.push(lbl);
         }
     }
-    Ok(DatasetParts { train_images, train_labels, test_images, test_labels })
+    Ok(DatasetParts {
+        train_images,
+        train_labels,
+        test_images,
+        test_labels,
+    })
 }
 
 fn build_population(
@@ -106,14 +114,34 @@ fn build_population(
 ) -> Population {
     let mut individuals = Vec::with_capacity(pop_size);
     for i in 0..pop_size {
-        let init = if i % 2 == 0 { PatchInit::Spatial } else { PatchInit::Random };
+        let init = if i % 2 == 0 {
+            PatchInit::Spatial
+        } else {
+            PatchInit::Random
+        };
         let genome = Genome::new_with_patches(
-            INPUT_COUNT, OUTPUT_COUNT, IMG_WIDTH, n_seed_patches, PATCH_SIDE,
-            init, hidden_size, tracker, rng,
+            INPUT_COUNT,
+            OUTPUT_COUNT,
+            IMG_WIDTH,
+            n_seed_patches,
+            PATCH_SIDE,
+            init,
+            hidden_size,
+            tracker,
+            rng,
         );
-        individuals.push(Individual::from_genome(genome, i as u32, FITNESS_WINDOW, N_DATASETS));
+        individuals.push(Individual::from_genome(
+            genome,
+            i as u32,
+            FITNESS_WINDOW,
+            N_DATASETS,
+        ));
     }
-    Population { individuals, generation: 0, next_individual_id: pop_size as u32 }
+    Population {
+        individuals,
+        generation: 0,
+        next_individual_id: pop_size as u32,
+    }
 }
 
 fn evaluate(
@@ -128,17 +156,25 @@ fn evaluate(
             let pred = argmax(probs);
             let target = lbl as usize + LABEL_OFFSETS[ds_i];
             total_by_ds[ds_i] += 1;
-            if pred == target { correct_by_ds[ds_i] += 1; }
+            if pred == target {
+                correct_by_ds[ds_i] += 1;
+            }
         }
     }
     let total: usize = total_by_ds.iter().sum();
     let correct_total: usize = correct_by_ds.iter().sum();
-    let overall = if total > 0 { correct_total as f32 / total as f32 } else { 0.0 };
+    let overall = if total > 0 {
+        correct_total as f32 / total as f32
+    } else {
+        0.0
+    };
     let mut per_ds = [0.0f32; N_DATASETS];
     for i in 0..N_DATASETS {
         per_ds[i] = if total_by_ds[i] > 0 {
             correct_by_ds[i] as f32 / total_by_ds[i] as f32
-        } else { 0.0 };
+        } else {
+            0.0
+        };
     }
     (overall, per_ds)
 }
@@ -153,7 +189,13 @@ fn train_one_niche(
     println!("\n=== niche: {} (ratios {:?}) ===", name, ratios);
     let mut rng = StdRng::seed_from_u64(seed);
     let mut tracker = InnovationTracker::new(INPUT_COUNT + 1 + OUTPUT_COUNT);
-    let population = build_population(POP_SIZE, N_SEED_PATCHES, HIDDEN_SIZE, &mut tracker, &mut rng);
+    let population = build_population(
+        POP_SIZE,
+        N_SEED_PATCHES,
+        HIDDEN_SIZE,
+        &mut tracker,
+        &mut rng,
+    );
 
     let label_offsets = LABEL_OFFSETS.iter().copied().collect();
     let stream = DataStream::new(Arc::clone(&train_datasets), ratios, label_offsets);
@@ -175,7 +217,10 @@ fn train_one_niche(
     evolution.mutation.patch_side = PATCH_SIDE;
 
     let n0 = niche.population.individuals[0].network.connection_count;
-    println!("  [{}] seed conn_count={}  hidden_size={}", name, n0, HIDDEN_SIZE);
+    println!(
+        "  [{}] seed conn_count={}  hidden_size={}",
+        name, n0, HIDDEN_SIZE
+    );
 
     let mut step = 0u64;
     while step < TOTAL_STEPS {
@@ -185,8 +230,12 @@ fn train_one_niche(
         if step % LOG_INTERVAL == 0 {
             println!(
                 "  [{}] step {:>7} gen {:>3} lr={:.4} best_fit={:.4} avg_fit={:.4}",
-                name, step, niche.population.generation, lr,
-                niche.best_fitness(), niche.avg_fitness(),
+                name,
+                step,
+                niche.population.generation,
+                lr,
+                niche.best_fitness(),
+                niche.avg_fitness(),
             );
         }
         if step % EVOLVE_INTERVAL == 0 && step < TOTAL_STEPS {
@@ -196,7 +245,8 @@ fn train_one_niche(
 
     let mut indices: Vec<usize> = (0..niche.population.individuals.len()).collect();
     indices.sort_by(|&a, &b| {
-        niche.population.individuals[b].fitness_score()
+        niche.population.individuals[b]
+            .fitness_score()
             .partial_cmp(&niche.population.individuals[a].fitness_score())
             .unwrap()
     });
@@ -205,8 +255,14 @@ fn train_one_niche(
         let (overall, per_ds) = evaluate(&mut ind.network, test_per_ds);
         println!(
             "  [{}] id={:>5} fit={:.4} test={:.4} m={:.4} f={:.4} k={:.4} e={:.4}  conn={}",
-            name, ind.id, ind.fitness_score(),
-            overall, per_ds[0], per_ds[1], per_ds[2], per_ds[3],
+            name,
+            ind.id,
+            ind.fitness_score(),
+            overall,
+            per_ds[0],
+            per_ds[1],
+            per_ds[2],
+            per_ds[3],
             ind.network.connection_count,
         );
     }
@@ -214,33 +270,53 @@ fn train_one_niche(
 
 fn main() {
     println!("=== Group C / D3: depth + niching ===");
-    println!("POP={} STEPS={} SEED_PATCHES={} HIDDEN_SIZE={}", POP_SIZE, TOTAL_STEPS, N_SEED_PATCHES, HIDDEN_SIZE);
+    println!(
+        "POP={} STEPS={} SEED_PATCHES={} HIDDEN_SIZE={}",
+        POP_SIZE, TOTAL_STEPS, N_SEED_PATCHES, HIDDEN_SIZE
+    );
 
     println!("\nLoading datasets...");
     let mut parts: Vec<DatasetParts> = Vec::with_capacity(N_DATASETS);
     for &kind in DATASET_KINDS {
         let p = load_parts(kind, TRAIN_FRACTION).expect("load");
-        println!("  {:<8} train={}  test={}", kind.short_name(), p.train_images.len(), p.test_images.len());
+        println!(
+            "  {:<8} train={}  test={}",
+            kind.short_name(),
+            p.train_images.len(),
+            p.test_images.len()
+        );
         parts.push(p);
     }
-    let train_datasets: Vec<Dataset> = parts.iter()
-        .map(|p| Dataset { images: p.train_images.clone(), labels: p.train_labels.clone() })
+    let train_datasets: Vec<Dataset> = parts
+        .iter()
+        .map(|p| Dataset {
+            images: p.train_images.clone(),
+            labels: p.train_labels.clone(),
+        })
         .collect();
     let train_datasets_arc = Arc::new(train_datasets);
-    let test_per_ds: Vec<(Vec<Vec<f32>>, Vec<u8>)> = parts.into_iter()
-        .map(|p| (p.test_images, p.test_labels)).collect();
+    let test_per_ds: Vec<(Vec<Vec<f32>>, Vec<u8>)> = parts
+        .into_iter()
+        .map(|p| (p.test_images, p.test_labels))
+        .collect();
 
     let niches: &[(&str, Vec<f32>)] = &[
-        ("mnist",   vec![1.0, 0.0, 0.0, 0.0]),
+        ("mnist", vec![1.0, 0.0, 0.0, 0.0]),
         ("fashion", vec![0.0, 1.0, 0.0, 0.0]),
-        ("kmnist",  vec![0.0, 0.0, 1.0, 0.0]),
-        ("emnist",  vec![0.0, 0.0, 0.0, 1.0]),
-        ("mixed",   vec![0.25, 0.25, 0.25, 0.25]),
+        ("kmnist", vec![0.0, 0.0, 1.0, 0.0]),
+        ("emnist", vec![0.0, 0.0, 0.0, 1.0]),
+        ("mixed", vec![0.25, 0.25, 0.25, 0.25]),
     ];
 
     let mut seed = SEED;
     for (name, ratios) in niches {
-        train_one_niche(name, ratios.clone(), Arc::clone(&train_datasets_arc), &test_per_ds, seed);
+        train_one_niche(
+            name,
+            ratios.clone(),
+            Arc::clone(&train_datasets_arc),
+            &test_per_ds,
+            seed,
+        );
         seed = seed.wrapping_add(17);
     }
 }

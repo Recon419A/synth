@@ -6,55 +6,52 @@ nav_order: 1
 
 # Synth: An LLM Ran My Research
 
-**Synth** is a neuroevolution system written in Rust. It evolves neural network topologies using NEAT-style genetic algorithms while training weights via online stochastic gradient descent. Over 22 experiments, it went from 78% to 99.7% MNIST accuracy — discovering that architecture matters more than hyperparameters, that NEAT naturally finds sparse "lottery ticket" subnetworks, and that four consecutive negative results can teach you more than one positive one.
+**Synth** is a neuroevolution system written in Rust. It evolves neural network topologies using NEAT-style genetic algorithms while training weights via online stochastic gradient descent. Across four research streams (A, B, C, E), it has grown from 78% MNIST on a sparse linear classifier to 99.7% on an evolved sparse subnetwork, mapped per-task architectural conditionality across four MNIST-likes, and lifted Group B's manual findings back into the NEAT genome where ecological speciation rediscovers them on its own.
 
-The unusual part: **Claude Code designed and ran all 22 experiments autonomously.** It wrote the code, chose what to test, ran the experiments, analyzed the results, decided what to try next, and wrote up the findings. The human's role was to review plans, give go/no-go decisions, and occasionally ask "what if we tried X?"
+The unusual part: **Claude Code designed and ran all of these experiments autonomously.** It wrote the code, chose what to test, ran the experiments, analysed the results, decided what to try next, and wrote up the findings. The human's role was to review plans, give go/no-go decisions, and occasionally redirect.
 
 The even more unusual part: the only thing that made this work was **a lab notebook.**
 
 ---
 
-## The Headline Numbers
+## Headline numbers
 
-| Metric | Sparse linear (Exp 13) | Deep network (Exp 21) | Multi-task (Exp 20) |
-|--------|------------------------|----------------------|---------------------|
-| MNIST accuracy | 77.78% | **99.73%** | 97.54% |
-| Fashion accuracy | 72.93% | — | **87.45%** |
-| Connections | 837 | 18,924 | 12,849 |
-| Architecture | input→output | 784→128→64→10 | 784→128→20 (5 niches) |
+| Metric | Sparse linear (Exp 13) | Deep network (Exp 21) | Multi-task (Exp 20) | Group E EMNIST (E4) | Group C joint 4-way (C5d) |
+|--------|--:|--:|--:|--:|--:|
+| Accuracy | 77.78% MNIST | **99.73% MNIST** | 97.54% / 87.45% | **80.09%** EMNIST | 87.1% overall (77 classes) |
+| Connections | 837 | 18,924 | 12,849 | 12,088 | 39,502 |
+| Architecture | input→output | 784→128→64→10 | 784→128→20 (5 niches) | 156 patches → 77 | 512 patches → 77 |
 
-Only 160 errors on 60,000 MNIST images. The evolutionary system discovers sparse "winning ticket" subnetworks at ~11-14% of dense parameters. The multi-task system handles MNIST and Fashion-MNIST simultaneously at 97.5%+87.5%.
-
----
-
-## What's Here
-
-- **[The Notebook Method](method)** — How giving an LLM a simple lab notebook solves most problems with autonomous research. The low-tech solution that actually works.
-
-- **[What We Found](research)** — The research results across 22 experiments. Architecture vs. hyperparameters, width vs. depth scaling, multi-task learning, and NEAT as a sparse subnetwork discovery mechanism.
-
-- **[Raw Experiment Notes](experiments)** — The unedited experiment records that Claude wrote after each run. Every hypothesis, every result, every analysis — exactly as the LLM produced them.
-
-- **[Raw Journal](journal)** — The chronological research journal. Design decisions, debugging stories, meta-observations about the research process itself.
-
-- **[Performance Journal](performance)** — Optimization measurements on the [128, 64] hot path. Includes a documented dead end where batched SoA autovectorized but lost to AoS on memory bandwidth.
-
-- **[Group B](group_b)** — A separate research stream on *typed neuronal species* (nodes with non-scalar I/O, like learnable convolutional patch matchers). Stripped-down standalone trainers in `src/bin/`, each its own experiment. 35 experiments, ending with a mechanistic predictor of per-task locality direction and a clean transferability tally across MNIST/Fashion/KMNIST/EMNIST. ([journal](group_b_journal) · [experiments](group_b_experiments))
-
-- **[Group C](group_c)** — Group B's patch primitive lifted into the NEAT genome. Patch nodes as a typed species: indices + weights stored on the node, fan-in by pixel index, outgoing connections normal. The integration matches the `[64]` dense MLP at 11× fewer parameters and reaches 87% on the 4-way joint task at 512 patches. Ecological speciation independently rediscovers two of Group B's strongest per-task findings: locality direction (MNIST stays spatial, KMNIST flips to random-index, EMNIST's patches develop a visible anisotropy) *and* depth direction (KMNIST gains +3.3pp from a hidden layer matching B25's +2.78pp, EMNIST loses 2.7pp matching B34's sign, MNIST null). The mixed niche regresses with depth — concrete proof that per-task speciation captures architectural value single-network training can't. ([journal](group_c_journal) · [experiments](group_c_experiments))
-
-- **[Source Code](https://github.com/Recon419A/synth)** — The full Rust codebase. ~2,000 lines, no dependencies beyond `rand` and `byteorder`.
+The deep network (Exp 21) gets 160 errors on 60,000 MNIST images at ~17% of dense parameters. The four-way joint task in Group C reaches 87% across MNIST+Fashion+KMNIST+EMNIST at 11× fewer parameters than a dense `[128]` MLP. Group E's warm-start unblocks patch-count evolution and pushes EMNIST to 80% with ~156 patches, the system's most under-capacitied niche.
 
 ---
 
-## Why This Matters
+## The four research streams
+
+- **[Method](method)** — How an LLM-driven lab notebook keeps the research coherent across sessions, picks up where it left off, and produces a publishable record. The low-tech solution that actually works.
+
+- **[Stream A: Architecture and Scaling](research)** — 22 experiments on MNIST/Fashion-MNIST. Sparse linear → hidden layer → width scaling → depth → multi-task. Reaches 99.7% MNIST and 97.5%+87.5% multi-task with the [128, 64] architecture. ([raw experiments](experiments) · [raw journal](journal) · [performance](performance))
+
+- **[Stream B: Typed Neuronal Species](group_b)** — 35 experiments on the patch-matcher primitive across MNIST/Fashion/KMNIST/EMNIST. Establishes that *only the patch primitive transfers cleanly* across all four datasets — every other architectural axis (size, aspect ratio, locality, depth, training schedule) is task-conditional. KMNIST inverts on multiple axes. Mechanistic prediction of per-task locality direction from class-discriminability. ([journal](group_b_journal) · [experiments](group_b_experiments))
+
+- **[Stream C: NEAT Integration](group_c)** — Lifts Group B's patch primitive into the genome as a typed species. 11× compression vs dense MLPs on the 4-way joint task. Ecological speciation across 5 niches independently rediscovers Group B's per-task locality findings without being told what each task is. Phase D extends with per-patch introspection, in-niche count mutation (clean negative), and depth (KMNIST +3.3pp, EMNIST −2.7pp — Group B replication exact). ([journal](group_c_journal) · [experiments](group_c_experiments))
+
+- **[Stream E: Cold-Mutation Rescue](group_e)** — Names and resolves Group C's blocker. Warm-start (Net2Net-style) patch insertion makes structural mutations survive selection; with enough training, count growth translates to accuracy on niches with headroom (EMNIST +1.6pp, mixed +1.7pp). Split-ratio ablation: canonical 0.5/0.5 wins. Depth + warm-start are *substitutive*, not additive. Continual-learning probe is a negative — population dynamics alone do not buffer catastrophic forgetting. ([journal](group_e_journal) · [experiments](group_e_experiments))
+
+- **[Source Code](https://github.com/Recon419A/synth)** — The full Rust codebase. ~3,000 lines, dependencies limited to `rand`, `byteorder`, and `rayon`.
+
+---
+
+## Why this matters
 
 Andrej Karpathy's [AutoResearch](https://github.com/karpathy/autoresearch) vision imagines LLMs running scientific research autonomously. The hard problem isn't getting an LLM to write code or run experiments — it's keeping it coherent across sessions, preventing it from repeating failed approaches, and building on prior results instead of starting fresh each time.
 
-Synth demonstrates that the solution is embarrassingly simple: **give the LLM a lab notebook.** A `journal.md` for chronological observations and an `experiments.md` for structured records. The LLM reads these at the start of each session, picks up where it left off, and adds its new findings. No vector databases, no RAG pipelines, no special memory systems. Just markdown files in a `notes/` directory.
+Synth demonstrates that the solution is embarrassingly simple: **give the LLM a lab notebook.** A `journal.md` for chronological observations and an `experiments.md` for structured records, one set per research stream. The LLM reads these at the start of each session, picks up where it left off, and adds its new findings. No vector databases, no RAG pipelines, no special memory systems. Just markdown files in a `notes/` directory.
 
-The notebook works because it does exactly what a lab notebook does for a human researcher: it externalizes working memory into a persistent, structured, reviewable format. The LLM doesn't need to "remember" what it tried — it reads its own notes.
+The notebook works because it does exactly what a lab notebook does for a human researcher: it externalises working memory into a persistent, structured, reviewable format. The LLM doesn't need to "remember" what it tried — it reads its own notes.
+
+The Group B → C → E arc is the strongest evidence of the method working as intended. Group B's manual mapping of per-task locality (35 experiments). Group C's lift of the primitive into the NEAT genome and the niche dynamics rediscovering the same per-task findings without supervision. Group E's mechanism for the structural blocker Group C surfaced. Each stream builds on the previous, each phase's negatives become the next phase's research questions, and the LLM keeps the thread for weeks of work at a time.
 
 ---
 
-*This project was a collaboration between a human (project setup, direction, review) and Claude Code (experiment design, implementation, execution, analysis, and writing — including this site). The [commit history](https://github.com/Recon419A/synth/commits/main) shows the full arc.*
+*This project is a collaboration between a human (project setup, direction, review) and Claude Code (experiment design, implementation, execution, analysis, and writing — including this site). The [commit history](https://github.com/Recon419A/synth/commits/main) shows the full arc.*

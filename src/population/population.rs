@@ -6,7 +6,7 @@ use super::selection::{cull, tournament_select};
 use crate::genome::crossover::crossover;
 use crate::genome::genome::Genome;
 use crate::genome::innovation::InnovationTracker;
-use crate::genome::mutation::{mutate, MutationConfig};
+use crate::genome::mutation::{MutationConfig, mutate};
 
 pub struct EvolutionConfig {
     pub population_size: usize,
@@ -66,7 +66,12 @@ impl Population {
                 tracker,
                 rng,
             );
-            individuals.push(Individual::from_genome(genome, i as u32, fitness_window, num_datasets));
+            individuals.push(Individual::from_genome(
+                genome,
+                i as u32,
+                fitness_window,
+                num_datasets,
+            ));
         }
 
         Population {
@@ -77,7 +82,13 @@ impl Population {
     }
 
     /// Train all individuals on one example (parallelized with rayon).
-    pub fn train_step(&mut self, input: &[f32], label: usize, learning_rate: f32, dataset_id: usize) {
+    pub fn train_step(
+        &mut self,
+        input: &[f32],
+        label: usize,
+        learning_rate: f32,
+        dataset_id: usize,
+    ) {
         self.individuals.par_iter_mut().for_each(|individual| {
             individual.train_on_example(input, label, learning_rate, dataset_id);
         });
@@ -86,11 +97,7 @@ impl Population {
     /// Train all individuals on a batch of examples (parallelized with rayon).
     /// Each rayon task processes all examples for one individual, giving each task
     /// batch_size× more work to amortize scheduling overhead.
-    pub fn train_batch(
-        &mut self,
-        examples: &[(&[f32], usize, usize)],
-        learning_rate: f32,
-    ) {
+    pub fn train_batch(&mut self, examples: &[(&[f32], usize, usize)], learning_rate: f32) {
         self.individuals.par_iter_mut().for_each(|individual| {
             for &(input, label, dataset_id) in examples {
                 individual.train_on_example(input, label, learning_rate, dataset_id);
@@ -151,8 +158,7 @@ impl Population {
                     (&new_pop[idx_b].genome, &new_pop[idx_a].genome)
                 };
 
-            let mut child_genome =
-                crossover(fitter, lesser, config.disable_inheritance_prob, rng);
+            let mut child_genome = crossover(fitter, lesser, config.disable_inheritance_prob, rng);
             mutate(&mut child_genome, tracker, &config.mutation, rng);
 
             let num_datasets = new_pop[0].fitness.num_datasets();

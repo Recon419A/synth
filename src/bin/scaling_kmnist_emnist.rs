@@ -27,7 +27,12 @@ fn sample_normal(rng: &mut StdRng, std: f32) -> f32 {
 }
 
 #[derive(Clone)]
-struct Patch { top: usize, left: usize, weights: Vec<f32>, bias: f32 }
+struct Patch {
+    top: usize,
+    left: usize,
+    weights: Vec<f32>,
+    bias: f32,
+}
 
 fn patch_forward(p: &Patch, image: &[f32]) -> (f32, f32) {
     let mut z = p.bias;
@@ -42,20 +47,33 @@ fn patch_forward(p: &Patch, image: &[f32]) -> (f32, f32) {
 }
 
 fn argmax(scores: &[f32]) -> usize {
-    scores.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).unwrap().0
+    scores
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+        .unwrap()
+        .0
 }
 
 fn softmax(logits: &mut [f32]) {
     let max = logits.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
     let mut sum = 0.0;
-    for v in logits.iter_mut() { *v = (*v - max).exp(); sum += *v; }
-    for v in logits.iter_mut() { *v /= sum; }
+    for v in logits.iter_mut() {
+        *v = (*v - max).exp();
+        sum += *v;
+    }
+    for v in logits.iter_mut() {
+        *v /= sum;
+    }
 }
 
 fn run_one(
-    n_patches: usize, n_classes: usize,
-    train_imgs: &[Vec<f32>], train_lbls: &[u32],
-    test_imgs: &[Vec<f32>], test_lbls: &[u32],
+    n_patches: usize,
+    n_classes: usize,
+    train_imgs: &[Vec<f32>],
+    train_lbls: &[u32],
+    test_imgs: &[Vec<f32>],
+    test_lbls: &[u32],
     base_seed: u64,
 ) -> f32 {
     let mut rng = StdRng::seed_from_u64(base_seed);
@@ -63,15 +81,29 @@ fn run_one(
     let he_std_p = (2.0 / PATCH_AREA as f32).sqrt();
     let he_std_h = (2.0 / n_patches as f32).sqrt();
 
-    let mut patches: Vec<Patch> = (0..n_patches).map(|_| {
-        let top = pos_dist.sample(&mut rng);
-        let left = pos_dist.sample(&mut rng);
-        let weights: Vec<f32> = (0..PATCH_AREA).map(|_| sample_normal(&mut rng, he_std_p)).collect();
-        Patch { top, left, weights, bias: 0.0 }
-    }).collect();
+    let mut patches: Vec<Patch> = (0..n_patches)
+        .map(|_| {
+            let top = pos_dist.sample(&mut rng);
+            let left = pos_dist.sample(&mut rng);
+            let weights: Vec<f32> = (0..PATCH_AREA)
+                .map(|_| sample_normal(&mut rng, he_std_p))
+                .collect();
+            Patch {
+                top,
+                left,
+                weights,
+                bias: 0.0,
+            }
+        })
+        .collect();
 
-    let mut w: Vec<Vec<f32>> = (0..n_classes).map(|_|
-        (0..n_patches).map(|_| sample_normal(&mut rng, he_std_h)).collect()).collect();
+    let mut w: Vec<Vec<f32>> = (0..n_classes)
+        .map(|_| {
+            (0..n_patches)
+                .map(|_| sample_normal(&mut rng, he_std_h))
+                .collect()
+        })
+        .collect();
     let mut b: Vec<f32> = vec![0.0f32; n_classes];
 
     let mut order: Vec<usize> = (0..train_imgs.len()).collect();
@@ -87,12 +119,15 @@ fn run_one(
 
             for (k, p) in patches.iter().enumerate() {
                 let (zk, ak) = patch_forward(p, img);
-                z[k] = zk; a[k] = ak;
+                z[k] = zk;
+                a[k] = ak;
             }
             let mut logits = vec![0.0f32; n_classes];
             for c in 0..n_classes {
                 let mut s = b[c];
-                for k in 0..n_patches { s += w[c][k] * a[k]; }
+                for k in 0..n_patches {
+                    s += w[c][k] * a[k];
+                }
                 logits[c] = s;
             }
             let mut probs = logits.clone();
@@ -103,16 +138,22 @@ fn run_one(
             let mut da = vec![0.0f32; n_patches];
             for c in 0..n_classes {
                 let g = dlogit[c];
-                for k in 0..n_patches { da[k] += w[c][k] * g; }
+                for k in 0..n_patches {
+                    da[k] += w[c][k] * g;
+                }
             }
             for c in 0..n_classes {
                 let g = dlogit[c];
-                for k in 0..n_patches { w[c][k] -= LR * g * a[k]; }
+                for k in 0..n_patches {
+                    w[c][k] -= LR * g * a[k];
+                }
                 b[c] -= LR * g;
             }
 
             for (k, p) in patches.iter_mut().enumerate() {
-                if z[k] <= 0.0 { continue; }
+                if z[k] <= 0.0 {
+                    continue;
+                }
                 let dz = da[k];
                 for r in 0..PATCH_SIZE {
                     let row_start = (p.top + r) * IMG_W + p.left;
@@ -128,45 +169,67 @@ fn run_one(
         // Test
         let mut correct = 0usize;
         for (img, &lbl) in test_imgs.iter().zip(test_lbls) {
-            for (k, p) in patches.iter().enumerate() { a[k] = patch_forward(p, img).1; }
+            for (k, p) in patches.iter().enumerate() {
+                a[k] = patch_forward(p, img).1;
+            }
             let mut logits = vec![0.0f32; n_classes];
             for c in 0..n_classes {
                 let mut s = b[c];
-                for k in 0..n_patches { s += w[c][k] * a[k]; }
+                for k in 0..n_patches {
+                    s += w[c][k] * a[k];
+                }
                 logits[c] = s;
             }
-            if argmax(&logits) == lbl as usize { correct += 1; }
+            if argmax(&logits) == lbl as usize {
+                correct += 1;
+            }
         }
         let test_acc = correct as f32 / test_imgs.len() as f32;
-        if test_acc > best { best = test_acc; }
+        if test_acc > best {
+            best = test_acc;
+        }
     }
     best
 }
 
 fn main() {
-    let tasks: Vec<Vec<DatasetKind>> = vec![
-        vec![DatasetKind::Kmnist],
-        vec![DatasetKind::EmnistBalanced],
-    ];
+    let tasks: Vec<Vec<DatasetKind>> =
+        vec![vec![DatasetKind::Kmnist], vec![DatasetKind::EmnistBalanced]];
 
-    println!("Scaling sweep: trained 5x5 patches at N ∈ {:?}", PATCH_COUNTS);
+    println!(
+        "Scaling sweep: trained 5x5 patches at N ∈ {:?}",
+        PATCH_COUNTS
+    );
     println!("LR={}  Epochs={}  Seed=0x{:X}", LR, EPOCHS, SEED);
     println!();
-    let header_n: String = PATCH_COUNTS.iter().map(|n| format!("N={:<4}     ", n)).collect();
-    println!("{:>16}  {:>9}  {:>9}  {}",
-        "task", "classes", "train_n", header_n);
+    let header_n: String = PATCH_COUNTS
+        .iter()
+        .map(|n| format!("N={:<4}     ", n))
+        .collect();
+    println!(
+        "{:>16}  {:>9}  {:>9}  {}",
+        "task", "classes", "train_n", header_n
+    );
     println!("{:->16}", "");
 
     use std::io::Write;
     for kinds in &tasks {
-        let split = DatasetSplit::load(kinds, 5.0/6.0).expect("load");
-        print!("{:>16}  {:>9}  {:>9}  ", split.task_label(), split.n_classes, split.train_images.len());
+        let split = DatasetSplit::load(kinds, 5.0 / 6.0).expect("load");
+        print!(
+            "{:>16}  {:>9}  {:>9}  ",
+            split.task_label(),
+            split.n_classes,
+            split.train_images.len()
+        );
         std::io::stdout().flush().ok();
         for &n in PATCH_COUNTS {
             let acc = run_one(
-                n, split.n_classes,
-                &split.train_images, &split.train_labels,
-                &split.test_images, &split.test_labels,
+                n,
+                split.n_classes,
+                &split.train_images,
+                &split.train_labels,
+                &split.test_images,
+                &split.test_labels,
                 SEED,
             );
             print!("{:>9.2}%  ", acc * 100.0);

@@ -80,7 +80,9 @@ pub fn crossover(
     }
     // Always include all input, bias, and output nodes
     for node in &parent_a.nodes {
-        if node.kind == NodeKind::Input || node.kind == NodeKind::Bias || node.kind == NodeKind::Output
+        if node.kind == NodeKind::Input
+            || node.kind == NodeKind::Bias
+            || node.kind == NodeKind::Output
         {
             needed_ids.insert(node.id);
         }
@@ -96,12 +98,12 @@ pub fn crossover(
     for node in &parent_a.nodes {
         if needed_ids.contains(&node.id) {
             let mut chosen = node.clone();
-            if chosen.patch.is_some() {
-                if let Some(b_node) = b_node_map.get(&node.id) {
-                    if b_node.patch.is_some() && rng.random::<f32>() < 0.5 {
-                        chosen.patch = b_node.patch.clone();
-                    }
-                }
+            if chosen.patch.is_some()
+                && let Some(b_node) = b_node_map.get(&node.id)
+                && b_node.patch.is_some()
+                && rng.random::<f32>() < 0.5
+            {
+                chosen.patch = b_node.patch.clone();
             }
             child_nodes.push(chosen);
         }
@@ -109,10 +111,10 @@ pub fn crossover(
     // Add any hidden nodes from parent_b that we need but parent_a doesn't have
     let a_ids: HashSet<u32> = parent_a.nodes.iter().map(|n| n.id).collect();
     for &id in &needed_ids {
-        if !a_ids.contains(&id) {
-            if let Some(node) = b_node_map.get(&id) {
-                child_nodes.push((*node).clone());
-            }
+        if !a_ids.contains(&id)
+            && let Some(node) = b_node_map.get(&id)
+        {
+            child_nodes.push((*node).clone());
         }
     }
     child_nodes.sort_by_key(|n| n.id);
@@ -128,7 +130,9 @@ pub fn crossover(
     let mut pruned = 0usize;
     child_connections.retain(|c| {
         let ok = node_ids.contains(&c.from_node) && node_ids.contains(&c.to_node);
-        if !ok { pruned += 1; }
+        if !ok {
+            pruned += 1;
+        }
         ok
     });
     if pruned > 0 {
@@ -138,5 +142,168 @@ pub fn crossover(
     Genome {
         nodes: child_nodes,
         connections: child_connections,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::genome::connection::ConnectionGene;
+    use crate::genome::node::{Activation, NodeGene, NodeKind};
+    use rand::SeedableRng;
+    use rand::rngs::StdRng;
+
+    fn node(id: u32, kind: NodeKind) -> NodeGene {
+        NodeGene {
+            id,
+            kind,
+            activation: Activation::Identity,
+            patch: None,
+        }
+    }
+
+    fn conn(innov: u32, from: u32, to: u32, weight: f32, enabled: bool) -> ConnectionGene {
+        ConnectionGene {
+            innovation: innov,
+            from_node: from,
+            to_node: to,
+            weight,
+            enabled,
+        }
+    }
+
+    /// Skeleton: input 0, bias 1, hidden 2, output 3.
+    fn skeleton_with(connections: Vec<ConnectionGene>) -> Genome {
+        Genome {
+            nodes: vec![
+                node(0, NodeKind::Input),
+                node(1, NodeKind::Bias),
+                node(2, NodeKind::Hidden),
+                node(3, NodeKind::Output),
+            ],
+            connections,
+        }
+    }
+
+    #[test]
+    fn crossover_inherits_matching_genes() {
+        let parent_a = skeleton_with(vec![conn(0, 0, 2, 0.1, true), conn(1, 2, 3, 0.2, true)]);
+        let parent_b = skeleton_with(vec![
+            conn(0, 0, 2, 0.9, true), // matching innov 0, different weight
+            conn(1, 2, 3, 0.8, true), // matching innov 1
+        ]);
+        let mut rng = StdRng::seed_from_u64(7);
+        let child = crossover(&parent_a, &parent_b, 0.0, &mut rng);
+        // Matching genes survive (innovations 0 and 1).
+        let innovs: std::collections::HashSet<u32> =
+            child.connections.iter().map(|c| c.innovation).collect();
+        assert!(innovs.contains(&0));
+        assert!(innovs.contains(&1));
+        assert_eq!(child.connections.len(), 2);
+    }
+
+    #[test]
+    fn crossover_keeps_disjoint_genes_from_fitter_parent() {
+        // parent_a (fitter) has an extra connection that B doesn't.
+        // It must survive in the child as a disjoint gene from A.
+        let parent_a = skeleton_with(vec![
+            conn(0, 0, 2, 0.1, true),
+            conn(1, 2, 3, 0.2, true),
+            conn(2, 1, 3, 0.3, true), // disjoint to A: bias→output, innov 2
+        ]);
+        let parent_b = skeleton_with(vec![conn(0, 0, 2, 0.9, true), conn(1, 2, 3, 0.8, true)]);
+        let mut rng = StdRng::seed_from_u64(11);
+        let child = crossover(&parent_a, &parent_b, 0.0, &mut rng);
+        let has_disjoint = child.connections.iter().any(|c| c.innovation == 2);
+        assert!(
+            has_disjoint,
+            "disjoint gene from fitter parent must survive"
+        );
+    }
+
+    #[test]
+    fn crossover_drops_disjoint_genes_from_less_fit_parent() {
+        // parent_b (less fit) has innov 99 that A doesn't. Must be dropped.
+        let parent_a = skeleton_with(vec![conn(0, 0, 2, 0.1, true), conn(1, 2, 3, 0.2, true)]);
+        let parent_b = skeleton_with(vec![
+            conn(0, 0, 2, 0.9, true),
+            conn(1, 2, 3, 0.8, true),
+            conn(99, 1, 3, 0.5, true), // disjoint to B
+        ]);
+        let mut rng = StdRng::seed_from_u64(13);
+        let child = crossover(&parent_a, &parent_b, 0.0, &mut rng);
+        let has_99 = child.connections.iter().any(|c| c.innovation == 99);
+        assert!(
+            !has_99,
+            "disjoint gene from less-fit parent must not appear"
+        );
+    }
+
+    #[test]
+    fn crossover_inherits_excess_genes_from_fitter() {
+        // Fitter A has high-innov genes B doesn't reach.
+        let parent_a = skeleton_with(vec![
+            conn(0, 0, 2, 0.1, true),
+            conn(1, 2, 3, 0.2, true),
+            conn(50, 1, 3, 0.4, true),
+            conn(51, 1, 2, 0.5, true),
+        ]);
+        let parent_b = skeleton_with(vec![conn(0, 0, 2, 0.9, true), conn(1, 2, 3, 0.8, true)]);
+        let mut rng = StdRng::seed_from_u64(17);
+        let child = crossover(&parent_a, &parent_b, 0.0, &mut rng);
+        for innov in &[50u32, 51] {
+            assert!(
+                child.connections.iter().any(|c| c.innovation == *innov),
+                "excess gene innov={} should survive from fitter parent",
+                innov
+            );
+        }
+    }
+
+    #[test]
+    fn crossover_child_has_no_dangling_connections() {
+        // Build two parents with the same node IDs but different connection patterns.
+        // Crossover output must never have a connection whose endpoints aren't in nodes.
+        let parent_a = skeleton_with(vec![conn(0, 0, 2, 0.1, true), conn(1, 2, 3, 0.2, true)]);
+        let parent_b = skeleton_with(vec![conn(0, 0, 2, 0.9, true), conn(1, 2, 3, 0.8, true)]);
+        let mut rng = StdRng::seed_from_u64(19);
+        let child = crossover(&parent_a, &parent_b, 0.0, &mut rng);
+        let node_ids: std::collections::HashSet<u32> = child.nodes.iter().map(|n| n.id).collect();
+        for c in &child.connections {
+            assert!(
+                node_ids.contains(&c.from_node),
+                "from_node {} dangling",
+                c.from_node
+            );
+            assert!(
+                node_ids.contains(&c.to_node),
+                "to_node {} dangling",
+                c.to_node
+            );
+        }
+    }
+
+    #[test]
+    fn sticky_disabled_inheritance_obeys_probability() {
+        // Half-disabled matching gene, disable_inheritance_prob=1.0: child must inherit disabled.
+        let parent_a = skeleton_with(vec![
+            conn(0, 0, 2, 0.1, false), // disabled in A
+            conn(1, 2, 3, 0.2, true),
+        ]);
+        let parent_b = skeleton_with(vec![
+            conn(0, 0, 2, 0.9, true), // enabled in B (matching)
+            conn(1, 2, 3, 0.8, true),
+        ]);
+        let mut rng = StdRng::seed_from_u64(23);
+        let child = crossover(&parent_a, &parent_b, 1.0, &mut rng);
+        let innov0 = child
+            .connections
+            .iter()
+            .find(|c| c.innovation == 0)
+            .unwrap();
+        assert!(
+            !innov0.enabled,
+            "with disable_inheritance_prob=1.0, child must inherit disabled"
+        );
     }
 }

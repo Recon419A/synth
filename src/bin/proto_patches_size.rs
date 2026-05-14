@@ -95,7 +95,13 @@ fn predict(image: &[f32], patches: &[Patch], w: &[Vec<f32>], b: &[f32]) -> usize
     argmax(&logits)
 }
 
-fn test_accuracy(images: &[Vec<f32>], labels: &[u8], patches: &[Patch], w: &[Vec<f32>], b: &[f32]) -> f32 {
+fn test_accuracy(
+    images: &[Vec<f32>],
+    labels: &[u8],
+    patches: &[Patch],
+    w: &[Vec<f32>],
+    b: &[f32],
+) -> f32 {
     let mut correct = 0usize;
     for (img, &lbl) in images.iter().zip(labels) {
         if predict(img, patches, w, b) == lbl as usize {
@@ -129,14 +135,26 @@ fn run_one(
         .map(|_| {
             let top = pos_dist.sample(&mut rng);
             let left = pos_dist.sample(&mut rng);
-            let weights: Vec<f32> = (0..patch_area).map(|_| sample_normal(&mut rng, he_std)).collect();
-            Patch { top, left, size: patch_size, weights, bias: 0.0 }
+            let weights: Vec<f32> = (0..patch_area)
+                .map(|_| sample_normal(&mut rng, he_std))
+                .collect();
+            Patch {
+                top,
+                left,
+                size: patch_size,
+                weights,
+                bias: 0.0,
+            }
         })
         .collect();
 
     let head_std = (2.0 / n_patches as f32).sqrt();
     let mut w: Vec<Vec<f32>> = (0..N_CLASSES)
-        .map(|_| (0..n_patches).map(|_| sample_normal(&mut rng, head_std)).collect())
+        .map(|_| {
+            (0..n_patches)
+                .map(|_| sample_normal(&mut rng, head_std))
+                .collect()
+        })
         .collect();
     let mut b: Vec<f32> = vec![0.0f32; N_CLASSES];
 
@@ -240,7 +258,15 @@ fn main() {
     for &n in PATCH_COUNTS {
         print!("{:>8} |", n);
         for (sidx, &s) in PATCH_SIZES.iter().enumerate() {
-            let acc = run_one(s, n, &train_imgs_v, train_lbls, &test_imgs_v, test_lbls, SEED);
+            let acc = run_one(
+                s,
+                n,
+                &train_imgs_v,
+                train_lbls,
+                &test_imgs_v,
+                test_lbls,
+                SEED,
+            );
             print!("  {:>6.2}%   ", acc * 100.0);
             let patch_params = n * s * s;
             let head_params = N_CLASSES * (n + 1);
@@ -272,7 +298,9 @@ fn main() {
 
     // Also print a flat (params, accuracy) list per size for plotting/comparison.
     println!();
-    println!("Flat (params, accuracy) by size — sorted by params for parameter-efficiency comparison:");
+    println!(
+        "Flat (params, accuracy) by size — sorted by params for parameter-efficiency comparison:"
+    );
     let mut flat: Vec<(usize, usize, f32)> = Vec::new(); // (size, params, acc)
     for (sidx, &s) in PATCH_SIZES.iter().enumerate() {
         for (params, acc) in &results[sidx] {

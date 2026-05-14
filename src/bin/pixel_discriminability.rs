@@ -86,26 +86,35 @@ fn class_discriminability(images: &[Vec<f32>], labels: &[u32], n_classes: usize)
 /// Spatial autocorrelation: Pearson r between the discriminability map
 /// at offset (dr, dc), pooled over all valid positions.
 fn spatial_autocorr(map: &[f64], dr: i32, dc: i32) -> f64 {
-    let mut sum_x = 0.0; let mut sum_y = 0.0;
-    let mut sum_xx = 0.0; let mut sum_yy = 0.0;
+    let mut sum_x = 0.0;
+    let mut sum_y = 0.0;
+    let mut sum_xx = 0.0;
+    let mut sum_yy = 0.0;
     let mut sum_xy = 0.0;
     let mut n = 0u64;
     for r in 0..IMG_W as i32 {
         let r2 = r + dr;
-        if r2 < 0 || r2 >= IMG_W as i32 { continue; }
+        if r2 < 0 || r2 >= IMG_W as i32 {
+            continue;
+        }
         for c in 0..IMG_W as i32 {
             let c2 = c + dc;
-            if c2 < 0 || c2 >= IMG_W as i32 { continue; }
+            if c2 < 0 || c2 >= IMG_W as i32 {
+                continue;
+            }
             let x = map[(r as usize) * IMG_W + (c as usize)];
             let y = map[(r2 as usize) * IMG_W + (c2 as usize)];
-            sum_x += x; sum_y += y;
-            sum_xx += x * x; sum_yy += y * y;
+            sum_x += x;
+            sum_y += y;
+            sum_xx += x * x;
+            sum_yy += y * y;
             sum_xy += x * y;
             n += 1;
         }
     }
     let nf = n as f64;
-    let mean_x = sum_x / nf; let mean_y = sum_y / nf;
+    let mean_x = sum_x / nf;
+    let mean_y = sum_y / nf;
     let var_x = sum_xx / nf - mean_x * mean_x;
     let var_y = sum_yy / nf - mean_y * mean_y;
     let cov = sum_xy / nf - mean_x * mean_y;
@@ -122,11 +131,22 @@ fn main() {
 
     println!("Per-pixel class-discriminability (F-like ratio) and spatial structure");
     println!();
-    println!("{:>12}  {:>9}  {:>9}  {:>9}  {:>9}  {:>10}  {:>10}  {:>10}  {:>9}",
-        "dataset", "total F", "max F", "mean F", "std F", "top-25 F",
-        "autoc d=1", "autoc d=2", "autoc d=5");
-    println!("{:->12}--{:->9}--{:->9}--{:->9}--{:->9}--{:->10}--{:->10}--{:->10}--{:->9}",
-        "", "", "", "", "", "", "", "", "");
+    println!(
+        "{:>12}  {:>9}  {:>9}  {:>9}  {:>9}  {:>10}  {:>10}  {:>10}  {:>9}",
+        "dataset",
+        "total F",
+        "max F",
+        "mean F",
+        "std F",
+        "top-25 F",
+        "autoc d=1",
+        "autoc d=2",
+        "autoc d=5"
+    );
+    println!(
+        "{:->12}--{:->9}--{:->9}--{:->9}--{:->9}--{:->10}--{:->10}--{:->10}--{:->9}",
+        "", "", "", "", "", "", "", "", ""
+    );
 
     for (kind, locality_note) in datasets {
         let split = DatasetSplit::load(&[kind], 1.0).expect("load");
@@ -148,8 +168,18 @@ fn main() {
         let ac2 = spatial_autocorr(&map, 0, 2);
         let ac5 = spatial_autocorr(&map, 0, 5);
 
-        println!("{:>12}  {:>9.3}  {:>9.4}  {:>9.4}  {:>9.4}  {:>10.3}  {:>10.4}  {:>10.4}  {:>9.4}",
-            kind.short_name(), total, max, mean, std, top_k_sum, ac1, ac2, ac5);
+        println!(
+            "{:>12}  {:>9.3}  {:>9.4}  {:>9.4}  {:>9.4}  {:>10.3}  {:>10.4}  {:>10.4}  {:>9.4}",
+            kind.short_name(),
+            total,
+            max,
+            mean,
+            std,
+            top_k_sum,
+            ac1,
+            ac2,
+            ac5
+        );
         println!("              [locality: {}]", locality_note);
     }
 }
