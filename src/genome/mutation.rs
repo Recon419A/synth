@@ -41,6 +41,12 @@ pub struct MutationConfig {
     /// floor that traps the system at the initial patch count (see C4/C5a journal).
     pub add_patch_burst_prob: f32,
     pub add_patch_burst_count: u32,
+    /// When true, route patch insertions (both single and burst) through
+    /// `add_patch_warm` (Net2Net-style: clone a random existing patch's
+    /// indices+weights with index perturbation, split the outgoing head
+    /// weight 50/50 between parent and child). Falls back to cold insertion
+    /// when no eligible parent exists. See Group E.
+    pub warm_patch_insertion: bool,
 }
 
 impl Default for MutationConfig {
@@ -67,6 +73,7 @@ impl Default for MutationConfig {
             // Macro patch additions off by default.
             add_patch_burst_prob: 0.0,
             add_patch_burst_count: 8,
+            warm_patch_insertion: false,
         }
     }
 }
@@ -407,6 +414,141 @@ pub fn add_patch_burst(
     added
 }
 
+/// Warm-start patch insertion (Net2Net-style). Picks a random existing
+/// patch in this genome that has at least one enabled outgoing connection,
+/// clones its `(indices, weights, bias, activation)` with a small per-index
+/// 2D perturbation, and splits each outgoing head-weight 50/50 between
+/// parent and child. The forward pass is mathematically unchanged at
+/// insertion time (two halved copies sum to the original), but the
+/// perturbed indices give SGD gradient to differentiate parent from child.
+///
+/// Falls back to cold `add_patch_matcher` if no eligible parent exists
+/// (no patches yet, or every patch has all-disabled outgoing connections).
+///
+/// Returns true if a patch was added.
+pub fn add_patch_warm(
+    genome: &mut Genome,
+    tracker: &mut InnovationTracker,
+    config: &MutationConfig,
+    rng: &mut impl Rng,
+) -> bool {
+    // Eligible parents: patch nodes with at least one enabled outgoing connection.
+    let parent_ids: Vec<u32> = genome
+        .nodes
+        .iter()
+        .filter(|n| n.patch.is_some())
+        .filter(|n| {
+            genome
+                .connections
+                .iter()
+                .any(|c| c.enabled && c.from_node == n.id)
+        })
+        .map(|n| n.id)
+        .collect();
+    if parent_ids.is_empty() {
+        return add_patch_matcher(genome, tracker, config, rng);
+    }
+    let &parent_id = parent_ids.choose(rng).unwrap();
+
+    // Snapshot parent before any mutation.
+    let (parent_patch, parent_activation) = {
+        let n = genome
+            .nodes
+            .iter()
+            .find(|n| n.id == parent_id)
+            .expect("parent_id came from this genome");
+        (
+            n.patch.as_ref().expect("eligible parent has patch").clone(),
+            n.activation,
+        )
+    };
+
+    // Perturb indices: each index moves to a 2D-adjacent pixel (±2 rows/cols)
+    // with 50% probability, clamped to image bounds and deduped within the patch.
+    let img_w = config.patch_img_width as i32;
+    let input_count = genome
+        .nodes
+        .iter()
+        .filter(|n| n.kind == NodeKind::Input)
+        .count() as u32;
+    let mut new_indices = parent_patch.indices.clone();
+    let mut used: HashSet<u32> = new_indices.iter().copied().collect();
+    for k in 0..new_indices.len() {
+        if rng.random::<f32>() < 0.5 {
+            let old = new_indices[k];
+            let row = (old as i32) / img_w;
+            let col = (old as i32) % img_w;
+            let dr = rng.random_range(-2..=2);
+            let dc = rng.random_range(-2..=2);
+            let nr = (row + dr).clamp(0, img_w - 1) as u32;
+            let nc = (col + dc).clamp(0, img_w - 1) as u32;
+            let new_idx = nr * (img_w as u32) + nc;
+            if new_idx < input_count && !used.contains(&new_idx) {
+                used.remove(&old);
+                used.insert(new_idx);
+                new_indices[k] = new_idx;
+            }
+        }
+    }
+
+    let child_id = tracker.allocate_patch_node_id();
+    genome.nodes.push(NodeGene {
+        id: child_id,
+        kind: NodeKind::Hidden,
+        activation: parent_activation,
+        patch: Some(PatchParams {
+            indices: new_indices,
+            weights: parent_patch.weights.clone(),
+            bias: parent_patch.bias,
+        }),
+    });
+
+    // Net2Net split: snapshot parent's enabled outgoing connections, halve
+    // them in place, then add matching child→target connections at the
+    // halved weight.
+    let outgoing: Vec<(u32, f32)> = genome
+        .connections
+        .iter()
+        .filter(|c| c.enabled && c.from_node == parent_id)
+        .map(|c| (c.to_node, c.weight))
+        .collect();
+
+    for c in genome.connections.iter_mut() {
+        if c.enabled && c.from_node == parent_id {
+            c.weight *= 0.5;
+        }
+    }
+
+    for (target, w) in outgoing {
+        let innov = tracker.get_connection_innovation(child_id, target);
+        genome.connections.push(ConnectionGene {
+            innovation: innov,
+            from_node: child_id,
+            to_node: target,
+            weight: w * 0.5,
+            enabled: true,
+        });
+    }
+    genome.connections.sort_by_key(|c| c.innovation);
+    true
+}
+
+/// Burst variant of `add_patch_warm`.
+pub fn add_patch_warm_burst(
+    genome: &mut Genome,
+    tracker: &mut InnovationTracker,
+    config: &MutationConfig,
+    rng: &mut impl Rng,
+) -> u32 {
+    let mut added = 0u32;
+    for _ in 0..config.add_patch_burst_count {
+        if add_patch_warm(genome, tracker, config, rng) {
+            added += 1;
+        }
+    }
+    added
+}
+
 /// For each patch-matcher node, with `per_patch_index_swap_prob` per index,
 /// swap that index for a random pixel not currently in the patch.
 pub fn mutate_patch_indices(genome: &mut Genome, config: &MutationConfig, rng: &mut impl Rng) {
@@ -470,10 +612,18 @@ pub fn mutate(
         mutate_activation(genome, rng);
     }
     if rng.random::<f32>() < config.add_patch_prob {
-        add_patch_matcher(genome, tracker, config, rng);
+        if config.warm_patch_insertion {
+            add_patch_warm(genome, tracker, config, rng);
+        } else {
+            add_patch_matcher(genome, tracker, config, rng);
+        }
     }
     if rng.random::<f32>() < config.add_patch_burst_prob {
-        add_patch_burst(genome, tracker, config, rng);
+        if config.warm_patch_insertion {
+            add_patch_warm_burst(genome, tracker, config, rng);
+        } else {
+            add_patch_burst(genome, tracker, config, rng);
+        }
     }
     if rng.random::<f32>() < config.mutate_patch_indices_prob {
         mutate_patch_indices(genome, config, rng);
