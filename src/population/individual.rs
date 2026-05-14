@@ -10,7 +10,15 @@ pub struct Individual {
 }
 
 impl Individual {
-    pub fn from_genome(genome: Genome, id: u32, fitness_window: usize, num_datasets: usize) -> Self {
+    pub fn from_genome(mut genome: Genome, id: u32, fitness_window: usize, num_datasets: usize) -> Self {
+        // Defensive guard: ensure the genome is a DAG before building the
+        // phenotype. `mutate()` ends with `sanitize()` and `crossover()` calls
+        // it implicitly, but E3 (split-ratio 0.7 warm-start) tripped a cycle
+        // that Network::from_genome panicked on — the post-mutate sanitize
+        // missed the case. Re-running sanitize here is cheap (one Kahn pass
+        // on a known-DAG is O(n+m)) and absorbs any residual invariant gap
+        // until the underlying mutate/crossover cycle source is identified.
+        let _ = genome.sanitize();
         let network = Network::from_genome(&genome);
         Individual {
             genome,

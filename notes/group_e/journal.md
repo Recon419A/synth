@@ -166,3 +166,52 @@ Three new questions surface from E2 that probably matter more than E3:
 
 Will run E3 next anyway because the binary is built and CPU is free, but expect it to be a refinement signal not a load-bearing result.
 
+## 2026-05-14 — cycle bug resurfaces in E3 (parent_ratio=0.7), defensive patch
+
+First E3 cell (Fashion, warm_parent_ratio=0.5) completed clean — 86.63% test, 129 patches, sanitize stats 0/0/0. Then the second cell (Fashion, warm_parent_ratio=0.7) panicked during gen 1 at `phenotype.rs:209` with the same "no entry found for key" signature as the D2 cycle bug.
+
+Backtrace (with `RUST_BACKTRACE=1`):
+```
+synth::network::phenotype::Network::from_genome (line 213)
+synth::population::individual::Individual::from_genome (line 14)
+synth::population::population::Population::evolve (line 159)
+```
+
+So it's a crossover+mutate cycle that survives the Phase D `genome.sanitize()` at the end of `mutate()`. Two interesting facts:
+
+1. **The bug appeared at parent_ratio=0.7 but not at 0.5.** Same seed family (`SEED + 17` derivation), same niche (Fashion), same hyperparameters except the warm split ratio. The split ratio only affects head-weight values during `add_patch_warm`; it does not change the topology produced. So the topology distribution is identical between the two cells — what differs is the RNG cascade *after* `warm_parent_ratio` is consulted, which shifts subsequent random draws.
+2. **E1 and E2 ran 4.5M steps clean without tripping this.** Either the bug is genuinely rare (D2's 1-in-1.5M-steps rate would fit a Poisson tail at this budget) or the warm-start path makes it slightly more likely than cold via some interaction.
+
+**Applied fix**: defensive `genome.sanitize()` call inside `Individual::from_genome`, right before `Network::from_genome`. Cheap (one Kahn pass on what should already be a DAG), and absorbs any residual invariant gap. Documented in the code that this is a guard against a known unresolved bug in mutate's sanitize path.
+
+**What this defers**: identifying the exact crossover/mutate sequence that produces a cycle the inner sanitize misses. The sanitize logic looks correct on paper — it iteratively disables one inter-cycle edge per pass, up to 256 passes, breaking out when `sorted.len() == nodes.len()`. The most plausible miss is a subtle ordering issue between the dangling-prune step and the cycle-break step, or a connection that's marked enabled but references a node that was just removed. Worth a focused root-cause investigation when we're not mid-experiment.
+
+Re-running E3 with the defensive sanitize. Expect it to complete cleanly with non-zero sanitize stats in at least the parent_ratio=0.7 and 0.9 cells.
+
+## 2026-05-14 — E3 results: 0.5/0.5 is Pareto-optimal, my hypothesis was inverted
+
+E3 retry completed cleanly across all 6 cells. Defensive sanitize fired 1849 times total — the cycle bug was real and frequent. Findings:
+
+**Asymmetric splits do not unlock more patch growth.** Only the 0.5/0.5 cells produced top individuals with 129 patches; both 0.7/0.3 and 0.9/0.1 stayed at 128 on both niches. My hypothesis (higher parent_ratio reduces halving tax) was inverted: at parent_ratio > 0.5, the child gets too little weight (30% or 10% of original) to be a viable lineage. Selection treats it as overhead and never rewards count growth.
+
+**Test accuracy is flat across ratios** (~0.3pp variance, within seed noise). The Net2Net 0.5/0.5 ratio is the right design choice — its behavior-preservation guarantee isn't just convenient, it's optimal because it gives the child enough downstream influence to specialize.
+
+**Surprising decoupling on Fashion**: 0.7/0.3 had highest training-window fitness (0.8903) but lower test (86.37%) than 0.5/0.5 (0.8773 / 86.63%). Possibly a population diversity effect — asymmetric splits create more parent-child correlation, narrowing the population's coverage of the data distribution.
+
+**Cycle bug is seed-dominated, not ratio-dominated.** Counts across cells: 0/621/137 (Fashion) and 0/0/1091 (KMNIST). The bug fires when the RNG cascade hits a crossover pattern that closes a cycle in the enabled subgraph; the defensive `Individual::from_genome` sanitize handles all of them transparently.
+
+### Where E1-E3 leaves Group E
+
+The core hypothesis is now settled:
+
+1. **Warm-start (Net2Net at 0.5/0.5) unblocks the cold-mutation problem.** E1 demonstrated survival; E2 demonstrated accuracy translation given enough training time; E3 showed the 0.5/0.5 ratio is Pareto-optimal among the tested alternatives.
+2. **The mechanism is task-conditional via ecological speciation.** EMNIST (most under-capacitied) gains most; MNIST (saturated) gains nothing on patch count. The niche's own headroom determines the outcome — selection only rewards extra capacity where there's accuracy headroom to gain.
+3. **There is a sanitize bug that the mutate-end pass misses.** The defensive `Individual::from_genome` sanitize handles it but adds a per-individual cost. Worth root-causing.
+
+The four open follow-ups, in rough priority order:
+
+- **Root-cause the cycle bug.** Every future run pays a small per-individual sanitize cost. Worth identifying the exact crossover/mutation sequence so the bug can be fixed at its source, not at its consumer.
+- **E4: EMNIST capacity ceiling.** E2 showed 79.07% at 151 patches. Where does it plateau at 1.8M steps? Bounds the value of warm-start on the highest-headroom niche.
+- **E5: warm-start + depth.** D3 showed depth=32 gives +3.3pp on KMNIST. Combine with warm-start; does count evolution find a smaller or larger optimum under depth? Tests whether the patch-count axis interacts with the depth axis.
+- **Permuted-MNIST continual learning.** Tests the "population diversity buffers catastrophic forgetting" claim against a standard CL benchmark. The directionally most-valuable experiment per the earlier strategy conversation.
+

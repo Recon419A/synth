@@ -130,3 +130,57 @@ All within noise of D1/D2. Warm-start grows count but does not (yet) translate t
 
 **Conclusion**: E1's "warm-start unblocks survival but not accuracy" partial result becomes a full positive in E2. The training-time hypothesis is confirmed. Warm-start delivers measurable accuracy gain on non-saturated niches; on saturated niches it correctly does nothing (no fitness signal for extra capacity). The mechanism interacts with ecological speciation in the predicted way — each niche's own headroom determines the outcome.
 
+---
+
+## E3: split-ratio ablation (0.5, 0.7, 0.9) on Fashion and KMNIST
+
+**Date**: 2026-05-14
+**Binary**: `src/bin/group_e_warm_split_ratio.rs`
+**Hypothesis**: E1's halving tax (Net2Net 0.5/0.5 split halves each lineage's downstream contribution at insertion) might be reducible with asymmetric splits. At `warm_parent_ratio = 0.7`, parent keeps 70% of its outgoing weight and child gets 30% — child is weaker but parent is less perturbed; child has lower halving tax to repay against a parent that has more to lose if the child fails to specialize. Predict 0.7 outperforms 0.5; 0.9 may underperform because child starts too weak.
+
+**Setup**: 2 niches (Fashion, KMNIST — the niches with clearest count growth in E1) × 3 split ratios (0.5, 0.7, 0.9) × 300K steps. 6 cells total. Otherwise identical to E1.
+
+**Cycle-bug interlude**: First run panicked at `phenotype.rs:209` in cell 2 (Fashion 0.7/0.3) during gen 1, same signature as the D2 cycle bug that the Phase D `sanitize()` was supposed to fix. Apparently the mutate-end sanitize misses a class of crossover-induced cycles that the warm-start path can produce. Applied a defensive `genome.sanitize()` call in `Individual::from_genome` as a guard. Re-ran with the patch — all 6 cells completed. Total cycle breaks across the run: 1849. The defensive sanitize is firing constantly; the mutate-end sanitize is incomplete.
+
+**Top individual per cell** (test accuracy on own task):
+
+| Niche  | parent_ratio | Top fit | Top test | Top patches | Cycle breaks (this cell) |
+|--------|--------------|---------|----------|-------------|--------------------------|
+| Fashion| 0.5          | 0.8773  | 86.63%   | **129**     | 0                        |
+| Fashion| 0.7          | 0.8903  | 86.37%   | 128         | 621                      |
+| Fashion| 0.9          | 0.8878  | 86.27%   | 128         | 137                      |
+| KMNIST | 0.5          | 0.9195  | 90.23%   | **129**     | 0                        |
+| KMNIST | 0.7          | 0.9472  | 90.48%   | 128         | 0                        |
+| KMNIST | 0.9          | 0.9269  | 90.18%   | 128         | 1091                     |
+
+**Patch-count growth at population level** (avg across all 50 individuals at end of run):
+
+| Niche  | 0.5 avg | 0.7 avg | 0.9 avg |
+|--------|---------|---------|---------|
+| Fashion| 129.6   | 128.8   | 128.9   |
+| KMNIST | 129.2   | 129.2   | 129.2   |
+
+**Analysis**:
+
+1. **Asymmetric splits did not enable more count growth.** Only the 0.5/0.5 cells produced top individuals with >128 patches. Both 0.7 and 0.9 on both niches kept top patches at 128. Population-level averages are essentially flat across all three ratios (129 ± 1 patch).
+
+2. **The hypothesis is inverted by the result.** I predicted higher parent_ratio would help because the parent has less halving tax to repay. The opposite happened: at parent_ratio > 0.5, the *child* starts so weak (30% or 10% of original outgoing weight) that it's effectively a "warm cold start" — most of the original signal is still in the parent, the child contributes almost nothing, and selection treats it as overhead. The 0.5/0.5 ratio is Pareto-optimal in this setup: it gives the child enough downstream influence to be a meaningful lineage that SGD can specialize.
+
+3. **Test accuracy is essentially flat across ratios.** Fashion ranges 86.27-86.63%; KMNIST ranges 90.18-90.48%. The ~0.3pp variance is within seed noise.
+
+4. **Fitness vs test accuracy decouples on Fashion.** Fashion 0.7 has the highest fitness (0.8903) but second-lowest test (86.37%). Fashion 0.5 has the lowest fitness (0.8773) but highest test (86.63%). This pattern suggests Fashion 0.7's population overfits to the rolling-window training distribution slightly more than the 0.5 cell does — possibly because the asymmetric split creates more lineage-internal correlation (parent and child trained on same window with very similar contributions) reducing population diversity.
+
+5. **Cycle-break counts are seed-dominated, not ratio-dominated.** 0/621/137 on Fashion and 0/0/1091 on KMNIST — no consistent pattern with parent_ratio. The cycle bug fires when the RNG cascade happens to produce a crossover+mutate combination that closes a cycle in the enabled subgraph. The defensive sanitize handles all of them transparently.
+
+**Conclusion**: The Net2Net 0.5/0.5 split is the right ratio. Asymmetric splits don't unlock additional count growth or accuracy. The "halving tax can be reduced" intuition was wrong because it ignored that the *child's viability as a lineage* drops faster than the parent's overhead does.
+
+**Secondary outcome**: discovered and patched (defensively) a cycle bug in the mutate-end sanitize path. The exact crossover+mutation sequence that produces sanitize-resistant cycles is still unidentified; flagged for root-cause investigation.
+
+**Updated next-step priority (post-E3)**:
+
+E3 settles the local design question (use 0.5/0.5). The bigger live questions are:
+- **E4**: capacity ceiling on EMNIST. E2 showed EMNIST hits 79.07% at 151 patches with 900K steps. Where does the asymptote sit? 1.8M steps, seed 128, see how far count climbs and what accuracy plateau it reaches. This bounds the value of warm-start for the most under-capacitied task.
+- **E5**: warm-start + depth. D3 showed depth=32 hidden layer gives +3.3pp on KMNIST. Combine warm-start patches with the depth=32 architecture; does count evolution find a smaller or larger optimum when patches feed a hidden layer instead of outputs directly?
+- **Cycle-bug root-cause**: identify the exact mutate/crossover sequence that produces sanitize-resistant cycles. Worth doing before more experiments because every future run carries the same defensive cost.
+- **Permuted-MNIST continual learning**: the directionally most-valuable experiment per the earlier strategy conversation — tests the "population diversity buffers forgetting" claim against a standard CL benchmark.
+

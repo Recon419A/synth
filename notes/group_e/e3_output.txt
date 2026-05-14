@@ -1,0 +1,74 @@
+=== Group E / E3: split-ratio ablation ===
+POP=50 STEPS=300000 SEED_PATCHES=128 ADD_PATCH=0.10 BURST(4)=0.05 WARM=true
+
+Loading datasets...
+  mnist    train=50000  test=10000
+  fashion  train=50000  test=10000
+  kmnist   train=50000  test=10000
+  emnist   train=94000  test=18800
+
+=== niche=fashion warm_parent_ratio=0.50 (child=0.50) ===
+  step   60000 gen   5 lr=0.0410 best_fit=0.8421 avg_fit=0.8241  best_patches=128 avg_patches=128.4
+  step  120000 gen  11 lr=0.0320 best_fit=0.8758 avg_fit=0.8595  best_patches=128 avg_patches=128.0
+  step  180000 gen  17 lr=0.0230 best_fit=0.8603 avg_fit=0.8449  best_patches=128 avg_patches=129.1
+  step  240000 gen  23 lr=0.0140 best_fit=0.8678 avg_fit=0.8556  best_patches=128 avg_patches=129.4
+  step  300000 gen  29 lr=0.0050 best_fit=0.8773 avg_fit=0.8661  best_patches=129 avg_patches=129.6
+  id=  473 fit=0.8773 test=0.8663 patches=129 conn=10008
+  id=  437 fit=0.8756 test=0.8689 patches=128 conn=9933
+  id=  457 fit=0.8753 test=0.8682 patches=130 conn=10085
+  cumulative sanitize stats: dangling_drops=0 cycle_breaks=0 (crossover-pruned=0)
+
+=== niche=fashion warm_parent_ratio=0.70 (child=0.30) ===
+  step   60000 gen   5 lr=0.0410 best_fit=0.8465 avg_fit=0.8269  best_patches=128 avg_patches=128.8
+  step  120000 gen  11 lr=0.0320 best_fit=0.8694 avg_fit=0.8485  best_patches=128 avg_patches=128.7
+  step  180000 gen  17 lr=0.0230 best_fit=0.8745 avg_fit=0.8644  best_patches=129 avg_patches=128.5
+  step  240000 gen  23 lr=0.0140 best_fit=0.8884 avg_fit=0.8786  best_patches=128 avg_patches=128.7
+  step  300000 gen  29 lr=0.0050 best_fit=0.8903 avg_fit=0.8832  best_patches=128 avg_patches=128.8
+  id=  435 fit=0.8903 test=0.8637 patches=128 conn=9933
+  id=  381 fit=0.8888 test=0.8685 patches=128 conn=9933
+  id=  467 fit=0.8885 test=0.8669 patches=128 conn=9934
+  cumulative sanitize stats: dangling_drops=0 cycle_breaks=621 (crossover-pruned=0)
+
+=== niche=fashion warm_parent_ratio=0.90 (child=0.10) ===
+  step   60000 gen   5 lr=0.0410 best_fit=0.8483 avg_fit=0.8332  best_patches=128 avg_patches=128.8
+  step  120000 gen  11 lr=0.0320 best_fit=0.8568 avg_fit=0.8368  best_patches=132 avg_patches=128.5
+  step  180000 gen  17 lr=0.0230 best_fit=0.8575 avg_fit=0.8455  best_patches=128 avg_patches=130.8
+  step  240000 gen  23 lr=0.0140 best_fit=0.9085 avg_fit=0.8929  best_patches=128 avg_patches=130.0
+  step  300000 gen  29 lr=0.0050 best_fit=0.8878 avg_fit=0.8791  best_patches=128 avg_patches=128.9
+  id=  465 fit=0.8878 test=0.8627 patches=128 conn=9934
+  id=  447 fit=0.8877 test=0.8641 patches=128 conn=9934
+  id=  472 fit=0.8866 test=0.8640 patches=128 conn=9932
+  cumulative sanitize stats: dangling_drops=0 cycle_breaks=758 (crossover-pruned=0)
+
+=== niche=kmnist warm_parent_ratio=0.50 (child=0.50) ===
+  step   60000 gen   5 lr=0.0410 best_fit=0.8846 avg_fit=0.8671  best_patches=129 avg_patches=128.5
+  step  120000 gen  11 lr=0.0320 best_fit=0.8992 avg_fit=0.8808  best_patches=128 avg_patches=128.9
+  step  180000 gen  17 lr=0.0230 best_fit=0.9030 avg_fit=0.8957  best_patches=129 avg_patches=128.6
+  step  240000 gen  23 lr=0.0140 best_fit=0.9133 avg_fit=0.9028  best_patches=128 avg_patches=128.6
+  step  300000 gen  29 lr=0.0050 best_fit=0.9195 avg_fit=0.9113  best_patches=129 avg_patches=129.2
+  id=  273 fit=0.9195 test=0.9023 patches=129 conn=10010
+  id=  175 fit=0.9185 test=0.9032 patches=128 conn=9933
+  id=  335 fit=0.9181 test=0.9018 patches=128 conn=9933
+  cumulative sanitize stats: dangling_drops=0 cycle_breaks=758 (crossover-pruned=0)
+
+=== niche=kmnist warm_parent_ratio=0.70 (child=0.30) ===
+  step   60000 gen   5 lr=0.0410 best_fit=0.8700 avg_fit=0.8522  best_patches=128 avg_patches=128.3
+  step  120000 gen  11 lr=0.0320 best_fit=0.8918 avg_fit=0.8799  best_patches=129 avg_patches=128.4
+  step  180000 gen  17 lr=0.0230 best_fit=0.9064 avg_fit=0.8963  best_patches=128 avg_patches=128.7
+  step  240000 gen  23 lr=0.0140 best_fit=0.9205 avg_fit=0.9134  best_patches=128 avg_patches=128.8
+  step  300000 gen  29 lr=0.0050 best_fit=0.9472 avg_fit=0.9355  best_patches=128 avg_patches=129.2
+  id=  341 fit=0.9472 test=0.9048 patches=128 conn=9933
+  id=  474 fit=0.9465 test=0.9008 patches=129 conn=10011
+  id=  343 fit=0.9425 test=0.9041 patches=129 conn=10010
+  cumulative sanitize stats: dangling_drops=0 cycle_breaks=758 (crossover-pruned=0)
+
+=== niche=kmnist warm_parent_ratio=0.90 (child=0.10) ===
+  step   60000 gen   5 lr=0.0410 best_fit=0.8825 avg_fit=0.8615  best_patches=128 avg_patches=128.6
+  step  120000 gen  11 lr=0.0320 best_fit=0.9041 avg_fit=0.8838  best_patches=128 avg_patches=128.2
+  step  180000 gen  17 lr=0.0230 best_fit=0.9265 avg_fit=0.9027  best_patches=129 avg_patches=128.8
+  step  240000 gen  23 lr=0.0140 best_fit=0.9223 avg_fit=0.9118  best_patches=128 avg_patches=128.9
+  step  300000 gen  29 lr=0.0050 best_fit=0.9269 avg_fit=0.9202  best_patches=128 avg_patches=129.2
+  id=  409 fit=0.9269 test=0.9018 patches=128 conn=9933
+  id=  454 fit=0.9257 test=0.8998 patches=129 conn=10010
+  id=  467 fit=0.9245 test=0.9026 patches=128 conn=9933
+  cumulative sanitize stats: dangling_drops=0 cycle_breaks=1849 (crossover-pruned=0)
