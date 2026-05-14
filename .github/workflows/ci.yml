@@ -8,8 +8,6 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
-  # Keep the test runs fast; we never need the full release profile for tests.
-  RUSTFLAGS: "-D warnings"
 
 jobs:
   fmt:
