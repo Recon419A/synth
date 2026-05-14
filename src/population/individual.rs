@@ -1,5 +1,5 @@
 use crate::fitness::tracker::FitnessTracker;
-use crate::genome::genome::Genome;
+use crate::genome::genome::{record_late_cycle_breaks, Genome};
 use crate::network::phenotype::Network;
 
 pub struct Individual {
@@ -12,13 +12,13 @@ pub struct Individual {
 impl Individual {
     pub fn from_genome(mut genome: Genome, id: u32, fitness_window: usize, num_datasets: usize) -> Self {
         // Defensive guard: ensure the genome is a DAG before building the
-        // phenotype. `mutate()` ends with `sanitize()` and `crossover()` calls
-        // it implicitly, but E3 (split-ratio 0.7 warm-start) tripped a cycle
-        // that Network::from_genome panicked on — the post-mutate sanitize
-        // missed the case. Re-running sanitize here is cheap (one Kahn pass
-        // on a known-DAG is O(n+m)) and absorbs any residual invariant gap
-        // until the underlying mutate/crossover cycle source is identified.
-        let _ = genome.sanitize();
+        // phenotype. `mutate()` ends with `sanitize()` but E3 tripped a
+        // cycle that Network::from_genome panicked on — the post-mutate
+        // sanitize missed the case. Any cycles found here are an
+        // idempotency violation in the upstream sanitize; tracked via
+        // `late_cycle_breaks()`.
+        let late = genome.sanitize();
+        record_late_cycle_breaks(late);
         let network = Network::from_genome(&genome);
         Individual {
             genome,

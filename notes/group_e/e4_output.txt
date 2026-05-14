@@ -1,0 +1,47 @@
+=== Group E / E4: EMNIST capacity ceiling under warm-start ===
+POP=50 STEPS=1800000 SEED_PATCHES=128 ADD_PATCH=0.10 BURST(4)=0.05 WARM=true
+
+Loading datasets...
+  mnist    train=50000  test=10000
+  fashion  train=50000  test=10000
+  kmnist   train=50000  test=10000
+  emnist   train=94000  test=18800
+  step   60000 gen   5 lr=0.0485 best_fit=0.6993 avg_fit=0.6672  best_patches=132 avg_patches=128.7
+  step  120000 gen  11 lr=0.0470 best_fit=0.7265 avg_fit=0.7011  best_patches=136 avg_patches=130.2
+  step  180000 gen  17 lr=0.0455 best_fit=0.7492 avg_fit=0.7281  best_patches=132 avg_patches=132.4
+  step  240000 gen  23 lr=0.0440 best_fit=0.7661 avg_fit=0.7359  best_patches=146 avg_patches=143.2
+  step  300000 gen  29 lr=0.0425 best_fit=0.7556 avg_fit=0.7369  best_patches=141 avg_patches=145.7
+  step  360000 gen  35 lr=0.0410 best_fit=0.7480 avg_fit=0.7297  best_patches=146 avg_patches=146.5
+  step  420000 gen  41 lr=0.0395 best_fit=0.7572 avg_fit=0.7361  best_patches=147 avg_patches=148.0
+  step  480000 gen  47 lr=0.0380 best_fit=0.7597 avg_fit=0.7471  best_patches=150 avg_patches=148.4
+  step  540000 gen  53 lr=0.0365 best_fit=0.7852 avg_fit=0.7654  best_patches=150 avg_patches=148.3
+  step  600000 gen  59 lr=0.0350 best_fit=0.7683 avg_fit=0.7520  best_patches=148 avg_patches=148.7
+  step  660000 gen  65 lr=0.0335 best_fit=0.7741 avg_fit=0.7556  best_patches=151 avg_patches=150.2
+  step  720000 gen  71 lr=0.0320 best_fit=0.7866 avg_fit=0.7643  best_patches=148 avg_patches=150.6
+  step  780000 gen  77 lr=0.0305 best_fit=0.7546 avg_fit=0.7394  best_patches=153 avg_patches=151.5
+  step  840000 gen  83 lr=0.0290 best_fit=0.7670 avg_fit=0.7563  best_patches=153 avg_patches=153.9
+  step  900000 gen  89 lr=0.0275 best_fit=0.7667 avg_fit=0.7488  best_patches=160 avg_patches=154.0
+  step  960000 gen  95 lr=0.0260 best_fit=0.7819 avg_fit=0.7687  best_patches=153 avg_patches=154.0
+  step 1020000 gen 101 lr=0.0245 best_fit=0.7879 avg_fit=0.7736  best_patches=154 avg_patches=153.4
+  step 1080000 gen 107 lr=0.0230 best_fit=0.8051 avg_fit=0.7892  best_patches=152 avg_patches=154.0
+  step 1140000 gen 113 lr=0.0215 best_fit=0.8130 avg_fit=0.8034  best_patches=154 avg_patches=154.3
+  step 1200000 gen 119 lr=0.0200 best_fit=0.7973 avg_fit=0.7803  best_patches=155 avg_patches=154.4
+  step 1260000 gen 125 lr=0.0185 best_fit=0.8271 avg_fit=0.8116  best_patches=155 avg_patches=155.5
+  step 1320000 gen 131 lr=0.0170 best_fit=0.8234 avg_fit=0.8112  best_patches=155 avg_patches=155.5
+  step 1380000 gen 137 lr=0.0155 best_fit=0.8145 avg_fit=0.8007  best_patches=155 avg_patches=155.4
+  step 1440000 gen 143 lr=0.0140 best_fit=0.7960 avg_fit=0.7722  best_patches=155 avg_patches=155.4
+  step 1500000 gen 149 lr=0.0125 best_fit=0.7967 avg_fit=0.7848  best_patches=156 avg_patches=156.1
+  step 1560000 gen 155 lr=0.0110 best_fit=0.8260 avg_fit=0.8113  best_patches=155 avg_patches=156.6
+  step 1620000 gen 161 lr=0.0095 best_fit=0.8441 avg_fit=0.8259  best_patches=159 avg_patches=157.1
+  step 1680000 gen 167 lr=0.0080 best_fit=0.8004 avg_fit=0.7864  best_patches=156 avg_patches=156.4
+  step 1740000 gen 173 lr=0.0065 best_fit=0.8429 avg_fit=0.8241  best_patches=159 avg_patches=157.2
+  step 1800000 gen 179 lr=0.0050 best_fit=0.8258 avg_fit=0.8149  best_patches=161 avg_patches=157.5
+
+--- Top 5 on EMNIST test set ---
+  id= 2706 fit=0.8258  test_emnist=0.7990 (15022/18800)  patches=161 conn=12473
+  id= 2649 fit=0.8225  test_emnist=0.7994 (15028/18800)  patches=163 conn=12626
+  id= 2659 fit=0.8217  test_emnist=0.8009 (15056/18800)  patches=156 conn=12088
+  id= 2698 fit=0.8213  test_emnist=0.7986 (15013/18800)  patches=156 conn=12088
+  id= 2643 fit=0.8211  test_emnist=0.7979 (15000/18800)  patches=160 conn=12397
+
+sanitize stats: dangling_drops=0 cycle_breaks=0 (crossover-pruned=0)

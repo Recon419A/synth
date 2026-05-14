@@ -2,6 +2,10 @@
 
 Structured experiment records. See `journal.md` for narrative.
 
+## Hardware
+
+All Group E runs on **Apple M4 Pro** (14 cores: 10P + 4E, 48 GB unified memory, macOS Darwin 25.3.0 arm64). Rayon auto-parallelises across cores.
+
 ## E1: Warm-start (Net2Net) patch insertion across 5 niches
 
 **Date**: 2026-05-14
@@ -183,4 +187,138 @@ E3 settles the local design question (use 0.5/0.5). The bigger live questions ar
 - **E5**: warm-start + depth. D3 showed depth=32 hidden layer gives +3.3pp on KMNIST. Combine warm-start patches with the depth=32 architecture; does count evolution find a smaller or larger optimum when patches feed a hidden layer instead of outputs directly?
 - **Cycle-bug root-cause**: identify the exact mutate/crossover sequence that produces sanitize-resistant cycles. Worth doing before more experiments because every future run carries the same defensive cost.
 - **Permuted-MNIST continual learning**: the directionally most-valuable experiment per the earlier strategy conversation — tests the "population diversity buffers forgetting" claim against a standard CL benchmark.
+
+---
+
+## E4: EMNIST capacity ceiling at 1.8M steps
+
+**Date**: 2026-05-14
+**Binary**: `src/bin/group_e_emnist_ceiling.rs`
+**Wall time**: 178 seconds on M4 Pro (1.8M steps, single niche).
+**Hypothesis**: E2 showed EMNIST went 128 → 151 patches and 77.48% → 79.07% in 900K steps; the trajectory hadn't plateaued. Where does it stop?
+
+**Setup**: EMNIST niche only. 1.8M steps, pop 50, 128 seed patches, warm-start at 0.5/0.5. Identical to E2's EMNIST cell except for the longer budget. Seed 0xE401.
+
+**Top 5 individuals (EMNIST test set)**:
+
+| Rank | Fit    | Test acc | Patches | Connections |
+|------|--------|----------|---------|-------------|
+| 1    | 0.8258 | 79.90%   | **161** | 12473       |
+| 2    | 0.8225 | 79.94%   | 163     | 12626       |
+| 3    | 0.8217 | **80.09%** | 156   | 12088       |
+| 4    | 0.8213 | 79.86%   | 156     | 12088       |
+| 5    | 0.8211 | 79.79%   | 160     | 12397       |
+
+**Average at end of run**: 157.5 patches across the population.
+
+**Trajectory** (EMNIST, increasing budget):
+
+| Setting                | Steps | Top acc | Top patches | Δ acc vs prev |
+|------------------------|-------|---------|-------------|---------------|
+| E0 baseline (no warm)  | 300K  | 77.72%  | 128         | —             |
+| E1 (warm)              | 300K  | 77.48%  | 128         | (noise)       |
+| E2 (warm, longer)      | 900K  | 79.07%  | 151         | +1.59pp       |
+| **E4 (warm, longer²)** | 1.8M  | **79.90%** | **161** | +0.83pp       |
+
+**Analysis**:
+
+1. **Returns are diminishing but not exhausted.** Doubling the budget from 900K → 1.8M gave +0.83pp and +10 patches. The trajectory shape suggests the asymptote is around 80-81% at 170-180 patches — call it 4-6 more million steps of budget, plus diminishing gains beyond.
+2. **Best test accuracy is at rank 3, not rank 1.** id=2659 hits 80.09% at 156 patches; the top-by-fit individual (id=2706) is at 79.90% with 161 patches. Suggests the fitness signal (rolling-window training accuracy) is starting to lose discriminative power above 80% — the top of the population is close enough that test-set ranking and training-fit ranking decouple.
+3. **Zero cycle breaks across the entire 1.8M-step run.** This seed simply didn't hit the cycle bug.
+
+**Conclusion**: warm-start with extended budgets continues delivering on EMNIST, but with diminishing returns above 150 patches. The asymptote is the 80-81% range. Further gains likely require an architectural change (depth, which we test in E5) rather than more patches.
+
+---
+
+## E5: warm-start + depth=32 hidden layer
+
+**Date**: 2026-05-14
+**Binary**: `src/bin/group_e_warm_depth.rs`
+**Wall time**: 110 seconds on M4 Pro (2 niches × 900K steps).
+**Hypothesis**: D3 showed depth=32 gives +3.3pp on KMNIST. Combining warm-start with depth=32 — does count evolution find a different optimum when patches feed a hidden bottleneck instead of outputs directly? Two competing predictions: hidden layer caps useful patch count, or depth amplifies each patch's contribution.
+
+**Setup**: 2 niches (KMNIST, EMNIST). 900K steps, pop 50, 128 seed patches, hidden_size=32, warm 0.5/0.5. Output: 77 classes (4-way label space, single-niche training).
+
+**Top individual per niche, three-way comparison**:
+
+| Niche  | D3 (depth, no warm, 300K) | E2 (no depth, warm, 900K) | E5 (depth+warm, 900K) |
+|--------|---------------------------|---------------------------|-----------------------|
+| KMNIST | **93.49%** / 128p / 6669c | 90.29% / 136p / 10550c    | 91.91% / **128p** / 6669c |
+| EMNIST | 75.56% / 128p / 6669c     | **79.07%** / 151p / 11705c | 74.89% / 139p / 7021c |
+
+**Analysis**:
+
+1. **The hidden layer caps count growth on KMNIST.** With depth, KMNIST stays at 128 patches (no growth), 6669 connections — identical to D3's seed structure. The 32-node hidden bottleneck makes extra patches selection-neutral. This is the *capacity-ceiling* shape predicted by hypothesis 1.
+
+2. **EMNIST count grows under depth but accuracy drops.** EMNIST goes to 139 patches (some growth) but accuracy is 74.89% — *worse* than E2's no-depth 79.07%, and similar to D3's depth-no-warm 75.56%. This matches Group B B34's finding that depth hurts EMNIST regardless of training schedule. The combined warm+depth doesn't rescue it.
+
+3. **D3 > E5 on KMNIST is a deeper finding.** Adding warm-start to depth=32 makes KMNIST *worse* than depth-alone (91.91% vs 93.49%). The warm-start mutation overhead (extra connections from child patches, half-strength patch contributions during training) hurts KMNIST when depth is already providing the right inductive bias. Tasks where depth helps may not benefit from additional count evolution.
+
+4. **The aggressive sanitize survives heavy cycle activity.** This run produced 15,072 cycle breaks total (vs E3's 1849, E2's 0). The 32-node hidden layer creates a denser cycle-prone topology when crossover mixes connections across lineages. The new "all inter-cycle edges per pass × 16 cap" sanitize handles all of them with 0 late-cycle breaks. The cycle bug is now fully resolved (see journal for fix details).
+
+**Conclusion**: depth and count evolution are **substitutive, not additive**, in this setup. KMNIST gets the capacity it needs from the 32-node hidden layer; extra patches are wasted. EMNIST's structural problem with depth is robust to warm-start. For best results: use depth where it helps the task (KMNIST), use warm-start where it doesn't (EMNIST, Mixed). Group B's per-task architectural conditionality finding is reinforced.
+
+---
+
+## E6: Permuted-MNIST continual learning
+
+**Date**: 2026-05-14
+**Binary**: `src/bin/group_e_permuted_mnist.rs`
+**Wall time**: 38 seconds on M4 Pro (2 conditions × 3 tasks × 300K steps = 1.8M total).
+**Hypothesis**: Population diversity should buffer catastrophic forgetting better than a single network. Continual-learning literature (EWC, replay, generative replay) addresses forgetting via regularization or rehearsal. The Group E informal hypothesis: 50 individuals carrying slightly different solutions naturally preserve more historical knowledge than 1 individual.
+
+**Setup**: 3 sequential tasks, each is MNIST with a fixed pixel permutation (task 0 = identity). 300K steps per task. Two conditions:
+
+- **A**: pop=1, no warm-start (single-individual baseline).
+- **B**: pop=50, warm-start enabled (full population dynamics).
+
+After each task, evaluate every individual on every task; report best accuracy per cell.
+
+**Accuracy matrix — Condition A (pop=1)**:
+
+|              | eval task 0 | eval task 1 | eval task 2 |
+|--------------|-------------|-------------|-------------|
+| after task 0 | 96.6%       | 11.6%       | 9.3%        |
+| after task 1 | 33.1%       | 95.2%       | 11.2%       |
+| after task 2 | 16.9%       | 39.4%       | 93.9%       |
+
+- Final avg accuracy: **50.07%**
+- Forgetting (max acc – final acc, per task): [79.7pp, 55.8pp, 0pp] → avg **45.18pp**
+
+**Accuracy matrix — Condition B (pop=50 warm)**:
+
+|              | eval task 0 | eval task 1 | eval task 2 |
+|--------------|-------------|-------------|-------------|
+| after task 0 | 97.0%       | 9.6%        | 14.0%       |
+| after task 1 | 49.8%       | 95.4%       | 11.5%       |
+| after task 2 | 24.6%       | 35.1%       | 94.9%       |
+
+- Final avg accuracy: **51.53%**
+- Forgetting: [72.4pp, 60.3pp, 0pp] → avg **44.22pp**
+
+**Comparison**:
+
+- A → B final accuracy: +1.46pp (50.07% → 51.53%)
+- A → B average forgetting: −0.96pp (45.18pp → 44.22pp)
+- Task 0 retention after task 2: 16.9% (A) vs 24.6% (B) → +7.7pp
+- Task 1 retention after task 2: 39.4% (A) vs **35.1%** (B) → −4.3pp (B actually *worse*)
+
+**Analysis**:
+
+1. **Population dynamics provide weak forgetting protection at best.** Both conditions still lose ~45pp on average — the bulk of the catastrophic-forgetting effect remains. Population shows a small task-0 preservation advantage (+7.7pp), partially offset by a task-1 disadvantage (−4.3pp). Net effect is within experimental noise.
+
+2. **This is a negative-leaning result for the informal "population buffers forgetting" hypothesis.** The current ecological-speciation mechanism, applied to a sequential task stream with strong selection pressure on the current task, does *not* preserve historical knowledge in any meaningful way. Selection during task 2 drives the population toward task-2 specialists; whatever task-0 knowledge survives is incidental, not preserved by mechanism.
+
+3. **The negative result has a clear interpretation.** Catastrophic forgetting in deep learning is fundamentally an *optimization* problem — gradient descent on task 2 overwrites task 1 features. Population dynamics on top of gradient descent doesn't fix this: each individual still does gradient descent, and selection during task 2 picks for task-2 performance, throwing away task-0-specialist individuals.
+
+4. **What would actually buffer forgetting?** Three credible mechanisms not currently in the system:
+   - **Replay buffer**: keep a small sample from each prior task, train on a mix.
+   - **Explicit task-aware speciation**: at task boundaries, save the best-of-task-k individuals to a separate niche, protect them from selection by the current task.
+   - **EWC-style regularization**: penalize weight changes proportional to per-weight Fisher information from prior tasks.
+
+   The current "ecological speciation" is *not* a forgetting-protection mechanism — it's a task-partitioning mechanism. Different niches handle different tasks because they see different data. A single niche seeing tasks sequentially has no protection.
+
+**Conclusion**: E6 is a clean negative result for "population dynamics alone buffer catastrophic forgetting." The full Group E warm-start machinery does not transfer to continual learning without an explicit mechanism for preserving prior-task knowledge. This is an important constraint for the broader research direction — if online/continual learning is the goal, the next step is to design an explicit forgetting-protection mechanism, not to scale up the existing ecological speciation.
+
+**Side benefit**: E6 ran completely cleanly (0 cycle breaks, 0 dangling drops). The aggressive sanitize plus the simpler genome topology (no patches → output direct) avoided cycle scenarios entirely.
 

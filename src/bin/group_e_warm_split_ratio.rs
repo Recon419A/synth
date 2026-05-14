@@ -30,7 +30,7 @@ use rand::rngs::StdRng;
 
 use synth::data::mixed::{self, DatasetKind};
 use synth::data::stream::{DataStream, Dataset};
-use synth::genome::genome::{sanitize_stats, Genome, PatchInit};
+use synth::genome::genome::{late_cycle_breaks, sanitize_stats, Genome, PatchInit};
 use synth::genome::crossover::dangling_prune_count;
 use synth::genome::innovation::InnovationTracker;
 use synth::network::phenotype::Network;
@@ -224,9 +224,10 @@ fn run_cell(
         );
     }
     let (dangling, cycle_breaks) = sanitize_stats();
+    let late = late_cycle_breaks();
     println!(
-        "  cumulative sanitize stats: dangling_drops={} cycle_breaks={} (crossover-pruned={})",
-        dangling, cycle_breaks, dangling_prune_count(),
+        "  cumulative sanitize stats: dangling_drops={} cycle_breaks={} late={} (crossover-pruned={})",
+        dangling, cycle_breaks, late, dangling_prune_count(),
     );
 }
 

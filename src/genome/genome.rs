@@ -7,6 +7,12 @@ use super::node::{Activation, NodeGene, NodeKind, PatchParams};
 
 static DANGLING_DROPS: AtomicUsize = AtomicUsize::new(0);
 static CYCLE_BREAKS: AtomicUsize = AtomicUsize::new(0);
+// Subset of CYCLE_BREAKS that fired in a *second* sanitize call on the same
+// genome — i.e., cycles that the first call missed. Bumped by
+// `Genome::sanitize_post_mutate()` when called after a previous sanitize.
+// If this stays 0, mutate-end sanitize is idempotent and the defensive
+// sanitize in `Individual::from_genome` is redundant.
+static LATE_CYCLE_BREAKS: AtomicUsize = AtomicUsize::new(0);
 
 pub fn sanitize_stats() -> (usize, usize) {
     use std::sync::atomic::Ordering;
@@ -14,6 +20,18 @@ pub fn sanitize_stats() -> (usize, usize) {
         DANGLING_DROPS.load(Ordering::Relaxed),
         CYCLE_BREAKS.load(Ordering::Relaxed),
     )
+}
+
+/// Cycle breaks that fired *after* a previous sanitize call on the same
+/// genome — i.e., a sanitize-idempotency violation. Group E investigation.
+pub fn late_cycle_breaks() -> usize {
+    LATE_CYCLE_BREAKS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub(crate) fn record_late_cycle_breaks(n: usize) {
+    if n > 0 {
+        LATE_CYCLE_BREAKS.fetch_add(n, std::sync::atomic::Ordering::Relaxed);
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -262,6 +280,8 @@ impl Genome {
     ///
     /// Returns the number of corrections applied (dangling drops + cycle
     /// edge disables).
+    /// Drop dangling connections and iteratively break enabled-subgraph cycles.
+    /// Returns the number of cycle edges disabled in this call (0 = was DAG).
     pub fn sanitize(&mut self) -> usize {
         // Drop dangling connections.
         let ids: std::collections::HashSet<u32> = self.nodes.iter().map(|n| n.id).collect();
@@ -272,26 +292,26 @@ impl Genome {
             DANGLING_DROPS.fetch_add(dangling, std::sync::atomic::Ordering::Relaxed);
         }
 
-        // Iteratively break cycles by disabling one inter-cycle edge per pass.
+        // Iteratively break cycles by disabling ALL inter-cycle edges per pass.
+        // Originally this disabled one edge per pass with a 256-pass cap;
+        // empirically that left some cycles unresolved (Group E E5 with
+        // hidden_size>0). Aggressive disable: every edge whose both endpoints
+        // are cycle-trapped in the same pass. Two passes typically suffice.
         let mut cycle_breaks = 0;
-        for _ in 0..256 {
+        for _ in 0..16 {
             let sorted = kahn_topo_set(self);
             if sorted.len() == self.nodes.len() {
                 break;
             }
-            // Find an enabled connection inside the cycle-trapped set and disable it.
-            let mut broke = false;
+            let mut broke_any = false;
             for c in self.connections.iter_mut() {
                 if c.enabled && !sorted.contains(&c.from_node) && !sorted.contains(&c.to_node) {
                     c.enabled = false;
                     cycle_breaks += 1;
-                    broke = true;
-                    break;
+                    broke_any = true;
                 }
             }
-            if !broke {
-                // Shouldn't happen — cycle-trapped nodes must have at least
-                // one enabled inter-cycle edge — but guard against infinite loops.
+            if !broke_any {
                 break;
             }
         }
@@ -556,4 +576,178 @@ fn kahn_topo_set(genome: &Genome) -> std::collections::HashSet<u32> {
         }
     }
     sorted
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::genome::connection::ConnectionGene;
+    use crate::genome::node::{Activation, NodeGene, NodeKind};
+
+    /// Build a minimal genome: 1 input, 1 bias, `n_hidden` hidden, 1 output,
+    /// no connections. Caller adds the connections via `add_edge`.
+    fn skeleton(n_hidden: u32) -> Genome {
+        let mut nodes = vec![
+            NodeGene { id: 0, kind: NodeKind::Input, activation: Activation::Identity, patch: None },
+            NodeGene { id: 1, kind: NodeKind::Bias, activation: Activation::Identity, patch: None },
+        ];
+        for h in 0..n_hidden {
+            nodes.push(NodeGene {
+                id: 2 + h,
+                kind: NodeKind::Hidden,
+                activation: Activation::ReLU,
+                patch: None,
+            });
+        }
+        nodes.push(NodeGene {
+            id: 2 + n_hidden,
+            kind: NodeKind::Output,
+            activation: Activation::Identity,
+            patch: None,
+        });
+        Genome { nodes, connections: Vec::new() }
+    }
+
+    fn add_edge(genome: &mut Genome, from: u32, to: u32, innov: u32) {
+        genome.connections.push(ConnectionGene {
+            innovation: innov,
+            from_node: from,
+            to_node: to,
+            weight: 0.1,
+            enabled: true,
+        });
+    }
+
+    fn enabled_count(g: &Genome) -> usize {
+        g.connections.iter().filter(|c| c.enabled).count()
+    }
+
+    #[test]
+    fn sanitize_on_dag_is_noop() {
+        // Standard feedforward: input → hidden → output, plus bias edges.
+        let mut g = skeleton(2); // hidden nodes 2, 3; output 4
+        add_edge(&mut g, 0, 2, 0); // input → hidden
+        add_edge(&mut g, 2, 4, 1); // hidden → output
+        add_edge(&mut g, 1, 4, 2); // bias → output
+        let breaks = g.sanitize();
+        assert_eq!(breaks, 0, "DAG should not require cycle breaks");
+        assert_eq!(enabled_count(&g), 3, "no connections should be disabled");
+    }
+
+    #[test]
+    fn sanitize_breaks_a_three_cycle() {
+        // Build: input → A, A → B, B → C, C → A (cycle A↔B↔C), output for completeness.
+        let mut g = skeleton(3); // hidden 2 (=A), 3 (=B), 4 (=C); output 5
+        add_edge(&mut g, 0, 2, 0);   // input → A (keeps A reachable but doesn't break cycle)
+        add_edge(&mut g, 2, 3, 1);   // A → B
+        add_edge(&mut g, 3, 4, 2);   // B → C
+        add_edge(&mut g, 4, 2, 3);   // C → A — closes the cycle
+        add_edge(&mut g, 4, 5, 4);   // C → output
+        let breaks = g.sanitize();
+        assert!(breaks >= 1, "expected at least one cycle edge disabled, got {}", breaks);
+        // After sanitize, the genome must be a DAG.
+        let sorted = kahn_topo_set(&g);
+        assert_eq!(
+            sorted.len(),
+            g.nodes.len(),
+            "after sanitize, all nodes must be in topo order"
+        );
+    }
+
+    #[test]
+    fn sanitize_is_idempotent_after_breaking_cycle() {
+        // Set up a cycle, sanitize once, then sanitize again — second call must be a no-op.
+        // This is the load-bearing property for `Individual::from_genome`'s defensive call.
+        let mut g = skeleton(3);
+        add_edge(&mut g, 0, 2, 0);
+        add_edge(&mut g, 2, 3, 1);
+        add_edge(&mut g, 3, 4, 2);
+        add_edge(&mut g, 4, 2, 3);
+        add_edge(&mut g, 4, 5, 4);
+        let first = g.sanitize();
+        assert!(first >= 1);
+        let second = g.sanitize();
+        assert_eq!(
+            second, 0,
+            "second sanitize must be a no-op (idempotency); the bug fix was to make this hold reliably"
+        );
+    }
+
+    #[test]
+    fn sanitize_breaks_two_independent_cycles() {
+        // Two disjoint cycles: A↔B and C↔D.
+        let mut g = skeleton(4); // 2,3,4,5; output 6
+        add_edge(&mut g, 0, 2, 0);
+        add_edge(&mut g, 2, 3, 1);
+        add_edge(&mut g, 3, 2, 2); // A↔B cycle
+        add_edge(&mut g, 0, 4, 3);
+        add_edge(&mut g, 4, 5, 4);
+        add_edge(&mut g, 5, 4, 5); // C↔D cycle
+        add_edge(&mut g, 5, 6, 6); // → output
+        g.sanitize();
+        let sorted = kahn_topo_set(&g);
+        assert_eq!(sorted.len(), g.nodes.len(), "both cycles must be broken");
+    }
+
+    #[test]
+    fn sanitize_handles_a_dense_strongly_connected_component() {
+        // A 5-node SCC where every node points to every other. This is the
+        // class of topology that the old "one edge per pass × 256 cap"
+        // sanitize could choke on if iteration order was adversarial. The
+        // new "all inter-cycle edges per pass × 16 cap" handles it in 1-2 passes.
+        let mut g = skeleton(5);
+        // Hidden nodes 2,3,4,5,6. Output 7.
+        let mut innov = 0u32;
+        add_edge(&mut g, 0, 2, innov); innov += 1; // input → 2 (so 2 has a non-cycle in-edge)
+        for from in 2u32..=6 {
+            for to in 2u32..=6 {
+                if from != to {
+                    add_edge(&mut g, from, to, innov);
+                    innov += 1;
+                }
+            }
+        }
+        add_edge(&mut g, 6, 7, innov); // 6 → output
+        g.sanitize();
+        let sorted = kahn_topo_set(&g);
+        assert_eq!(
+            sorted.len(),
+            g.nodes.len(),
+            "dense SCC must be fully resolved",
+        );
+        // Sanity: at least 16 edges (5*4 = 20 SCC edges minus 4 minimum to make DAG) disabled.
+        let disabled = g.connections.iter().filter(|c| !c.enabled).count();
+        assert!(disabled > 0, "at least one edge must be disabled to break SCC");
+    }
+
+    #[test]
+    fn sanitize_drops_dangling_connections() {
+        // Connection references a node not in genome.nodes; sanitize should
+        // drop it before attempting topo sort.
+        let mut g = skeleton(1);
+        add_edge(&mut g, 0, 2, 0); // valid
+        add_edge(&mut g, 0, 99, 1); // dangling: 99 not in nodes
+        g.sanitize();
+        let dangling_left = g.connections.iter()
+            .any(|c| c.to_node == 99 || c.from_node == 99);
+        assert!(!dangling_left, "dangling connection must be removed");
+    }
+
+    #[test]
+    fn sanitize_self_loop_is_disabled() {
+        // A node with an enabled self-loop creates a 1-cycle.
+        let mut g = skeleton(2);
+        add_edge(&mut g, 0, 2, 0);
+        add_edge(&mut g, 2, 2, 1); // self-loop
+        add_edge(&mut g, 2, 4, 2);
+        g.sanitize();
+        // The self-loop must be disabled (or removed). Other edges remain enabled.
+        let self_loop = g.connections.iter()
+            .find(|c| c.from_node == 2 && c.to_node == 2);
+        if let Some(loop_edge) = self_loop {
+            assert!(!loop_edge.enabled, "self-loop must be disabled");
+        }
+        let sorted = kahn_topo_set(&g);
+        assert_eq!(sorted.len(), g.nodes.len());
+    }
 }

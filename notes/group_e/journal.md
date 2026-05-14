@@ -215,3 +215,97 @@ The four open follow-ups, in rough priority order:
 - **E5: warm-start + depth.** D3 showed depth=32 gives +3.3pp on KMNIST. Combine with warm-start; does count evolution find a smaller or larger optimum under depth? Tests whether the patch-count axis interacts with the depth axis.
 - **Permuted-MNIST continual learning.** Tests the "population diversity buffers catastrophic forgetting" claim against a standard CL benchmark. The directionally most-valuable experiment per the earlier strategy conversation.
 
+## 2026-05-14 — E4, E5, cycle-bug root-cause + fix, E6, and tests landed
+
+All four follow-ups closed in a ~50-minute push on M4 Pro. Throughput note: my E2 wall-time estimates were off by 4-5×; M4 is doing ~10K aggregate steps/second on the pop=50 patches-only topology. E2's 4.5M total steps actually ran in ~20 min, not the 95 I journaled. Recalibrated mental model: a "300K-step single-niche cell" is ~30s of wall time, not 5 min.
+
+### E4 (EMNIST capacity ceiling at 1.8M, 178s wall)
+
+Top individual: 79.90% at 161 patches. Top *test accuracy* (rank-3 by fit): 80.09% at 156 patches. Compared to E2 (900K, 79.07% / 151 patches): +0.83pp accuracy and +10 patches for 2× the budget. Returns diminishing but not exhausted. Best estimate for the asymptote on this LR/seed configuration: ~80-81% at ~170-180 patches.
+
+A new pattern surfaced: top-by-test-accuracy is *not* top-by-fitness above the saturation point. The rolling-window training fitness loses discriminative power above ~80%; multiple near-tied individuals at the top have visibly different test rankings. Future high-budget runs should report top-by-fit AND top-by-test as separate readings.
+
+### E5 (warm-start + depth=32, 110s wall for 2 cells)
+
+| Niche  | D3 (depth, no warm, 300K)  | E2 (no depth, warm, 900K) | E5 (depth+warm, 900K)        |
+|--------|----------------------------|---------------------------|------------------------------|
+| KMNIST | **93.49%** / 128p / 6669c  | 90.29% / 136p / 10550c    | 91.91% / **128p** / 6669c    |
+| EMNIST | 75.56% / 128p / 6669c      | **79.07%** / 151p / 11705c | 74.89% / 139p / 7021c       |
+
+Two distinct patterns:
+- **KMNIST**: depth caps count growth. With depth=32, patches stay at 128 (no warm-start mutants survive selection). D3-alone beats E5. Conclusion: when depth gives the right inductive bias, warm-start adds overhead without benefit.
+- **EMNIST**: count grows under depth (128 → 139) but depth itself hurts accuracy (E2 79.07% → E5 74.89%). Group B B34's depth-hurts-EMNIST finding is robust to warm-start.
+
+The headline: **depth and count evolution are substitutive, not additive**. Each task wants one or the other, not both. The ecological speciation framing remains right — different niches want different architectures — and a future system should pick *between* depth and warm-start per niche, not stack them.
+
+### Cycle-bug root-cause + fix
+
+E3's defensive sanitize was working but I hadn't proven it. Added a separate `LATE_CYCLE_BREAKS` atomic that counts cycles caught in the `Individual::from_genome` sanitize call (i.e., cycles that *escaped* the prior `mutate()` sanitize). Re-ran E3 with instrumentation: **1849 total cycle breaks, 116 late** — 6.3% of cycles slipped past mutate's sanitize. Proof that the bug existed.
+
+Then E5 launched on a depth=32 genome and panicked immediately at gen 1, even with the defensive sanitize. Some cycle was escaping *both* sanitize calls. Theory: the depth=32 topology is denser (more cross-layer edges potentially involved in crossover-induced cycles), and the original "disable one edge per pass × 256-pass cap" sanitize was hitting the cap before fully cleaning a multi-edge SCC.
+
+**Fix**: changed sanitize to "disable ALL inter-cycle edges per pass × 16-pass cap." Algorithmically equivalent — both versions break cycles until no inter-cycle enabled edges remain — but the new version makes progress on every pass instead of one edge at a time. Two passes typically suffice.
+
+Empirical validation: E5 retry produced 15,072 cycle breaks across the 2-niche run with **0 late breaks**. The aggressive sanitize fully resolves cycles in the call where they're first detected.
+
+Locked the fix in with 7 unit tests covering:
+- DAG sanitize is a no-op (correctness)
+- 3-cycle gets broken (basic functionality)
+- Idempotency: sanitize twice = sanitize once (the load-bearing property)
+- Two independent cycles both get cleaned
+- Dense 5-node SCC fully resolved (regression for E5's depth-genome failure mode)
+- Dangling connections dropped
+- Self-loop disabled
+
+All 7 pass. The `Individual::from_genome` defensive sanitize stays in place (cheap, belt-and-braces), but the late-cycle counter is now 0 across all subsequent runs.
+
+### E6 (Permuted-MNIST continual learning, 38s wall)
+
+Tests "population diversity buffers catastrophic forgetting" directly. 3 sequential permuted-MNIST tasks, 300K steps each.
+
+| Condition       | Final avg acc | Avg forgetting |
+|-----------------|--------------:|---------------:|
+| A: pop=1 no warm | 50.07%       | 45.18pp        |
+| B: pop=50 warm   | 51.53%       | 44.22pp        |
+
+Population gives **+1.5pp final accuracy and −1pp forgetting** — within noise. Both conditions still catastrophically forget about half their prior-task knowledge.
+
+This is a **negative-leaning result for the informal hypothesis**. Population dynamics on top of gradient descent do not preserve historical task knowledge in any meaningful way. Selection during task k drives the population toward task-k specialists; prior-task knowledge survives only incidentally.
+
+Important implication for the broader research direction (re: the earlier "AGI will probably be online" conversation): if continual learning is the goal, the current ecological-speciation mechanism is *not* a forgetting-protection substrate. Three credible additions that *would* protect against forgetting:
+1. **Replay buffer** — sample from prior-task data during current-task training.
+2. **Task-aware speciation** — at task boundaries, freeze best-of-task individuals in a protected niche.
+3. **EWC-style regularization** — penalize weight updates by per-weight Fisher information from prior tasks.
+
+Ecological speciation as currently implemented is a *task-partitioning* mechanism (different niches handle different tasks via independent populations), not a *forgetting-protection* mechanism (single niche seeing tasks sequentially).
+
+### Where E1-E6 leaves Group E
+
+The Group E hypothesis (warm-start unblocks cold-mutation problem) is **confirmed**:
+- E1: warm-start mutants survive selection where cold mutants get culled.
+- E2: with enough training time, count growth translates to accuracy on non-saturated niches (EMNIST +1.6pp, Mixed +1.7pp).
+- E3: 0.5/0.5 (Net2Net) is the Pareto-optimal split ratio.
+- E4: returns are diminishing but not exhausted at 1.8M steps; ~80-81% looks like the EMNIST asymptote.
+
+Two limit findings:
+- E5: warm-start does not stack with depth. They are substitutive, not additive. Per-niche architecture choice matters.
+- E6: population dynamics alone do not buffer catastrophic forgetting. Need an explicit mechanism.
+
+Methodological wins:
+- Aggressive sanitize fully resolves the cycle bug (7 tests locking in the fix).
+- M4 Pro throughput: ~10K aggregate steps/sec on the small-genome workload; 300K-single-niche cells take ~30s.
+
+### Updated next directions
+
+The continual-learning negative in E6 reframes the research priorities. The interesting next experiments, ranked:
+
+1. **E7: replay-based continual learning.** Take E6's setup and add a replay buffer that samples from prior-task data during current-task training. This is the easy-to-implement baseline that the CL literature has used for 30+ years. If a small replay buffer (say 100 examples per prior task) closes most of the 45pp forgetting gap, we have a real CL system. If even with replay we plateau well below per-task ceiling, we have a harder structural problem.
+
+2. **E8: task-aware speciation for CL.** Modify the niche structure to handle task transitions: at task boundary, save the best-of-task individuals to a "memory niche" that isn't subject to current-task selection. Re-eval them periodically. Tests whether *explicit* preservation works where implicit (population diversity alone) didn't.
+
+3. **Cross-niche transfer (originally queued, still relevant).** Take E2's per-niche populations, transplant individuals across niches, measure recovery time. Tests whether the per-task evolved architectures function as priors for related tasks.
+
+4. **Larger-scale warm-start sweep.** 256-patch seed + warm-start at 1.8M steps on KMNIST + Fashion. Pushes the count axis past the seed-doubling threshold to see if warm-start can match Group C's C5d 512-patch seed result while *evolving* the count rather than seeding it.
+
+E1-E6 took about 50 minutes of wall time on M4 Pro and a total of ~3M+ training steps. Throughput allows rapid iteration. The bottleneck is design and analysis, not compute.
+
