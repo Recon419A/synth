@@ -89,7 +89,7 @@ impl DatasetSplit {
             assert_eq!(imgs.len(), lbls.len());
             let n = imgs.len();
             let train_n = (n as f32 * train_fraction) as usize;
-            for (i, (img, lbl)) in imgs.into_iter().zip(lbls.into_iter()).enumerate() {
+            for (i, (img, lbl)) in imgs.into_iter().zip(lbls).enumerate() {
                 let mixed_lbl = lbl as u32 + offset;
                 if i < train_n {
                     s.train_images.push(img);
