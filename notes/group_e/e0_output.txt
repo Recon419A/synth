@@ -1,0 +1,23 @@
+=== Group E / E0: EMNIST data sanity check (C8/D1 reproduction) ===
+POP=50 STEPS=300000 SEED_PATCHES=128 ADD_PATCH=0.0 (no mutation)
+  mnist    train=50000  test=10000
+  fashion  train=50000  test=10000
+  kmnist   train=50000  test=10000
+  emnist   train=94000  test=18800
+  step   30000 gen   2 lr=0.0455 best_fit=0.6624 avg_fit=0.6342  conn=9933
+  step   60000 gen   5 lr=0.0410 best_fit=0.7021 avg_fit=0.6830  conn=9933
+  step   90000 gen   8 lr=0.0365 best_fit=0.7180 avg_fit=0.7003  conn=9933
+  step  120000 gen  11 lr=0.0320 best_fit=0.7392 avg_fit=0.7229  conn=9933
+  step  150000 gen  14 lr=0.0275 best_fit=0.7753 avg_fit=0.7661  conn=9933
+  step  180000 gen  17 lr=0.0230 best_fit=0.7401 avg_fit=0.7227  conn=9933
+  step  210000 gen  20 lr=0.0185 best_fit=0.7554 avg_fit=0.7361  conn=9933
+  step  240000 gen  23 lr=0.0140 best_fit=0.7822 avg_fit=0.7679  conn=9933
+  step  270000 gen  26 lr=0.0095 best_fit=0.7647 avg_fit=0.7509  conn=9933
+  step  300000 gen  29 lr=0.0050 best_fit=0.7794 avg_fit=0.7674  conn=9933
+
+--- Top 3 on EMNIST test set ---
+  id=  445 fit=0.7794  test_emnist=0.7772  (14612/18800)  conn=9933
+  id=  456 fit=0.7790  test_emnist=0.7744  (14558/18800)  conn=9933
+  id=  393 fit=0.7785  test_emnist=0.7765  (14599/18800)  conn=9933
+
+Reference: D1/C8 baseline was 78.3% on EMNIST. Pass band: 77.5%+ → parquet OK; <77% → likely drift.

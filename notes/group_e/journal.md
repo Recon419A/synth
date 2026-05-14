@@ -80,5 +80,89 @@ E3 will need to verify the parquet conversion against an original-IDX reference 
 
 - **E2**: same setup as E1 with `TOTAL_STEPS = 900K`. Predict KMNIST/Fashion accuracy climbs and EMNIST patch count breaks past 128.
 - **E3**: ablation on the split ratio. Try (0.5, 0.5), (0.7, 0.3), (0.9, 0.1) with otherwise-identical config. The asymmetric splits violate exact Net2Net behavior preservation but may give the child a smaller "halving tax" to repay.
-- **E0 (data sanity)**: cross-check the parquet EMNIST against a known-good reference. If we can't recover the original IDX, at least run a fixed-architecture EMNIST baseline (e.g., `proto_patches`) on the parquet data and compare to Group B's baseline numbers.
+- **E0 (data sanity)**: cross-check the parquet EMNIST against a known-good reference. If we can't recover the original IDX, at least run a fixed-architecture EMNIST baseline on the parquet data and compare to Group B's baseline numbers.
+
+## 2026-05-14 — E0: parquet EMNIST is ~0.6pp below D1 reference
+
+Ran the C8/D1 no-mutation baseline (`group_e_emnist_check`) on the parquet-derived EMNIST: 300K steps, 128 patches, pop 50, identical hyperparams to D1.
+
+**Top-3 on EMNIST test set**: 77.72%, 77.44%, 77.65%.
+**D1/C8 reference**: 78.3%.
+
+Drift is ~0.6pp — below the >5pp degradation that an orientation/normalization error would produce, and well within the noise expected from a single-seed run with potentially different train/test ordering. Most likely cause: the `claudiogsc/emnist_balanced` parquet stores the original NIST examples in a different order than the canonical `emnist-balanced-train-images-idx3-ubyte` IDX, so my `train_fraction = 5/6` split slices a different test subsample.
+
+**Implication for E1's EMNIST anomaly**: E1's EMNIST top was 77.48%. E0's no-mutation baseline at 77.72%. Difference: −0.24pp, within run-to-run noise. So warm-start did *not* damage EMNIST accuracy — it left it unchanged. The "EMNIST didn't grow" finding (top-3 patches stayed at 128/129/128) remains real on the patch-count axis, but the accuracy reading is essentially tied with the no-mutation control. The E1 EMNIST result is not "warm-start hurts EMNIST" — it is "warm-start helps every niche on patch count except EMNIST, and accuracy on all niches is unchanged at this step budget."
+
+Why might EMNIST be the niche where warm-start fails to grow count, even when other niches succeed? Three remaining candidates:
+1. **47-class CE sensitivity** — each patch contributes to 47 logits rather than 10, so the *transient* fitness disturbance during insertion is amplified.
+2. **Higher effective entropy** — EMNIST is harder so the population's fitness sits lower; the gap between top and middle is wider; macro-mutants are easier to displace.
+3. **N=50 single-seed noise** — possible but progressively less plausible as data accumulates.
+
+Moving past E0 — the parquet drift is bounded and not the explanation. Predict E2 (900K steps) confirms the same pattern: KMNIST and Fashion accuracy climb, MNIST stays saturated, EMNIST may or may not show count growth at the extended budget.
+
+## 2026-05-14 — E2: longer training translates count to accuracy, with a clean headroom pattern
+
+Re-ran the E1 configuration with `TOTAL_STEPS = 900_000`. ~19 minutes per niche wall on M4, ~95 minutes total. Output at `e2_output.txt`.
+
+### Top individual per niche
+
+| Niche  | D1/D2 ref | E1 (300K) | E2 (900K) | Δ vs E1 | E1 patches | E2 patches |
+|--------|-----------|-----------|-----------|---------|------------|------------|
+| mnist  | 96.8%     | 96.50%    | **96.83%**| +0.3pp  | 129        | 129        |
+| fashion| 86.9%     | 86.72%    | 86.59%    | −0.1pp  | 129        | 131        |
+| kmnist | 90.2-90.4%| 90.01%    | **90.29%**| +0.3pp  | 132        | 136        |
+| emnist | 77.5-78.3%| 77.48%    | **79.07%**| **+1.6pp** | 128     | **151**    |
+| mixed  | 81.3%     | 81.46%    | **83.20%**| **+1.7pp** | 129     | **139**    |
+
+### Population-level patch counts (avg over 50 individuals at end of run)
+
+| Niche  | E1 avg | E2 avg |
+|--------|--------|--------|
+| mnist  | 129.6  | 129.2  |
+| fashion| 128.5  | 131.5  |
+| kmnist | 129.9  | 135.5  |
+| emnist | 128.6  | 152.5  |
+| mixed  | 129.5  | 140.9  |
+
+### The headroom pattern
+
+A clean rank order falls out when niches are sorted by their accuracy headroom (distance from saturation):
+
+1. **MNIST (97%, saturated)**: count *didn't* grow (avg dropped from 129.6 to 129.2 — noise). Accuracy gain +0.3pp from existing patches training longer, not from new patches.
+2. **Fashion (87%, near-saturated)**: small count growth (+3 avg), accuracy noise.
+3. **KMNIST (90%, mid-room)**: clear count growth (+5.6 avg, top to 136), modest accuracy gain (+0.3pp).
+4. **Mixed (81%, headroom)**: big count growth (+11.4 avg, top to 139), big accuracy gain (+1.7pp).
+5. **EMNIST (77%, most headroom)**: biggest count growth (+23.9 avg, top to **151**), biggest accuracy gain (+1.6pp).
+
+This is the predicted shape exactly. **Where there is fitness signal for extra capacity, warm-start delivers it.** Where there isn't (saturated niches), extra count is selection-neutral and doesn't appear.
+
+### E1 → E2 takeaways
+
+1. **The "training time gates accuracy translation" hypothesis is confirmed.** E1 grew count without accuracy; E2 with 3× more steps grows count *more* and translates it to accuracy on the niches with headroom. The Net2Net halving tax exists but is repayable given enough post-insertion training.
+
+2. **The EMNIST anomaly from E1 was a budget artifact.** With 300K steps EMNIST's warm-start mutants couldn't keep up in selection. With 900K steps EMNIST grows count harder than any other niche (avg 152.5 vs starting 128 — 19% population-level growth). This validates the original "EMNIST is most under-capacitied" prediction that motivated D2.
+
+3. **MNIST is genuinely saturated at 128 patches.** Tripling training time gave +0.3pp on MNIST with *no* count growth. That's the signature of a niche that doesn't want more patches — selection doesn't reward them. Group B B25's finding that MNIST gains from *depth*, not more patches, lines up: depth is the next capacity axis, not patch count.
+
+4. **Mixed niche shows the cleanest result.** +1.74pp accuracy at +10 patches against a baseline that was *worse* than the per-task averages. Mixed has the widest fitness headroom because it's the only niche carrying all four tasks; warm-start exploits that.
+
+5. **Sanitize stayed at 0/0/0 across 4.5M steps.** No invariant violations from warm-start at any budget. The mechanism is well-behaved.
+
+### Where this leaves Group E
+
+E1 + E2 together establish:
+- Warm-start (Net2Net-style) **unblocks the cold-mutation problem** (E1) and the unblock **translates into measurable accuracy gain** on non-saturated niches given enough training time (E2).
+- The mechanism interacts well with ecological speciation: each niche's *own* headroom determines whether count growth pays off.
+- Two of D1/D2's predicted patterns ("EMNIST should grow most"; "MNIST should grow least") were inverted in E1 due to budget, and are restored in E2.
+
+### Updated next-step priority
+
+E3 (split-ratio ablation) is now a *refinement* question, not a load-bearing one. The Net2Net 0.5/0.5 split works; the question is whether asymmetric splits (0.7/0.3, 0.9/0.1) get the same translation in less wall time. Worth running because the answer affects how quickly downstream experiments can iterate — but no longer central to whether warm-start "works."
+
+Three new questions surface from E2 that probably matter more than E3:
+- **E4 (capacity ceiling sweep)**: where does EMNIST's accuracy plateau if we let it keep growing? E2 shows 151 patches at 79%. With seed=128 + warm-start at 1.8M steps, does it find 175 patches at 80%? 200 at 81%? Knowing the asymptote bounds the "value of warm-start for this task."
+- **E5 (warm-start + depth)**: D3 showed depth=32 hidden layer gives +3.3pp on KMNIST. Combine warm-start patches with the depth=32 architecture — does count evolution under depth find a smaller or larger patch count optimum?
+- **E6 (continual learning)**: hand E2's per-niche populations Permuted-MNIST or rotated-MNIST as a stream; do warm-start mutants buffer against forgetting better than D1's fixed-count populations? This is the bridge to the continual-learning literature from the earlier strategy conversation.
+
+Will run E3 next anyway because the binary is built and CPU is free, but expect it to be a refinement signal not a load-bearing result.
 

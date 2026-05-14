@@ -44,9 +44,14 @@ pub struct MutationConfig {
     /// When true, route patch insertions (both single and burst) through
     /// `add_patch_warm` (Net2Net-style: clone a random existing patch's
     /// indices+weights with index perturbation, split the outgoing head
-    /// weight 50/50 between parent and child). Falls back to cold insertion
+    /// weight between parent and child). Falls back to cold insertion
     /// when no eligible parent exists. See Group E.
     pub warm_patch_insertion: bool,
+    /// Fraction of the parent patch's outgoing weight kept by the parent
+    /// during a warm-start insertion. The child gets `1.0 - warm_parent_ratio`.
+    /// 0.5 = exact Net2Net (behavior-preserving at insertion); 0.9 = parent
+    /// barely perturbed, child weak but cheap to integrate. See Group E / E3.
+    pub warm_parent_ratio: f32,
 }
 
 impl Default for MutationConfig {
@@ -74,6 +79,7 @@ impl Default for MutationConfig {
             add_patch_burst_prob: 0.0,
             add_patch_burst_count: 8,
             warm_patch_insertion: false,
+            warm_parent_ratio: 0.5,
         }
     }
 }
@@ -513,9 +519,11 @@ pub fn add_patch_warm(
         .map(|c| (c.to_node, c.weight))
         .collect();
 
+    let parent_ratio = config.warm_parent_ratio.clamp(0.0, 1.0);
+    let child_ratio = 1.0 - parent_ratio;
     for c in genome.connections.iter_mut() {
         if c.enabled && c.from_node == parent_id {
-            c.weight *= 0.5;
+            c.weight *= parent_ratio;
         }
     }
 
@@ -525,7 +533,7 @@ pub fn add_patch_warm(
             innovation: innov,
             from_node: child_id,
             to_node: target,
-            weight: w * 0.5,
+            weight: w * child_ratio,
             enabled: true,
         });
     }
