@@ -739,3 +739,79 @@ This is the metaphor working as theory: each reward/training rule predicts a dif
 - **Mixed reward (split + WTA blend)**: a knob between G9 (pure split) and G9d (pure WTA) could find the sweet spot where specialists are protected but generalists can survive in unfilled niches.
 - **Cost of confidence**: in real biology, peacock tails are *costly* — they impose a survival penalty. If we add a "calibration penalty" (proportional to softmax sharpness), the runaway should be bounded. Predict: produces a stable equilibrium where confidence is high enough to win but not so high that the cost overwhelms.
 - **G9b + WTA combination**: niche-bound training + WTA reward. Predict: this should be the cleanest carrying-capacity result yet, since niche isolation prevents the runaway from happening at all (no inter-specialist competition).
+
+## 2026-05-18 — G9bd: niche-binding dominates over WTA (confirmed)
+
+G9b's niche-bound training + G9d's winner-take-all reward. Tests whether the two stabilizing mechanisms compose, or whether WTA's runaway-confidence dynamic disrupts niche partitioning.
+
+### Result: identical to G9b
+
+| species | parent | per-task attempts | per-task acc | energy |
+|---------|--------|-------------------|--------------|-------:|
+| mnist (frozen) | — | M:240K | 92.1% | +144K |
+| fashion (frozen) | — | F:100K | 83.9% | +181K |
+| species2 (K spec) | fashion | K:39K | 69.9% | +145K |
+| species3 (E spec) | fresh | E:19K | 85.5% | +221K |
+
+Four alive specialists, zero extinctions, zero inter-niche attempts. Per-task accuracy: M=92%, F=84%, K=70%, E=86%. Ensemble rolling 87% (matches G9b).
+
+### Interpretation: niche-binding dominates
+
+With niche-bound training, each species' diet stays narrow → it never attempts examples outside its niche → no inter-species competition exists at all. WTA's "most-confident correct attempter wins the reward" rule only fires when multiple species attempt the same example, which never happens under niche-binding. The WTA mechanism is *silent* — the reward distribution degenerates back to "winner = sole attempter" trivially.
+
+This is the clean compositional result: the mechanisms operate at different layers (training-time vs reward-time), and niche-binding pre-empts the layer where WTA would act. Niche-binding is sufficient on its own.
+
+Implication: if you want **carrying capacity** as the dominant dynamic, niche-binding is the right knob. Adding WTA on top doesn't change anything (good, because nothing breaks; uninteresting because nothing new emerges).
+
+## 2026-05-18 — G9f: rarity-weighted rewards produce frequency-invariant species sustainability
+
+Environment shifts halfway through: 60/25/10/5 → 5/10/25/60 at step 200K. Prediction: MNIST specialist starves when its abundant food becomes rare; ecological succession with E becoming dominant.
+
+### Result: nothing starves
+
+| species | per-task attempts | acc | energy |
+|---------|-------------------|-----|-------:|
+| mnist | M:130K (60% phase + 5% phase) | 92.1% | **+200K** |
+| fashion | F:70K | 83.7% | +194K |
+| species2 (K) | K:69K | 72.2% | +136K |
+| species3 (E) | E:130K | **91.4%** | +179K |
+
+**Four alive species, no extinctions, MNIST has the HIGHEST final energy of any species.** This is not what I predicted.
+
+### Why my prediction was wrong: rarity-weighted rewards are frequency-invariant
+
+The math:
+
+For a specialist with accuracy `A` on a niche of frequency `f`:
+- Reward per solve = `K / f` (rarity-weighted)
+- Attempts per step = `f` (only on niche examples)
+- Income per step = `f × A × (K/f) = A × K`
+
+Income depends only on accuracy, not frequency. A 92% specialist earns the same income whether its niche is 60% of the environment or 5%. The reward-per-solve scales inversely with frequency exactly to compensate for the lower attempt rate.
+
+Costs are also constant per step (attempt cost scales with attempt rate × constant, metabolic is per-step). So **net per-step energy is frequency-invariant for any specialist with non-zero accuracy on a non-zero-frequency niche**.
+
+When the environment shifted, MNIST's per-step income stayed the same. species3 (E specialist) saw its income stay the same. Everyone kept their per-step balance. The accumulated energy buffer from the first phase carries everyone through indefinitely.
+
+### Biological analogy
+
+This actually matches real biology better than my prediction did. **Obligate specialists are often robust to environmental composition changes as long as their food remains available**. Pandas survive on bamboo whether bamboo is rare or abundant, because they have no other option and bamboo is high-value-per-unit. What kills obligate specialists is *complete loss* of their food source, not reduced frequency.
+
+In our system, rarity-weighted rewards encode this directly: rare food is high-value, abundant food is low-value, net income per specialist is the same. The system was already biologically realistic; I just hadn't thought through the math.
+
+### What G9f tells us about the framework
+
+The energy-economics framework with rarity-weighted rewards + niche-binding is **structurally robust to non-extinction environmental change**. As long as no niche goes to zero frequency, no specialist starves. The carrying capacity is preserved through composition shifts.
+
+To produce extinction via environment, we'd need one of:
+- A niche frequency dropping to ZERO (food disappears entirely)
+- Reward rule that breaks the frequency-invariance (e.g., fixed reward per solve instead of rarity-weighted)
+- Higher metabolic cost for stale specialists (model "atrophy" — unused capacity decays)
+
+This suggests an interesting G9g: environment where one niche frequency goes to 0 (e.g., MNIST disappears entirely). Predict: MNIST specialist starves quickly (no attempts → no income, full metabolic cost), goes extinct, and niche underservice does NOT trigger spawn because no examples appear. Clean extinction.
+
+### Side observation: species3's accuracy improved during high-E phase
+
+species3's lifetime E accuracy is 91.4%, much higher than G9b's 85.8% or G9bd's 85.5% (~same training budget). The 130K E attempts in G9f (vs 19K in G9b/G9bd) gave species3 12× more training data on its niche. Higher attempt count → more gradient signal → better specialist. **Specialists improve at their task when their niche becomes more abundant**, because they get more training examples.
+
+This is a clean positive observation: rarity-weighting + niche-binding doesn't just preserve specialists across environmental change — it lets them *improve* on whichever niche becomes more available.

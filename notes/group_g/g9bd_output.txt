@@ -1,0 +1,127 @@
+warning: function `task_of_label` is never used
+   --> src/bin/group_g_ecology_nichewta.rs:157:4
+    |
+157 | fn task_of_label(joint_label: usize) -> usize {
+    |    ^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `synth` (bin "group_g_ecology_nichewta") generated 1 warning
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+     Running `target/release/group_g_ecology_nichewta`
+=== Group G / G9: Ecological energy economics ===
+ENV: 60%M / 25%F / 10%K / 5%E. Online steps: 400000.
+Energy: init=200, attempt_cost=0.5, metabolic_per_conn=0.0001, reward_K=1.
+Reward per solve = 1 / task_frequency: M=1.67, F=4.00, K=10.00, E=20.00
+
+Loading data...
+  emnist filtered to 0-9: 24000 examples
+
+--- pre-training mnist (task M offset 0) ---
+  step  25000 best_fit=0.9123
+  step  50000 best_fit=0.9192
+  step  75000 best_fit=0.9200
+  step 100000 best_fit=0.9228
+
+--- pre-training fashion (task F offset 10) ---
+  step  25000 best_fit=0.8146
+  step  50000 best_fit=0.8180
+  step  75000 best_fit=0.8539
+  step 100000 best_fit=0.8655
+
+=== ONLINE PHASE (energy economics) ===
+  [step 5000] *** SPAWN 'species2' (parent: fashion) — niche 'K' acc=0.000 (200 window)
+  step   10000 roll=0.840 per_task=[M=0.88 F=0.86 K=0.64 E=0.00] fb=1000 species=[mnistF(+3785), fashionF(+4826), species2v(+1660)]
+  [step 10000] *** SPAWN 'species3' (parent: fresh) — niche 'E' acc=0.000 (200 window)
+  step   20000 roll=0.850 per_task=[M=0.90 F=0.80 K=0.69 E=0.84] fb=1000 species=[mnistF(+7342), fashionF(+9500), species2v(+5398), species3v(+5048)]
+  step   30000 roll=0.868 per_task=[M=0.93 F=0.80 K=0.70 E=0.85] fb=1000 species=[mnistF(+10875), fashionF(+14143), species2v(+9320), species3v(+10539)]
+  step   40000 roll=0.870 per_task=[M=0.92 F=0.86 K=0.70 E=0.86] fb=1000 species=[mnistF(+14395), fashionF(+18746), species2v(+12911), species3v(+16593)]
+  step   50000 roll=0.900 per_task=[M=0.93 F=0.86 K=0.71 E=0.81] fb=1000 species=[mnistF(+18034), fashionF(+23364), species2v(+16583), species3v(+22474)]
+  step   60000 roll=0.876 per_task=[M=0.89 F=0.82 K=0.69 E=0.81] fb=1000 species=[mnistF(+21584), fashionF(+27656), species2v(+20523), species3v(+27997)]
+  step   70000 roll=0.874 per_task=[M=0.94 F=0.81 K=0.73 E=0.81] fb=1000 species=[mnistF(+25329), fashionF(+31844), species2v(+24245), species3v(+33000)]
+  step   80000 roll=0.884 per_task=[M=0.95 F=0.85 K=0.66 E=0.87] fb=1000 species=[mnistF(+28900), fashionF(+36575), species2v(+27714), species3v(+38648)]
+  step   90000 roll=0.864 per_task=[M=0.94 F=0.82 K=0.69 E=0.85] fb=1000 species=[mnistF(+32594), fashionF(+41097), species2v(+31200), species3v(+43918)]
+  step  100000 roll=0.856 per_task=[M=0.90 F=0.79 K=0.71 E=0.87] fb=1000 species=[mnistF(+36189), fashionF(+45702), species2v(+34792), species3v(+48911)]
+  step  110000 roll=0.906 per_task=[M=0.95 F=0.80 K=0.70 E=0.88] fb=1000 species=[mnistF(+39753), fashionF(+50104), species2v(+38914), species3v(+54608)]
+  step  120000 roll=0.856 per_task=[M=0.90 F=0.80 K=0.67 E=0.85] fb=1000 species=[mnistF(+43283), fashionF(+54732), species2v(+42357), species3v(+61136)]
+  step  130000 roll=0.918 per_task=[M=0.94 F=0.89 K=0.75 E=0.87] fb=1000 species=[mnistF(+46883), fashionF(+59381), species2v(+46072), species3v(+66622)]
+  step  140000 roll=0.886 per_task=[M=0.94 F=0.81 K=0.73 E=0.85] fb=1000 species=[mnistF(+50616), fashionF(+63862), species2v(+49876), species3v(+71690)]
+  step  150000 roll=0.866 per_task=[M=0.89 F=0.83 K=0.73 E=0.82] fb=1000 species=[mnistF(+54415), fashionF(+68233), species2v(+53333), species3v(+76593)]
+  step  160000 roll=0.878 per_task=[M=0.92 F=0.83 K=0.71 E=0.87] fb=1000 species=[mnistF(+57990), fashionF(+72766), species2v(+57236), species3v(+82930)]
+  step  170000 roll=0.868 per_task=[M=0.93 F=0.81 K=0.68 E=0.87] fb=1000 species=[mnistF(+61643), fashionF(+77281), species2v(+60385), species3v(+87975)]
+  step  180000 roll=0.866 per_task=[M=0.90 F=0.82 K=0.72 E=0.83] fb=1000 species=[mnistF(+65081), fashionF(+81841), species2v(+64047), species3v(+93934)]
+  step  190000 roll=0.882 per_task=[M=0.90 F=0.84 K=0.71 E=0.87] fb=1000 species=[mnistF(+68732), fashionF(+86449), species2v(+67504), species3v(+99641)]
+  step  200000 roll=0.870 per_task=[M=0.92 F=0.82 K=0.74 E=0.88] fb=1000 species=[mnistF(+72397), fashionF(+91048), species2v(+71092), species3v(+105594)]
+  step  210000 roll=0.890 per_task=[M=0.93 F=0.83 K=0.71 E=0.92] fb=1000 species=[mnistF(+75933), fashionF(+95622), species2v(+75377), species3v(+111503)]
+  step  220000 roll=0.886 per_task=[M=0.94 F=0.87 K=0.67 E=0.86] fb=1000 species=[mnistF(+79534), fashionF(+100376), species2v(+79527), species3v(+117026)]
+  step  230000 roll=0.848 per_task=[M=0.92 F=0.77 K=0.68 E=0.85] fb=1000 species=[mnistF(+83180), fashionF(+105009), species2v(+83013), species3v(+122293)]
+  step  240000 roll=0.846 per_task=[M=0.93 F=0.77 K=0.64 E=0.85] fb=1000 species=[mnistF(+86782), fashionF(+109195), species2v(+86960), species3v(+127851)]
+  step  250000 roll=0.852 per_task=[M=0.94 F=0.81 K=0.63 E=0.85] fb=1000 species=[mnistF(+90386), fashionF(+113834), species2v(+90588), species3v(+133264)]
+  step  260000 roll=0.884 per_task=[M=0.97 F=0.85 K=0.69 E=0.87] fb=1000 species=[mnistF(+94092), fashionF(+118038), species2v(+94157), species3v(+138803)]
+  step  270000 roll=0.874 per_task=[M=0.89 F=0.82 K=0.65 E=0.89] fb=1000 species=[mnistF(+97712), fashionF(+122552), species2v(+97719), species3v(+145023)]
+  step  280000 roll=0.858 per_task=[M=0.90 F=0.86 K=0.68 E=0.88] fb=1000 species=[mnistF(+101273), fashionF(+127313), species2v(+101031), species3v(+150287)]
+  step  290000 roll=0.844 per_task=[M=0.89 F=0.85 K=0.74 E=0.87] fb=1000 species=[mnistF(+104799), fashionF(+132004), species2v(+104752), species3v(+156759)]
+  step  300000 roll=0.860 per_task=[M=0.91 F=0.85 K=0.69 E=0.88] fb=1000 species=[mnistF(+108450), fashionF(+136580), species2v(+108419), species3v(+162047)]
+  step  310000 roll=0.886 per_task=[M=0.94 F=0.86 K=0.74 E=0.86] fb=1000 species=[mnistF(+112156), fashionF(+140943), species2v(+111577), species3v(+167705)]
+  step  320000 roll=0.878 per_task=[M=0.92 F=0.83 K=0.75 E=0.86] fb=1000 species=[mnistF(+115668), fashionF(+145481), species2v(+115505), species3v(+173830)]
+  step  330000 roll=0.876 per_task=[M=0.93 F=0.81 K=0.70 E=0.89] fb=1000 species=[mnistF(+119251), fashionF(+149851), species2v(+119618), species3v(+179781)]
+  step  340000 roll=0.876 per_task=[M=0.91 F=0.85 K=0.70 E=0.86] fb=1000 species=[mnistF(+122929), fashionF(+154234), species2v(+123260), species3v(+185573)]
+  step  350000 roll=0.894 per_task=[M=0.92 F=0.88 K=0.73 E=0.92] fb=1000 species=[mnistF(+126630), fashionF(+158815), species2v(+126706), species3v(+191433)]
+  step  360000 roll=0.854 per_task=[M=0.91 F=0.81 K=0.70 E=0.86] fb=1000 species=[mnistF(+130171), fashionF(+163410), species2v(+130176), species3v(+197089)]
+  step  370000 roll=0.866 per_task=[M=0.90 F=0.85 K=0.75 E=0.90] fb=1000 species=[mnistF(+133703), fashionF(+167850), species2v(+134438), species3v(+203163)]
+  step  380000 roll=0.864 per_task=[M=0.90 F=0.85 K=0.70 E=0.87] fb=1000 species=[mnistF(+137246), fashionF(+172299), species2v(+138027), species3v(+209001)]
+  step  390000 roll=0.882 per_task=[M=0.87 F=0.86 K=0.69 E=0.85] fb=1000 species=[mnistF(+140851), fashionF(+176773), species2v(+141775), species3v(+215108)]
+  step  400000 roll=0.862 per_task=[M=0.92 F=0.81 K=0.70 E=0.92] fb=1000 species=[mnistF(+144353), fashionF(+181310), species2v(+145334), species3v(+221393)]
+
+=== FINAL STATE ===
+  mnist (parent=None, alive=true, energy=+144353.3, conn≈2604, lifetime_acc=0.921)
+    attempts/task: M=240018 F=0 K=0 E=0  acc/task: M=0.921 F=0.000 K=0.000 E=0.000
+  fashion (parent=None, alive=true, energy=+181309.9, conn≈2599, lifetime_acc=0.839)
+    attempts/task: M=0 F=100032 K=0 E=0  acc/task: M=0.000 F=0.839 K=0.000 E=0.000
+  species2 (parent=Some("fashion"), alive=true, energy=+145333.9, conn≈3020, lifetime_acc=0.699)
+    attempts/task: M=0 F=0 K=39464 E=0  acc/task: M=0.000 F=0.000 K=0.699 E=0.000
+  species3 (parent=Some("fresh"), alive=true, energy=+221392.8, conn≈2595, lifetime_acc=0.855)
+    attempts/task: M=0 F=0 K=0 E=19478  acc/task: M=0.000 F=0.000 K=0.000 E=0.855
+
+=== HISTORY (rolling acc + per-task + species count) ===
+step      roll_acc    M       F       K       E       alive_species
+10000     0.8400      0.885   0.860   0.640   0.000   3         
+20000     0.8500      0.905   0.795   0.695   0.840   4         
+30000     0.8680      0.930   0.800   0.705   0.845   4         
+40000     0.8700      0.920   0.855   0.705   0.860   4         
+50000     0.9000      0.930   0.855   0.710   0.815   4         
+60000     0.8760      0.895   0.825   0.690   0.815   4         
+70000     0.8740      0.940   0.815   0.730   0.815   4         
+80000     0.8840      0.955   0.845   0.660   0.865   4         
+90000     0.8640      0.940   0.825   0.695   0.850   4         
+100000    0.8560      0.905   0.785   0.715   0.865   4         
+110000    0.9060      0.950   0.800   0.705   0.875   4         
+120000    0.8560      0.900   0.800   0.670   0.850   4         
+130000    0.9180      0.935   0.895   0.755   0.865   4         
+140000    0.8860      0.935   0.815   0.725   0.850   4         
+150000    0.8660      0.895   0.830   0.725   0.825   4         
+160000    0.8780      0.915   0.830   0.710   0.865   4         
+170000    0.8680      0.930   0.805   0.680   0.865   4         
+180000    0.8660      0.900   0.825   0.720   0.835   4         
+190000    0.8820      0.905   0.840   0.710   0.865   4         
+200000    0.8700      0.915   0.825   0.735   0.885   4         
+210000    0.8900      0.925   0.830   0.710   0.920   4         
+220000    0.8860      0.940   0.865   0.670   0.860   4         
+230000    0.8480      0.920   0.775   0.680   0.845   4         
+240000    0.8460      0.930   0.775   0.645   0.845   4         
+250000    0.8520      0.935   0.805   0.635   0.845   4         
+260000    0.8840      0.970   0.850   0.685   0.870   4         
+270000    0.8740      0.890   0.825   0.650   0.890   4         
+280000    0.8580      0.905   0.855   0.675   0.875   4         
+290000    0.8440      0.890   0.845   0.735   0.870   4         
+300000    0.8600      0.910   0.850   0.690   0.875   4         
+310000    0.8860      0.940   0.855   0.735   0.855   4         
+320000    0.8780      0.915   0.830   0.745   0.860   4         
+330000    0.8760      0.930   0.810   0.705   0.890   4         
+340000    0.8760      0.910   0.845   0.700   0.855   4         
+350000    0.8940      0.920   0.875   0.725   0.915   4         
+360000    0.8540      0.910   0.810   0.700   0.855   4         
+370000    0.8660      0.900   0.845   0.755   0.905   4         
+380000    0.8640      0.905   0.845   0.705   0.865   4         
+390000    0.8820      0.870   0.860   0.690   0.845   4         
+400000    0.8620      0.920   0.805   0.700   0.920   4         
