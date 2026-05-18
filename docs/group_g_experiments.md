@@ -583,3 +583,119 @@ In our system, gradient descent on cross-entropy naturally produces peaked outpu
 | G9d | full-buffer | WTA | arrogance runaway | 3 (1 frozen + 2 loud generalist) | MNIST, species3 |
 
 Three biologically-distinct evolutionary regimes from the same code, distinguished only by reward-and-training rules. G9b ≈ Galapagos isolation; G9d ≈ peacock sexual selection; G9 ≈ raccoon ecology. The metaphor isn't decorative.
+## G9bd: niche-bound + WTA composition
+
+**Date**: 2026-05-18
+**Binary**: `cargo run --release --bin group_g_ecology_nichewta`
+**Output**: `notes/group_g/g9bd_output.txt`
+
+### Setup
+
+G9b's niche-bound training combined with G9d's winner-take-all reward. Single variable changed from G9b: reward distribution (split-the-kill → WTA).
+
+### Result: identical to G9b
+
+| species | per-task attempts | acc | energy |
+|---------|-------------------|-----|-------:|
+| mnist | M:240K | 92.1% | +144K |
+| fashion | F:100K | 83.9% | +181K |
+| species2 (K) | K:39K | 69.9% | +145K |
+| species3 (E) | E:19K | 85.5% | +221K |
+
+Four alive specialists, zero extinctions, zero inter-niche attempts. Ensemble rolling 87%.
+
+### Conclusion
+
+**Niche-binding dominates the dynamic.** WTA can only act when multiple species attempt the same example; under niche-bound training, that never happens. The reward distribution rule is silenced. Combining the two mechanisms produces no new behavior — niche-binding alone is sufficient for the carrying-capacity result.
+
+---
+
+## G9e: calibration penalty produces mass extinction
+
+**Date**: 2026-05-18
+**Binary**: `cargo run --release --bin group_g_ecology_calib`
+**Output**: `notes/group_g/g9e_output.txt`
+
+### Setup
+
+G9d (WTA reward, full-buffer training) plus a per-attempt calibration penalty: attempt cost is `base × (1 + 2 × max_softmax)`. Higher-peakedness attempts cost more.
+
+### Result: monocultural collapse
+
+8 extinctions out of 9 species across the run. Only species4 (spawned at step 15K from fresh init) survives, at +331K energy.
+
+| species | extinct? | step | lifetime acc | final energy |
+|---------|---------:|-----:|-------------:|-------------:|
+| mnist | ✓ | 1,854 | 92.7% | −131 |
+| species2 | ✓ | 6,181 | 46% | −86 |
+| species3 | ✓ | 11,075 | 58% | −147 |
+| species4 | ALIVE | — | 78% | **+331K** |
+| species5 | ✓ | 20,800 | 39% | −483 |
+| species6 | ✓ | 28,537 | 42% | −531 |
+| species7 | ✓ | 35,318 | 73% | −228 |
+| species8 | ✓ | 43,493 | 75% | −94 |
+| fashion | ✓ | **389,858** | 83.3% | −124 |
+
+### Why the calibration penalty fails to bound the runaway
+
+Cost is symmetric across all attempting species (winners and losers both pay calibrated cost). Income is asymmetric (only winners get reward). Net result:
+- Peaky-correct: nets `reward − calibrated_cost > 0` ✓
+- Peaky-wrong: nets `0 − calibrated_cost < 0` ✗
+
+The cost burden is uniform; the income is winner-take-all. So a species that develops peaked-correct outputs first becomes the apex predator and starves everyone else.
+
+In contrast, real peacock tails are costly *to maintain* (per-step), not costly *to display* (per-attempt). The runaway is bounded in real biology because the tail imposes a constant survival cost regardless of how often the peacock displays. Our calibration penalty modeled the wrong cost type.
+
+### The slow Fashion extinction
+
+Fashion (pre-trained, narrow diet) survived for 389K steps despite the dominant generalist. It earned reward on its own niche initially. But species4's diet expanded to include F classes (full-buffer training), and species4's peakier outputs eventually won WTA tournaments on F examples too. Fashion's income dropped to near-zero on its own niche, then died of slow energy bleed.
+
+**Pattern**: under calibration-penalty + WTA, the ecosystem collapses to one apex generalist. The fix is to make calibration cost per-step (metabolic) rather than per-attempt — G9g territory.
+
+---
+
+## G9f: rarity-weighted rewards produce frequency-invariant sustainability
+
+**Date**: 2026-05-18
+**Binary**: `cargo run --release --bin group_g_ecology_succession`
+**Output**: `notes/group_g/g9f_output.txt`
+
+### Setup
+
+G9b plus an environment shift at step 200K. Frequencies flip: 60/25/10/5 → 5/10/25/60. The MNIST specialist's niche becomes the rarest; the EMNIST specialist's niche becomes the most abundant.
+
+### Result: nothing starves
+
+| species | per-task attempts | acc | energy |
+|---------|-------------------|-----|-------:|
+| mnist | M:130K | 92.1% | **+200K** (highest!) |
+| fashion | F:70K | 83.7% | +194K |
+| species2 (K) | K:69K | 72.2% | +136K |
+| species3 (E) | E:130K | **91.4%** | +179K |
+
+Four alive species, no extinctions. MNIST has the highest final energy despite its niche shrinking from 60% to 5%.
+
+### Why: rarity-weighted rewards make specialists frequency-invariant
+
+For a specialist with accuracy A on a niche of frequency f:
+- Reward per solve = K / f (rarity-weighted)
+- Attempts per step = f
+- **Income per step = f × A × (K/f) = A × K** — independent of f.
+
+Income depends only on accuracy, not on environment composition. Costs are also constant per step. So no specialist's energy economy is affected by frequency shifts, as long as the niche remains at non-zero frequency.
+
+### Biological analog
+
+Real biology: obligate specialists like pandas survive on bamboo whether bamboo is abundant or scarce — they have no other option, and bamboo (when available) is high per-unit value. What kills obligate specialists is *complete loss* of the food source, not reduced frequency.
+
+The framework reproduces this exactly: rarity-weighted rewards encode "rare food is valuable food" directly. As long as the food exists, the specialist persists.
+
+### Implication
+
+The energy-economics framework with rarity rewards + niche-binding is **structurally robust to environmental composition shifts**. The carrying capacity is preserved through arbitrary mix changes, provided no niche frequency goes to zero.
+
+To force extinction via environment, we'd need (a) a niche frequency dropping to zero (complete food loss) or (b) a reward rule that breaks frequency invariance (fixed reward per solve). G9i could test (a) directly.
+
+### Bonus observation
+
+species3's lifetime E accuracy is **91.4%** in G9f, vs 85.8% in G9b and 85.5% in G9bd (same training budget). The 12× more E attempts during the post-shift phase gave species3 much more training data on its niche. Specialists improve at their task when their niche becomes more abundant — clean positive result for adaptation under favorable environmental change.

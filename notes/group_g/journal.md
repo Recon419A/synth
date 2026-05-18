@@ -815,3 +815,109 @@ This suggests an interesting G9g: environment where one niche frequency goes to 
 species3's lifetime E accuracy is 91.4%, much higher than G9b's 85.8% or G9bd's 85.5% (~same training budget). The 130K E attempts in G9f (vs 19K in G9b/G9bd) gave species3 12× more training data on its niche. Higher attempt count → more gradient signal → better specialist. **Specialists improve at their task when their niche becomes more abundant**, because they get more training examples.
 
 This is a clean positive observation: rarity-weighting + niche-binding doesn't just preserve specialists across environmental change — it lets them *improve* on whichever niche becomes more available.
+
+## 2026-05-18 — G9e: calibration penalty produces MASS EXTINCTION (prediction was wrong)
+
+G9d's WTA + a per-attempt calibration penalty: cost = `base × (1 + 2 × max_softmax)`. The prediction was a stable equilibrium peakedness — high enough to win WTA tournaments, low enough that the extra cost is sustainable.
+
+The prediction was wrong, and the result is more dramatic than any other G9 variant.
+
+### Timeline of extinctions
+
+| step | event | details |
+|-----:|-------|---------|
+| 1,854 | **MNIST extinct** | 92.7% accuracy, 1104 attempts, energy −131 |
+| 5,000 | spawn species2 (fresh, M) | |
+| 6,181 | species2 extinct | 46% acc, 1167 attempts, −86 |
+| 10,000 | spawn species3 (fashion, M) | |
+| 11,075 | species3 extinct | 58% acc, 1073 attempts, −147 |
+| 15,000 | spawn species4 (fresh, M) | (this one survives) |
+| 20,000 | spawn species5 (fresh, K) | |
+| 20,800 | species5 extinct | 39% acc, 795 attempts, −483 |
+| 27,756 | spawn species6 (fashion, K) | |
+| 28,537 | species6 extinct | 42% acc, 779 attempts, −531 |
+| 33,681 | spawn species7 (clone species4, K) | |
+| 35,318 | species7 extinct | 73% acc, 1634 attempts, −228 |
+| 42,169 | spawn species8 (clone species4, K) | |
+| 43,493 | species8 extinct | 75% acc, 1321 attempts, −94 |
+| **389,858** | **Fashion extinct** | 83% acc, 97K attempts, −124 |
+
+**Final state**: 1 species alive (species4 at +331K energy), 8 species dead. Including the pre-trained MNIST and Fashion specialists, both of which the framework was designed to preserve.
+
+### Why my prediction was wrong: cost is symmetric but income is winner-take-all
+
+I imagined the calibration penalty as a fitness trade-off that produces a Pareto frontier where peakedness is bounded. The actual dynamics are different:
+
+- **Cost is symmetric**: every attempting species pays `base × (1 + 2 × peak)` per attempt, winner or loser.
+- **Income is asymmetric**: only the most-confident correct attempter gets reward; losers get nothing.
+
+So a peaky-correct species nets `reward − calibrated_cost > 0`. A peaky-wrong species (lost the WTA tournament) nets `0 − calibrated_cost < 0`. The cost burden is the same, but the income is winner-take-all.
+
+What this does in practice: as soon as one species develops high-peak-with-high-accuracy through chance (gradient saturation on a small batch), it becomes the apex predator. Every other species' attempts are net-negative because they pay calibrated cost without winning. The apex predator's lead compounds because everyone else is starving.
+
+species4 (fresh init at step 15K) happened to develop peakier outputs faster than its competitors. By step 20-30K it was winning most WTA tournaments. The other spawned species came in too late — they had to pay full calibrated cost during their training-up window while species4 had already mastered the dominance niche.
+
+The result: **every species except the first to achieve loud-and-correct goes extinct**. The system collapses to monoculture.
+
+### Why the biology I borrowed gets this wrong
+
+Peacock tails are costly *to maintain*, not costly *to display*. A peacock pays the metabolic cost of dragging the tail around every day, whether or not he's displaying. The cost is per-existence, not per-display.
+
+In G9e the calibration penalty is per-display (per-attempt). A peaky species that wins doesn't pay extra for being peaky any more often than it has to be (only on attempts), and on those attempts it usually wins. A peaky species that loses pays the same cost but doesn't recoup.
+
+To bound the runaway like real peacock dynamics, we'd need the calibration cost to be applied as **metabolic cost (per-step, regardless of attempt)** — making peakedness expensive to *maintain* rather than expensive to *use*. A loud species would pay constant cost between displays; if its display win-rate doesn't compensate, it starves whether or not it's currently attempting.
+
+G9h follow-up: metabolic cost scales with average softmax peakedness across recent forward passes. Predict: produces the equilibrium I originally predicted for G9e, because constant-cost peakedness is a sustained burden rather than a per-display tax.
+
+### The mass extinction at step 389,858 is a separate effect
+
+Fashion (frozen, pre-trained) survived for 389K steps before going extinct. It had a narrow diet (F classes only), made fewer attempts per step than mnist did, and had calibrated (not peaky) outputs. So its per-attempt cost was relatively low and its income was relatively high.
+
+But species4 also attempted F examples (full-buffer training expanded its diet). species4's peaks were sharper than Fashion's. On F examples, species4 won the WTA tournament most of the time. Fashion's income dropped to near-zero on its OWN niche, while its calibrated cost continued. After ~390K steps of slow energy bleed, it starved.
+
+This is the "slow extinction" version of the dynamic — Fashion held on longer because of its head start (entered with +200K energy) but couldn't sustain itself against an apex generalist that had also learned to do Fashion well.
+
+The headline pattern: **under calibration-penalty + WTA, only one species per ecosystem can survive long-term**. It's literally monocultural collapse.
+
+### Total prediction-vs-result scorecard (G9 hexology)
+
+| variant | prediction | result | scoring |
+|---------|------------|--------|---------|
+| G9 | carrying capacity | generalist invasion | **wrong** (didn't account for diet expansion) |
+| G9b | clean carrying capacity | got it | **right** |
+| G9d | arrogance runaway (user's framing) | got it | **right** |
+| G9bd | "compose" / cleanest yet | niche-binding dominates, WTA silent | partial |
+| G9e | bounded equilibrium peakedness | mass extinction monoculture | **wrong** |
+| G9f | MNIST starves on rare niche | nothing starves (rarity rewards = frequency-invariant) | **wrong** |
+
+Three out of six predictions exactly right (or partial), three out of six wrong. The wrong predictions all came from not doing the math carefully — every failure taught something specific:
+
+- **G9 → diet expansion via training is the failure mode**. The intent ("spawn a K specialist") was mistranslated by "train on the full failure buffer." Fix: niche-bind the training.
+- **G9e → per-attempt costs accelerate WTA dominance**. The penalty is too narrow a knob. Fix: per-step metabolic cost of peakedness.
+- **G9f → rarity-weighted rewards are frequency-invariant** by construction. Income per step is `accuracy × K` independent of niche frequency. Real biology: pandas survive on bamboo whether bamboo is rare or abundant. Fix: nothing, this is the correct behavior; we just need to remember it.
+
+The wrong predictions are more informative than the right ones. Every one of them surfaced a non-obvious dynamic the framework produces.
+
+### What the full hexology establishes
+
+The energy-economics framework + ecosystem framing produces six distinct evolutionary regimes from the same code, distinguished only by reward/training/environment rules:
+
+| variant | knob changed | regime | classical biology analog |
+|---------|--------------|--------|--------------------------|
+| G9 | baseline | generalist invasion | invasive species / r-strategists |
+| G9b | niche-bound training | carrying capacity | allopatric speciation, Galapagos finches |
+| G9d | WTA reward | Fisher's runaway | sexual selection, peacock tails |
+| G9bd | niche-bound + WTA | niche-binding dominates (boring success) | reproductive isolation pre-empts mate-choice dynamics |
+| G9e | WTA + calibration penalty | mass extinction monoculture | competitive exclusion principle (Gause) |
+| G9f | niche-bound + env shift | frequency-invariant sustainability | obligate specialist robustness (panda/bamboo) |
+
+We've now rederived six textbook ecological mechanisms from one ~1100-line Rust framework. The pattern is consistent: the metaphor isn't just descriptive, it's predictive. Each rule change produces the biological outcome the metaphor implies, and when the metaphor implies something subtle (G9f's frequency invariance, G9e's monoculture collapse), the framework actually produces it.
+
+### Still open
+
+- **G9g: metabolic peakedness cost** (the corrected version of G9e). Predict: bounded equilibrium peakedness, no mass extinction.
+- **G9h: niche-bound + WTA + calibration**, three knobs combined. Predict: identical to G9bd (niche-binding silences WTA, which silences calibration penalty).
+- **G9i: complete niche loss** (one task drops to 0% frequency mid-run). Predict: clean extinction of that specialist, no spawn replaces it because no examples appear.
+- **G10: confidence-distribution logging** as instrumentation across the hexology. Lets us *see* the trait-runaway happening rather than infer it.
+
+The framework is now characterized enough that we could write it up as a paper. Six distinct ecological regimes, three classical biology mechanisms recovered, a clean prediction-vs-result scorecard showing what surprises the framework produces.

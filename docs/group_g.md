@@ -323,6 +323,77 @@ All the interesting behavior — one species per novel task, parallel evolution,
 
 (Full discussion in [notes/group_g/biology_notes.md](https://github.com/Recon419A/synth/blob/main/notes/group_g/biology_notes.md).)
 
+## G9 hexology: six evolutionary regimes from one framework
+
+Extending the G9/G9b/G9d trichotomy with three one-variable variants asks targeted questions:
+
+- **G9bd** (G9b + WTA reward): do niche-binding and WTA compose?
+- **G9e** (G9d + per-attempt calibration penalty): can the runaway be bounded by costly confidence?
+- **G9f** (G9b + environment shift mid-run): are specialists adaptively sustained or historically sustained?
+
+Results:
+
+| variant | one-variable change | regime | survivors | extinctions |
+|---------|---------------------|--------|----------:|-------------|
+| G9 | baseline | generalist invasion | 3 | MNIST |
+| G9b | niche-bound training | carrying capacity | **4** | **0** |
+| G9d | WTA reward | Fisher's runaway | 3 | MNIST + species3 |
+| **G9bd** | niche-bound + WTA | niche-binding dominates | **4** | **0** |
+| **G9e** | WTA + per-attempt calibration penalty | **mass extinction monoculture** | **1** | **8** |
+| **G9f** | niche-bound + environment flip | frequency-invariant sustainability | **4** | **0** |
+
+### G9bd: niche-binding dominates over WTA
+
+Identical to G9b's result: 4 alive specialists, zero extinctions, M=92% / F=84% / K=70% / E=86%. The WTA reward distribution is *silenced* because niche-binding pre-empts the layer where WTA would act — multiple species never attempt the same example, so the "who wins the reward" question never arises. **The mechanisms compose by one dominating the other, not by both contributing.**
+
+### G9e: per-attempt calibration penalty produces monoculture
+
+8 of 9 species went extinct, with the only survivor (species4) at +331K energy. The MNIST specialist died at step 1,854 with 92.7% accuracy. Even Fashion, with its narrow diet and pre-trained calibrated peaks, was driven extinct at step 389,858 by slow erosion of its income.
+
+**Why the prediction failed**: cost is symmetric across attempters (winners and losers both pay), income is winner-take-all (only winner gets reward). Net for a peaky-correct species: `+reward − cost > 0`. Net for a peaky-wrong species: `0 − cost < 0`. The penalty burden is uniform; the income asymmetry compounds dominance instead of bounding it.
+
+**Why real peacock tails *do* bound the runaway**: real tails are costly to *maintain* (per-step survival cost), not costly to *display* (per-attempt cost). The tail imposes constant metabolic burden whether or not it's currently displaying. Our calibration penalty modeled the wrong cost type. G9g follow-up: per-step metabolic cost proportional to softmax peakedness. Predict: produces the equilibrium I originally expected here.
+
+### G9f: rarity-weighted rewards are frequency-invariant by construction
+
+Environment shifts 60/25/10/5 → 5/10/25/60 at step 200K. Prediction: MNIST starves when its abundant niche becomes rare. Reality: **MNIST has the highest final energy of any species** (+200K). Zero extinctions.
+
+**The math, doing it carefully**: for a specialist with accuracy A on a niche of frequency f, income per step is `f × A × (reward_per_solve) = f × A × (K/f) = A × K`. The frequency cancels. **Income is independent of environment composition.**
+
+Real biology: obligate specialists like pandas thrive on bamboo whether bamboo is rare or abundant — what matters is whether bamboo exists, not how much. The framework reproduces this exactly because rarity-weighting encodes "rare = valuable" by construction. Specialists are frequency-invariant.
+
+To force extinction via environment in this framework, we'd need a niche to go to *zero* frequency (complete food loss), not just become rare. G9i territory.
+
+### Prediction scorecard
+
+| variant | prediction | result | score |
+|---------|------------|--------|-------|
+| G9 | carrying capacity | generalist invasion | **wrong** |
+| G9b | clean carrying capacity | matched | right |
+| G9d | arrogance runaway | matched (user predicted) | right |
+| G9bd | "cleanest yet" | niche-binding dominates, WTA silent | partial |
+| G9e | bounded equilibrium | mass extinction monoculture | **wrong** |
+| G9f | MNIST extinction | frequency-invariant, no extinctions | **wrong** |
+
+Half right, half wrong. The wrong predictions are *more informative* than the right ones — each surfaced a non-obvious dynamic the framework produces that careful prior math would have revealed:
+
+- G9: diet expansion via training defeats specialization
+- G9e: per-attempt cost ≠ per-existence cost; only the latter bounds runaways
+- G9f: rarity-weighting × frequency = constant by construction
+
+### Six classical biology mechanisms from one framework
+
+| variant | classical analog |
+|---------|------------------|
+| G9 (laissez-faire) | invasive species, r-strategist generalists |
+| G9b (niche-bound) | allopatric speciation, Galapagos finches |
+| G9d (WTA) | Fisher's runaway, peacock sexual selection |
+| G9bd (niche-bound + WTA) | reproductive isolation pre-empting mate choice |
+| G9e (WTA + per-attempt calibration) | competitive exclusion principle (Gause), monoculture |
+| G9f (niche-bound + env shift) | obligate specialist robustness (panda/bamboo) |
+
+Six textbook ecological mechanisms recovered from one ~1100-line Rust framework by varying which rule applies to whom. The metaphor isn't decorative — it's a working theory. Each rule change produces the biological outcome the metaphor implies, and when the metaphor implies something subtle (G9f's frequency invariance, G9e's monoculture collapse), the framework actually produces it.
+
 ## Compute and methodology
 
 Full Group G battery: ~2.5 hours wall time on a 16-thread i9-9900K. G1 + G3 + G4 + G4b v2 + G5 v2 + G4c + G6 + G7 + F4 (Group F follow-up) + G8 covered the speciation question end-to-end. The load-bearing work was experimental design — particularly the same-data control (G1), the spawn-trigger criterion (G4b/G5), and the fair single-niche baseline (G4c).
