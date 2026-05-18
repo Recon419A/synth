@@ -244,6 +244,30 @@ After G1, G3, G4, G4b, G5, G4c, G6, G7, G8 — the user's "neural ecosystem" hyp
 2. **Lateral gene transfer**: migration/crossover across species. Currently species don't interact.
 3. **Routing-time efficiency**: each example currently requires N forward passes (one per alive species). A learned router could pick a subset.
 
+## The biological metaphor turned out to be predictive
+
+The "neural ecosystem" framing started as expressive language for a system that happens to use neural networks. By the end of the battery, it had earned a different status: it made specific *experimental* predictions that the data confirmed, and the predictions matched the metaphor's mechanism rather than its surface imagery.
+
+**G6 (hybrid adapt + speciate) — biology predicted it would fail.** Anteaters don't gradually become omnivores when ants get scarce. Letting the pre-trained MNIST species "learn fruit" via the shared failure buffer should erode its anteater-ness without producing a meaningfully better generalist. Result: G6 dropped MNIST accuracy from 91.7% (G5 v2 frozen) to 78.2% (G6 adapted), with no ensemble gain. **Specialization is precious; mixing pressures within a lineage degrades it.**
+
+**G7 (cross-task transfer) — biology predicted it would be negative.** A desert-adapted lizard in a swamp has the wrong adaptations. Group B established MNIST and KMNIST have opposite locality preferences, so the MNIST specialist's spatial-bias patches should *interfere* with KMNIST learning. Result: warm-start trailed fresh-init by 1-2pp throughout 100K steps. Evolution had to undo the wrong inductive bias before finding the right one.
+
+**G8 (one species per novel task) — biology predicted the pattern exactly.** This is allopatric speciation in textbook form: new environment, sustained selection pressure, reproductive isolation, distinct specialization. The G8 result: two spawn events, exactly one per novel-task introduction, each new species specialized in the task that triggered it. The system doesn't accumulate species without bound — the spawn trigger fires only at regime shifts.
+
+**Parallel evolution in G5 v2.** species2 and species3 spawned from the same parent and converged to similar KMNIST specializations. That's the anteater/pangolin pattern — different lineages, similar selection pressure, convergent specialization.
+
+### The mechanism is small
+
+The working ecosystem recipe is three rules:
+
+1. **Preserve specialists.** Don't let pre-trained species adapt to new tasks; they get worse at their original task without becoming better at new ones.
+2. **Suppress out-of-diet votes.** Each species only votes within the classes it trained on. Knowledge-aware self-abstention prevents overconfident wrong votes from diluting correct ones.
+3. **Spawn on demand.** When the ensemble's rolling accuracy collapses for a sustained window, clone a parent and train it on the accumulated failure buffer.
+
+All the interesting behavior — one species per novel task, parallel evolution, self-regulating species count, the +13pp improvement over single-niche replay — emerges from those three rules interacting with environmental pressure. Biology isn't *complicated*, it's *compositional* — simple rules running for a long time on lots of substrate. The framing isn't decorative; it's a working theory.
+
+(Full discussion in [notes/group_g/biology_notes.md](https://github.com/Recon419A/synth/blob/main/notes/group_g/biology_notes.md).)
+
 ## Compute and methodology
 
 Full Group G battery: ~2.5 hours wall time on a 16-thread i9-9900K. G1 + G3 + G4 + G4b v2 + G5 v2 + G4c + G6 + G7 + F4 (Group F follow-up) + G8 covered the speciation question end-to-end. The load-bearing work was experimental design — particularly the same-data control (G1), the spawn-trigger criterion (G4b/G5), and the fair single-niche baseline (G4c).
