@@ -1,0 +1,110 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.02s
+     Running `target/release/group_g_baseline_single`
+=== Group G / G4c: Single-niche replay baseline ===
+POP_SIZE=60 PRETRAIN_STEPS=200000 PHASE_A/B/C=20000/30000/150000
+
+Loading MNIST + Fashion + KMNIST...
+
+--- Pre-training single niche on 50/50 MNIST+Fashion ---
+  pretrain step   50000 best_fit=0.8403 avg_fit=0.5795
+  pretrain step  100000 best_fit=0.8529 avg_fit=0.5911
+  pretrain step  150000 best_fit=0.8672 avg_fit=0.6002
+  pretrain step  200000 best_fit=0.8946 avg_fit=0.8870
+  pretrain done: best_fit=0.8946 avg_conn=2044
+
+=== ONLINE PHASE (single niche, failure-buffer replay) ===
+
+>>> Phase A: MF steady: 20000 steps, ratios [0.5, 0.5, 0.0]
+  step    5000 rolling=0.792 per_task=[M=0.83 F=0.76 K=0.00] fb=960 avg_conn=2044
+  step   10000 rolling=0.814 per_task=[M=0.89 F=0.75 K=0.00] fb=1000 avg_conn=2044
+  step   15000 rolling=0.848 per_task=[M=0.88 F=0.81 K=0.00] fb=1000 avg_conn=2100
+  step   20000 rolling=0.842 per_task=[M=0.88 F=0.79 K=0.00] fb=1000 avg_conn=2100
+
+  end of phase A: MF steady, total_step=20000, avg_conn=2100
+
+>>> Phase B: introduce KMNIST: 30000 steps, ratios [0.33333334, 0.33333334, 0.33333334]
+  step   25000 rolling=0.776 per_task=[M=0.87 F=0.76 K=0.68] fb=1000 avg_conn=2164
+  step   30000 rolling=0.746 per_task=[M=0.87 F=0.71 K=0.67] fb=1000 avg_conn=2164
+  step   35000 rolling=0.760 per_task=[M=0.85 F=0.73 K=0.72] fb=1000 avg_conn=2212
+  step   40000 rolling=0.740 per_task=[M=0.83 F=0.74 K=0.67] fb=1000 avg_conn=2212
+  step   45000 rolling=0.798 per_task=[M=0.86 F=0.77 K=0.76] fb=1000 avg_conn=2227
+  step   50000 rolling=0.724 per_task=[M=0.82 F=0.69 K=0.69] fb=1000 avg_conn=2227
+
+  end of phase B: introduce KMNIST, total_step=50000, avg_conn=2227
+
+>>> Phase C: KMNIST-heavy: 150000 steps, ratios [0.2, 0.2, 0.6]
+  step   55000 rolling=0.760 per_task=[M=0.84 F=0.66 K=0.77] fb=1000 avg_conn=2233
+  step   60000 rolling=0.714 per_task=[M=0.82 F=0.71 K=0.74] fb=1000 avg_conn=2233
+  step   65000 rolling=0.754 per_task=[M=0.85 F=0.70 K=0.73] fb=1000 avg_conn=2250
+  step   70000 rolling=0.768 per_task=[M=0.78 F=0.74 K=0.75] fb=1000 avg_conn=2250
+  step   75000 rolling=0.784 per_task=[M=0.82 F=0.73 K=0.77] fb=1000 avg_conn=2246
+  step   80000 rolling=0.758 per_task=[M=0.80 F=0.75 K=0.77] fb=1000 avg_conn=2246
+  step   85000 rolling=0.780 per_task=[M=0.81 F=0.73 K=0.76] fb=1000 avg_conn=2251
+  step   90000 rolling=0.732 per_task=[M=0.86 F=0.71 K=0.74] fb=1000 avg_conn=2251
+  step   95000 rolling=0.754 per_task=[M=0.81 F=0.70 K=0.74] fb=1000 avg_conn=2264
+  step  100000 rolling=0.758 per_task=[M=0.77 F=0.73 K=0.77] fb=1000 avg_conn=2264
+  step  105000 rolling=0.742 per_task=[M=0.81 F=0.71 K=0.73] fb=1000 avg_conn=2280
+  step  110000 rolling=0.746 per_task=[M=0.79 F=0.69 K=0.74] fb=1000 avg_conn=2280
+  step  115000 rolling=0.728 per_task=[M=0.85 F=0.72 K=0.69] fb=1000 avg_conn=2288
+  step  120000 rolling=0.746 per_task=[M=0.83 F=0.69 K=0.73] fb=1000 avg_conn=2288
+  step  125000 rolling=0.716 per_task=[M=0.76 F=0.68 K=0.75] fb=1000 avg_conn=2301
+  step  130000 rolling=0.758 per_task=[M=0.82 F=0.70 K=0.77] fb=1000 avg_conn=2301
+  step  135000 rolling=0.764 per_task=[M=0.80 F=0.71 K=0.75] fb=1000 avg_conn=2325
+  step  140000 rolling=0.764 per_task=[M=0.81 F=0.72 K=0.77] fb=1000 avg_conn=2325
+  step  145000 rolling=0.714 per_task=[M=0.81 F=0.74 K=0.69] fb=1000 avg_conn=2315
+  step  150000 rolling=0.782 per_task=[M=0.82 F=0.75 K=0.80] fb=1000 avg_conn=2315
+  step  155000 rolling=0.762 per_task=[M=0.82 F=0.74 K=0.75] fb=1000 avg_conn=2319
+  step  160000 rolling=0.780 per_task=[M=0.87 F=0.68 K=0.75] fb=1000 avg_conn=2319
+  step  165000 rolling=0.726 per_task=[M=0.77 F=0.69 K=0.75] fb=1000 avg_conn=2320
+  step  170000 rolling=0.750 per_task=[M=0.87 F=0.71 K=0.73] fb=1000 avg_conn=2320
+  step  175000 rolling=0.780 per_task=[M=0.83 F=0.74 K=0.77] fb=1000 avg_conn=2354
+  step  180000 rolling=0.780 per_task=[M=0.80 F=0.71 K=0.81] fb=1000 avg_conn=2354
+  step  185000 rolling=0.740 per_task=[M=0.83 F=0.74 K=0.71] fb=1000 avg_conn=2351
+  step  190000 rolling=0.762 per_task=[M=0.87 F=0.69 K=0.78] fb=1000 avg_conn=2351
+  step  195000 rolling=0.768 per_task=[M=0.84 F=0.74 K=0.79] fb=1000 avg_conn=2374
+  step  200000 rolling=0.764 per_task=[M=0.88 F=0.73 K=0.75] fb=1000 avg_conn=2374
+
+  end of phase C: KMNIST-heavy, total_step=200000, avg_conn=2374
+
+=== FINAL HISTORY ===
+step      rolling_acc   M_acc     F_acc     K_acc     
+5000      0.7920        0.835     0.760     0.000     
+10000     0.8140        0.890     0.750     0.000     
+15000     0.8480        0.880     0.805     0.000     
+20000     0.8420        0.885     0.790     0.000     
+25000     0.7760        0.870     0.765     0.680     
+30000     0.7460        0.870     0.715     0.665     
+35000     0.7600        0.845     0.730     0.720     
+40000     0.7400        0.835     0.740     0.665     
+45000     0.7980        0.860     0.775     0.765     
+50000     0.7240        0.825     0.690     0.695     
+55000     0.7600        0.840     0.660     0.770     
+60000     0.7140        0.825     0.710     0.735     
+65000     0.7540        0.845     0.705     0.730     
+70000     0.7680        0.780     0.740     0.745     
+75000     0.7840        0.820     0.730     0.770     
+80000     0.7580        0.800     0.755     0.770     
+85000     0.7800        0.815     0.725     0.765     
+90000     0.7320        0.855     0.710     0.735     
+95000     0.7540        0.810     0.705     0.735     
+100000    0.7580        0.775     0.730     0.770     
+105000    0.7420        0.805     0.710     0.725     
+110000    0.7460        0.790     0.695     0.735     
+115000    0.7280        0.845     0.720     0.690     
+120000    0.7460        0.835     0.695     0.730     
+125000    0.7160        0.765     0.680     0.755     
+130000    0.7580        0.825     0.705     0.770     
+135000    0.7640        0.800     0.715     0.755     
+140000    0.7640        0.805     0.720     0.770     
+145000    0.7140        0.810     0.740     0.695     
+150000    0.7820        0.820     0.750     0.795     
+155000    0.7620        0.825     0.735     0.750     
+160000    0.7800        0.865     0.680     0.755     
+165000    0.7260        0.775     0.695     0.755     
+170000    0.7500        0.865     0.710     0.730     
+175000    0.7800        0.830     0.740     0.770     
+180000    0.7800        0.800     0.710     0.805     
+185000    0.7400        0.835     0.735     0.710     
+190000    0.7620        0.865     0.685     0.780     
+195000    0.7680        0.840     0.735     0.785     
+200000    0.7640        0.880     0.725     0.745     
