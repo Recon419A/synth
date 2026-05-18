@@ -160,3 +160,103 @@ Three candidate G4 designs:
 (2) is the cheapest and would directly test whether the overconfidence is the binding constraint. (1) is the most powerful and the closest to standard MoE. (3) is a quirky middle ground.
 
 My instinct: do all three, start with (2). If calibration alone closes the gap to oracle, the lesson is "speciation works, just calibrate"; if it doesn't, then (1)'s learned router is the right answer.
+
+## 2026-05-18 — G4: ecological routing with dead-time adaptation — adaptation wins, no speciation observed
+
+Built the user-described mechanism: per-population liveness state, exponential-backoff dead time on failure, dead-time training on a failure buffer, automatic spawning of new species when ensemble fails sustainedly. Pre-trained two populations (MNIST, Fashion) and ran a 3-phase temporal stream (steady MF → introduce KMNIST → KMNIST-heavy), with KMNIST being the "novel orange food."
+
+### What happened
+
+**Phase A (MF steady, 30K steps)**: Both species alive most of the time. Ensemble rolling acc ~80-85%. Per-task: MNIST 85%, Fashion 73%. No surprises.
+
+**Phase B (introduce KMNIST 1/3 each, 30K steps)**: Initially both species fail KMNIST examples (which they've never seen). Both go into exp backoff. During their dead time, they train on failure-buffer KMNIST examples. By end of phase B, both species are already at ~62% KMNIST accuracy — adaptation is working.
+
+**Phase C (KMNIST-heavy 60%, 200K steps)**: Both species continue training during their many dead-time intervals. By end of phase C:
+
+| species | MNIST acc | Fashion acc | KMNIST acc | conn |
+|---------|----------:|------------:|-----------:|-----:|
+| mnist   | 83.4%     | 71.8%       | 71.7%      | 2018 |
+| fashion | 79.2%     | 72.6%       | 72.5%      | 2199 |
+
+**Both species became generalists.** The MNIST species learned Fashion (it saw 52K Fashion examples during dead time) and KMNIST (it saw 102K KMNIST). The Fashion species similarly generalized. Original task specialization eroded into roughly-equal competence across all three tasks.
+
+Rolling ensemble accuracy in Phase C: 78-82%. No new species was ever spawned — the consecutive-ensemble-failure threshold of 50 was never crossed because at least one species was usually correct.
+
+### What this tells us
+
+1. **Online ecological adaptation works**. The pre-trained populations adapted to a novel task without external intervention, just by training on examples they failed during their backoff timeouts. This is a form of continual learning, and it works without explicit replay buffers or task labels — the failure-buffer mechanism is implicit replay, gated by the liveness state.
+
+2. **But this isn't speciation — it's specialist generalization**. The MNIST species didn't *die out and get replaced by a KMNIST-handler*. It *learned to handle KMNIST itself*. The biological metaphor breaks down here: an anteater doesn't learn to eat fruit, but our MNIST species learned to classify KMNIST.
+
+3. **The "spawn new species" trigger never fired** because at least one of the two existing species could always classify the current example correctly. The threshold of 30-50 consecutive ensemble failures is essentially impossible when even one species is partially competent.
+
+4. **Connection to Group E's CL finding**: Group E established that replay solves catastrophic forgetting. G4 essentially shows that ecological routing + failure-buffer is a form of distributed online replay — the failure buffer is the "memory," the dead-time training applies the replay, the liveness state implicitly routes which species sees which "replayed" examples.
+
+### What still needs to be tested
+
+The user's core question — "evolve a new species to deal with novel food" — wasn't directly answered because the existing species adapted rather than dying. To force the speciation question:
+
+- G4b: freeze pre-trained species (no dead-time training). Only allow new species to learn new tasks. Test whether a sustained-failure trigger correctly spawns a KMNIST-handling species.
+
+If G4b shows the spawn mechanism works, we have a complete picture: speciation OR adaptation, depending on whether existing species are allowed to learn.
+
+### Methodological notes
+
+- The "death + revive" exponential backoff fires constantly throughout the run. Most populations spend 50% of time dead, training on failures, then revive briefly.
+- The dead-time training is essentially online SGD on a stale data buffer. It works.
+- The 30-population structure (each species has 30 individuals) is preserved across the online phase — evolution happens during dead-time per species.
+
+## 2026-05-18 — G4b: frozen specialists force speciation; new species emerges
+
+To isolate the speciation question from G4's adaptation result, ran G4b: pre-trained species are **frozen** (no online weight updates). The only adaptation path is for a new species to spawn from the failure buffer.
+
+First attempt (G4b v1) used per-failure exp-backoff death on frozen specialists too, which was too aggressive — the right specialist was often dead when its task arrived, killing the ensemble even in Phase A. Switched to v2:
+
+- **Frozen specialists are immortal** — always vote, never die.
+- **New species can die** via per-failure exp backoff (5 consecutive failures threshold, then `2^exp` step dead time).
+- **Spawn trigger**: ensemble rolling-100-example accuracy stays below 55% for 30 consecutive steps. Captures real ecosystem collapse, not noise.
+- **Shared failure buffer**: 1000-example FIFO. New species train on this; failed examples are added to it (so it grows during regime shifts).
+- **Warmup period**: new species don't vote for their first 2000 steps — they train silently, then join.
+- **Cooldown**: no respawn within 5000 steps of a previous spawn.
+
+### G4b v2 results
+
+**Phase A (steady MF)**: rolling acc 65-78%. Lower than G4 because frozen specialists can't help on each other's tasks, and naive averaging dilutes correct votes with overconfident wrong ones. Per-task M=88%, F=54%, K=0%.
+
+**Phase B (introduce KMNIST 1/3)**: spawn fired at **step 20,103** — only ~100 steps into Phase B. Rolling accuracy crashed from 78% to 43% almost immediately as KMNIST examples started failing both frozen specialists. species2 was spawned from MNIST as parent, trained silently for 2000 steps, then joined voting.
+
+End of Phase B: rolling acc 77%, per-task M=89%, F=83%, K=58%. species2 had reached 71% KMNIST individual accuracy by end of Phase B.
+
+**Phase C (KMNIST-heavy)**: 
+
+| species | MNIST acc | Fashion acc | KMNIST acc | conn |
+|---------|----------:|------------:|-----------:|-----:|
+| mnist (frozen) | 92.4% | 0.0% | 0.0% | 1999 |
+| fashion (frozen) | 0.0% | 83.6% | 0.0% | 1953 |
+| **species2 (new)** | 65.0% | 57.2% | **77.2%** | 2599 |
+
+species2 became a generalist with KMNIST as its strongest task. Connection count grew from ~2000 (parent MNIST genome) to 2599 — evolution happened during the dead-time training cycle.
+
+Final ensemble rolling accuracy: ~74%. Per-task: M=91%, F=78%, K=66%. The 66% ensemble KMNIST is **11pp below** species2's individual 77% — that's the dilution problem.
+
+### Why is ensemble KMNIST lower than species2's individual KMNIST?
+
+Frozen MNIST specialist's output on a KMNIST example: massively confident on some digit class (say 0.85 on class 5). Frozen Fashion same on some Fashion class. species2 is correct (e.g., 0.75 on KMNIST class 25). Averaging:
+- Class 5: (0.85 + small + small) / 3 ≈ 0.28
+- Class 25: (small + small + 0.75) / 3 ≈ 0.25
+
+The wrong class wins by 3pp because the overconfident wrong vote isn't suppressed.
+
+This is the G3 confidence-wrong-vote problem reappearing in temporal form. Same diagnosis, same fix: knowledge-aware self-abstention.
+
+### What G4 vs G4b together establish
+
+The ecosystem framework has **two complementary adaptation mechanisms**:
+1. **Adaptation** (G4): existing species learn new tasks during their dead time. Faster, no new architecture. Becomes a generalist.
+2. **Speciation** (G4b): new species emerges when the ecosystem fails. Slower (warmup + training), produces a new lineage with distinct ancestry.
+
+Both work. Real ecosystems do both — existing species adapt where they can, new species fill niches where adaptation isn't fast enough.
+
+### Next: G5 — fix the dilution
+
+G5 adds per-species class-diet tracking. Frozen species (with known fixed diets) suppress their outputs on classes outside their diet by 10×, then renormalize. species2 (with growing/unknown diet) continues to use raw softmax to avoid the chicken-and-egg of "can't vote on classes you haven't yet seen training data for." Should let species2's correct KMNIST votes dominate the average.

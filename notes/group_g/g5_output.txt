@@ -1,0 +1,35 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.04s
+     Running `target/release/group_g_eco_aware`
+=== Group G / G4b-v2: Frozen-specialists eco routing ===
+
+Loading data...
+
+--- pre-training mnist (offset 0) ---
+  step  25000 best_fit=0.8839
+  step  50000 best_fit=0.9109
+  step  75000 best_fit=0.9021
+  step 100000 best_fit=0.9337
+
+--- pre-training fashion (offset 10) ---
+  step  25000 best_fit=0.7922
+  step  50000 best_fit=0.8198
+  step  75000 best_fit=0.8416
+  step 100000 best_fit=0.8395
+
+=== ONLINE PHASE (specialists frozen) ===
+
+>>> Phase A: MF steady: 20000 steps, ratios [0.5, 0.5, 0.0]
+  step    5000 rolling=0.710 per_task=[M=0.83 F=0.57 K=0.00] n_species=2 fb=1000 species=[mnistF, fashionF]
+  step   10000 rolling=0.680 per_task=[M=0.84 F=0.58 K=0.00] n_species=2 fb=1000 species=[mnistF, fashionF]
+  step   15000 rolling=0.710 per_task=[M=0.82 F=0.61 K=0.00] n_species=2 fb=1000 species=[mnistF, fashionF]
+  step   20000 rolling=0.670 per_task=[M=0.87 F=0.55 K=0.00] n_species=2 fb=1000 species=[mnistF, fashionF]
+
+  end of phase A: MF steady, total_step=20000
+    mnist (parent=None, frozen=true, spawned@0, alive=true, conn≈1961) seen=[10106,9894,0] acc=[0.915,0.000,0.000]
+    fashion (parent=None, frozen=true, spawned@0, alive=true, conn≈1954) seen=[10106,9894,0] acc=[0.000,0.835,0.000]
+
+>>> Phase B: introduce KMNIST: 30000 steps, ratios [0.33333334, 0.33333334, 0.33333334]
+  [step 20087] *** SPAWN 'species2' from 'mnist' — rolling_acc=0.470 (30 steps below threshold)
+  step   25000 rolling=0.680 per_task=[M=0.90 F=0.81 K=0.30] n_species=3 fb=1000 species=[mnistF, fashionF, species2v]
+  step   30000 rolling=0.800 per_task=[M=0.93 F=0.72 K=0.42] n_species=3 fb=1000 species=[mnistF, fashionF, species2v]
+  step   35000 rolling=0.660 per_task=[M=0.92 F=0.75 K=0.46] n_species=3 fb=1000 species=[mnistF, fashionF, species2v]

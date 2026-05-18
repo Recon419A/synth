@@ -1,0 +1,55 @@
+warning: function `task_name` is never used
+   --> src/bin/group_g_eco_frozen.rs:295:4
+    |
+295 | fn task_name(t: usize) -> &'static str {
+    |    ^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `synth` (bin "group_g_eco_frozen") generated 1 warning
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.02s
+     Running `target/release/group_g_eco_frozen`
+=== Group G / G4b: Frozen-specialists eco routing ===
+
+Loading data...
+
+--- pre-training mnist (offset 0) ---
+  step  25000 best_fit=0.8938
+  step  50000 best_fit=0.9237
+  step  75000 best_fit=0.9196
+  step 100000 best_fit=0.9262
+
+--- pre-training fashion (offset 10) ---
+  step  25000 best_fit=0.8066
+  step  50000 best_fit=0.8266
+  step  75000 best_fit=0.8381
+  step 100000 best_fit=0.8290
+
+=== ONLINE PHASE (specialists frozen) ===
+
+>>> Phase A: MF steady: 20000 steps, ratios [0.5, 0.5, 0.0]
+  step    5000 rolling=0.554 per_task=[M=0.65 F=0.46 K=0.00] n_species=2 alive=[mnist+f, fashion(0)]
+  step   10000 rolling=0.502 per_task=[M=0.62 F=0.36 K=0.00] n_species=2 alive=[mnist(1), fashion+f]
+  step   15000 rolling=0.466 per_task=[M=0.56 F=0.38 K=0.00] n_species=2 alive=[mnist(0), fashion+f]
+  step   20000 rolling=0.518 per_task=[M=0.65 F=0.43 K=0.00] n_species=2 alive=[mnist+f, fashion(1)]
+
+  end of phase A: MF steady, total_step=20000
+    mnist (parent=None, frozen=true, spawned@0, alive=true, conn≈1960) seen=[6561,6470,0] acc=[0.924,0.000,0.000]
+    fashion (parent=None, frozen=true, spawned@0, alive=false, conn≈1954) seen=[6342,6277,0] acc=[0.000,0.834,0.000]
+
+>>> Phase B: introduce KMNIST: 30000 steps, ratios [0.33333334, 0.33333334, 0.33333334]
+  step   25000 rolling=0.348 per_task=[M=0.67 F=0.39 K=0.00] n_species=2 alive=[mnist(1), fashion(0)]
+  step   30000 rolling=0.344 per_task=[M=0.64 F=0.40 K=0.00] n_species=2 alive=[mnist(0), fashion(1)]
+  step   35000 rolling=0.326 per_task=[M=0.61 F=0.42 K=0.00] n_species=2 alive=[mnist+f, fashion(0)]
+  step   40000 rolling=0.386 per_task=[M=0.69 F=0.49 K=0.00] n_species=2 alive=[mnist(1), fashion(0)]
+  step   45000 rolling=0.350 per_task=[M=0.66 F=0.47 K=0.00] n_species=2 alive=[mnist(1), fashion(1)]
+  step   50000 rolling=0.324 per_task=[M=0.65 F=0.41 K=0.00] n_species=2 alive=[mnist(0), fashion(0)]
+
+  end of phase B: introduce KMNIST, total_step=50000
+    mnist (parent=None, frozen=true, spawned@0, alive=false, conn≈1960) seen=[12500,12493,5782] acc=[0.924,0.000,0.000]
+    fashion (parent=None, frozen=true, spawned@0, alive=false, conn≈1954) seen=[12206,12182,5720] acc=[0.000,0.839,0.000]
+
+>>> Phase C: KMNIST-heavy: 150000 steps, ratios [0.2, 0.2, 0.6]
+  [step 51060] *** SPAWN 'species2' from 'fashion' (parent failure_buffer=500)
+  [step 51354] *** SPAWN 'species3' from 'species2' (parent failure_buffer=500)
+  step   55000 rolling=0.582 per_task=[M=0.78 F=0.66 K=0.51] n_species=4 alive=[mnist(0), fashion+f, species2+n, species3(0)]
