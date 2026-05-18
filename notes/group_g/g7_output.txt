@@ -1,0 +1,45 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.03s
+     Running `target/release/group_g_cross_transfer`
+=== Group G / G7: Cross-niche transfer (MNIST → KMNIST) ===
+
+Loading MNIST and KMNIST...
+
+>>> seed 0x6701
+  Phase 1: training MNIST specialist...
+    mnist pre-train step 75000: best_fit=0.9194
+    mnist pre-train step 150000: best_fit=0.9267
+  Phase 2a: warm-start on KMNIST
+    warm step 0: test_acc=0.1546
+    warm step 50000: test_acc=0.8098
+    warm step 100000: test_acc=0.8270
+  Phase 2b: fresh-init on KMNIST
+    fresh step 0: test_acc=0.1593
+    fresh step 50000: test_acc=0.8184
+    fresh step 100000: test_acc=0.8333
+
+>>> seed 0x6765
+  Phase 1: training MNIST specialist...
+    mnist pre-train step 75000: best_fit=0.9249
+    mnist pre-train step 150000: best_fit=0.9293
+  Phase 2a: warm-start on KMNIST
+    warm step 0: test_acc=0.1241
+    warm step 50000: test_acc=0.7922
+    warm step 100000: test_acc=0.8167
+  Phase 2b: fresh-init on KMNIST
+    fresh step 0: test_acc=0.1368
+    fresh step 50000: test_acc=0.8163
+    fresh step 100000: test_acc=0.8325
+
+############### CONVERGENCE CURVES (mean across seeds) ###############
+step      warm_mean     fresh_mean    delta         
+0         0.1393        0.1481        -0.0087       
+10000     0.7197        0.7394        -0.0197       
+20000     0.7627        0.7815        -0.0188       
+30000     0.7815        0.7968        -0.0153       
+40000     0.7937        0.8088        -0.0152       
+50000     0.8010        0.8174        -0.0164       
+60000     0.8054        0.8237        -0.0183       
+70000     0.8111        0.8250        -0.0139       
+80000     0.8145        0.8301        -0.0156       
+90000     0.8184        0.8322        -0.0139       
+100000    0.8219        0.8329        -0.0110       

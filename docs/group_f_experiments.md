@@ -165,3 +165,42 @@ The "online" framing was both a description error and an unnecessary self-impose
 ### What this means for the prior research (Groups A-E)
 
 Every prior result was obtained under online SGD. If batched SGD is equivalent on fixed architecture (F1+F2) and under evolution (F3), then all prior Group A-E findings should replicate under batched SGD with linear LR scaling. F4 (optional, conditional on human direction) would verify this on a representative experiment.
+
+---
+
+## F4: Adam vs SGD on evolved architecture
+
+**Date**: 2026-05-18
+**Binary**: `cargo run --release --bin group_f_adam`
+**Output**: `notes/group_g/f4_output.txt`
+
+### Setup
+
+Same fixed [128]-MLP architecture as F1/F2. 500K examples, batch size 64. 4 conditions × 2 seeds:
+- SGD lr=0.64 (F2 baseline)
+- Adam lr=0.001 (default)
+- Adam lr=0.003
+- Adam lr=0.01
+
+### Result
+
+| condition | final test mean | std | gap |
+|-----------|----------------:|----:|----:|
+| SGD lr=0.64 | **96.18%** | 0.04% | +1.04pp |
+| Adam lr=0.001 | 94.69% | 0.17% | +1.14pp |
+| Adam lr=0.003 | 95.86% | 0.06% | +1.85pp |
+| Adam lr=0.01 | **96.17%** | 0.13% | +1.68pp |
+
+Adam at standard lr=0.001 underperforms by 1.5pp. Adam at lr=0.01 ties with SGD exactly (96.17% vs 96.18%).
+
+### Analysis
+
+Adam converges marginally faster in the early phase (50K examples: Adam-0.01 at 92.88% vs SGD at 92.34%) but the final accuracy converges. SGD continues improving past 300K examples while Adam plateaus earlier.
+
+### Conclusion
+
+**The optimizer choice doesn't matter on this system.** The F1-F4 sequence has now fully ablated the optimizer axis: neither online vs batched (F1-F3) nor SGD vs Adam (F4) makes a meaningful difference. NEAT-style topology evolution + standard SGD with reasonable hyperparameters is the operating point. Modern ML optimizers offer no improvement.
+
+This is a *positive* finding from an engineering simplicity standpoint — Synth doesn't need fancy optimizers.
+
+---

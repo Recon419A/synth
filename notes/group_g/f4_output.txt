@@ -1,0 +1,143 @@
+warning: field `seed` is never read
+   --> src/bin/group_f_adam.rs:141:5
+    |
+139 | struct RunResult {
+    |        --------- field in this struct
+140 |     label: String,
+141 |     seed: u64,
+    |     ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `synth` (bin "group_f_adam") generated 1 warning
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.04s
+     Running `target/release/group_f_adam`
+=== Group F / F4: Adam vs SGD on evolved architecture ===
+
+Loading MNIST...
+  train=50000 test=10000
+
+--- SGD B=64 lr=0.64 seed=0xf401 lr=0.64 ---
+  examples_seen=0  test=0.0724 train_sample=0.0712
+  examples_seen=  50048 test=0.9212 train_sample=0.9214 gap=+0.0002
+  examples_seen= 100032 test=0.9377 train_sample=0.9396 gap=+0.0019
+  examples_seen= 150016 test=0.9463 train_sample=0.9506 gap=+0.0043
+  examples_seen= 200000 test=0.9514 train_sample=0.9550 gap=+0.0036
+  examples_seen= 250048 test=0.9521 train_sample=0.9610 gap=+0.0089
+  examples_seen= 300032 test=0.9536 train_sample=0.9624 gap=+0.0088
+  examples_seen= 350016 test=0.9586 train_sample=0.9670 gap=+0.0084
+  examples_seen= 400000 test=0.9600 train_sample=0.9722 gap=+0.0122
+  examples_seen= 450048 test=0.9574 train_sample=0.9718 gap=+0.0144
+  examples_seen= 500000 test=0.9614 train_sample=0.9720 gap=+0.0106
+
+--- SGD B=64 lr=0.64 seed=0xf402 lr=0.64 ---
+  examples_seen=0  test=0.1030 train_sample=0.0994
+  examples_seen=  50048 test=0.9256 train_sample=0.9214 gap=-0.0042
+  examples_seen= 100032 test=0.9436 train_sample=0.9470 gap=+0.0034
+  examples_seen= 150016 test=0.9504 train_sample=0.9576 gap=+0.0072
+  examples_seen= 200000 test=0.9545 train_sample=0.9614 gap=+0.0069
+  examples_seen= 250048 test=0.9554 train_sample=0.9630 gap=+0.0076
+  examples_seen= 300032 test=0.9555 train_sample=0.9646 gap=+0.0091
+  examples_seen= 350016 test=0.9573 train_sample=0.9688 gap=+0.0115
+  examples_seen= 400000 test=0.9564 train_sample=0.9702 gap=+0.0138
+  examples_seen= 450048 test=0.9607 train_sample=0.9762 gap=+0.0155
+  examples_seen= 500000 test=0.9622 train_sample=0.9724 gap=+0.0102
+
+--- Adam lr=0.001 seed=0xf7e9 lr=0.001 ---
+  examples_seen=0  test=0.0563 train_sample=0.0606
+  examples_seen=  50048 test=0.8137 train_sample=0.8012 gap=-0.0125
+  examples_seen= 100032 test=0.8737 train_sample=0.8678 gap=-0.0059
+  examples_seen= 150016 test=0.8967 train_sample=0.8908 gap=-0.0059
+  examples_seen= 200000 test=0.9133 train_sample=0.9080 gap=-0.0053
+  examples_seen= 250048 test=0.9228 train_sample=0.9240 gap=+0.0012
+  examples_seen= 300032 test=0.9291 train_sample=0.9306 gap=+0.0015
+  examples_seen= 350016 test=0.9348 train_sample=0.9434 gap=+0.0086
+  examples_seen= 400000 test=0.9382 train_sample=0.9474 gap=+0.0092
+  examples_seen= 450048 test=0.9417 train_sample=0.9516 gap=+0.0099
+  examples_seen= 500000 test=0.9453 train_sample=0.9580 gap=+0.0127
+
+--- Adam lr=0.001 seed=0xf7ea lr=0.001 ---
+  examples_seen=0  test=0.1077 train_sample=0.0974
+  examples_seen=  50048 test=0.8215 train_sample=0.7970 gap=-0.0245
+  examples_seen= 100032 test=0.8842 train_sample=0.8750 gap=-0.0092
+  examples_seen= 150016 test=0.9056 train_sample=0.9026 gap=-0.0030
+  examples_seen= 200000 test=0.9202 train_sample=0.9196 gap=-0.0006
+  examples_seen= 250048 test=0.9279 train_sample=0.9250 gap=-0.0029
+  examples_seen= 300032 test=0.9359 train_sample=0.9370 gap=+0.0011
+  examples_seen= 350016 test=0.9383 train_sample=0.9430 gap=+0.0047
+  examples_seen= 400000 test=0.9431 train_sample=0.9498 gap=+0.0067
+  examples_seen= 450048 test=0.9467 train_sample=0.9570 gap=+0.0103
+  examples_seen= 500000 test=0.9486 train_sample=0.9586 gap=+0.0100
+
+--- Adam lr=0.003 seed=0xfbd1 lr=0.003 ---
+  examples_seen=0  test=0.1296 train_sample=0.1222
+  examples_seen=  50048 test=0.8881 train_sample=0.8896 gap=+0.0015
+  examples_seen= 100032 test=0.9182 train_sample=0.9240 gap=+0.0058
+  examples_seen= 150016 test=0.9331 train_sample=0.9418 gap=+0.0087
+  examples_seen= 200000 test=0.9456 train_sample=0.9526 gap=+0.0070
+  examples_seen= 250048 test=0.9481 train_sample=0.9620 gap=+0.0139
+  examples_seen= 300032 test=0.9546 train_sample=0.9668 gap=+0.0122
+  examples_seen= 350016 test=0.9546 train_sample=0.9688 gap=+0.0142
+  examples_seen= 400000 test=0.9581 train_sample=0.9722 gap=+0.0141
+  examples_seen= 450048 test=0.9584 train_sample=0.9732 gap=+0.0148
+  examples_seen= 500000 test=0.9593 train_sample=0.9764 gap=+0.0171
+
+--- Adam lr=0.003 seed=0xfbd2 lr=0.003 ---
+  examples_seen=0  test=0.1041 train_sample=0.1066
+  examples_seen=  50048 test=0.8917 train_sample=0.8922 gap=+0.0005
+  examples_seen= 100032 test=0.9227 train_sample=0.9302 gap=+0.0075
+  examples_seen= 150016 test=0.9347 train_sample=0.9424 gap=+0.0077
+  examples_seen= 200000 test=0.9436 train_sample=0.9536 gap=+0.0100
+  examples_seen= 250048 test=0.9492 train_sample=0.9584 gap=+0.0092
+  examples_seen= 300032 test=0.9501 train_sample=0.9634 gap=+0.0133
+  examples_seen= 350016 test=0.9550 train_sample=0.9714 gap=+0.0164
+  examples_seen= 400000 test=0.9528 train_sample=0.9698 gap=+0.0170
+  examples_seen= 450048 test=0.9564 train_sample=0.9738 gap=+0.0174
+  examples_seen= 500000 test=0.9580 train_sample=0.9778 gap=+0.0198
+
+--- Adam lr=0.01 seed=0xffb9 lr=0.01 ---
+  examples_seen=0  test=0.0853 train_sample=0.0790
+  examples_seen=  50048 test=0.9278 train_sample=0.9306 gap=+0.0028
+  examples_seen= 100032 test=0.9435 train_sample=0.9510 gap=+0.0075
+  examples_seen= 150016 test=0.9513 train_sample=0.9590 gap=+0.0077
+  examples_seen= 200000 test=0.9541 train_sample=0.9688 gap=+0.0147
+  examples_seen= 250048 test=0.9548 train_sample=0.9664 gap=+0.0116
+  examples_seen= 300032 test=0.9594 train_sample=0.9752 gap=+0.0158
+  examples_seen= 350016 test=0.9602 train_sample=0.9776 gap=+0.0174
+  examples_seen= 400000 test=0.9622 train_sample=0.9794 gap=+0.0172
+  examples_seen= 450048 test=0.9596 train_sample=0.9768 gap=+0.0172
+  examples_seen= 500000 test=0.9603 train_sample=0.9790 gap=+0.0187
+
+--- Adam lr=0.01 seed=0xffba lr=0.01 ---
+  examples_seen=0  test=0.1568 train_sample=0.1596
+  examples_seen=  50048 test=0.9299 train_sample=0.9276 gap=-0.0023
+  examples_seen= 100032 test=0.9498 train_sample=0.9532 gap=+0.0034
+  examples_seen= 150016 test=0.9563 train_sample=0.9648 gap=+0.0085
+  examples_seen= 200000 test=0.9577 train_sample=0.9650 gap=+0.0073
+  examples_seen= 250048 test=0.9590 train_sample=0.9726 gap=+0.0136
+  examples_seen= 300032 test=0.9618 train_sample=0.9748 gap=+0.0130
+  examples_seen= 350016 test=0.9616 train_sample=0.9774 gap=+0.0158
+  examples_seen= 400000 test=0.9638 train_sample=0.9762 gap=+0.0124
+  examples_seen= 450048 test=0.9609 train_sample=0.9806 gap=+0.0197
+  examples_seen= 500000 test=0.9630 train_sample=0.9780 gap=+0.0150
+
+############### SUMMARY ###############
+condition               final_test_meanstd           train_test_gap
+SGD B=64 lr=0.64        0.9618        0.0004        +0.0104       
+Adam lr=0.001           0.9469        0.0017        +0.0114       
+Adam lr=0.003           0.9586        0.0006        +0.0185       
+Adam lr=0.01            0.9617        0.0013        +0.0168       
+
+############### CURVES (test acc by examples seen) ###############
+ex_seen   SGD B=64 lr=0.64    Adam lr=0.001       Adam lr=0.003       Adam lr=0.01        
+0         0.0877              0.0820              0.1169              0.1211              
+50048     0.9234              0.8176              0.8899              0.9288              
+100032    0.9406              0.8789              0.9204              0.9467              
+150016    0.9484              0.9011              0.9339              0.9538              
+200000    0.9530              0.9167              0.9446              0.9559              
+250048    0.9538              0.9254              0.9487              0.9569              
+300032    0.9546              0.9325              0.9524              0.9606              
+350016    0.9579              0.9366              0.9548              0.9609              
+400000    0.9582              0.9406              0.9554              0.9630              
+450048    0.9590              0.9442              0.9574              0.9603              
+500000    0.9618              0.9469              0.9586              0.9617              
