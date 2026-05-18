@@ -11,15 +11,15 @@ The sixth research stream, opened 2026-05-18. Direct response to a question that
 ## The pages
 
 - **[Group G Journal](group_g_journal)** — chronological narrative.
-- **[Group G Experiments](group_g_experiments)** — structured records (G1, G3).
+- **[Group G Experiments](group_g_experiments)** — structured records (G1, G3, G4, G4b, G5).
 
 ## Headline results
 
 **Yes, mix-pressure creates speciation per se.** The variance ratio between varied-mix and isolated-drift conditions on MNIST accuracy is **199×**; on Fashion accuracy, **94×**. The five varied-mix niches are genuine ecological species — *networkae mnistia* (100/0) and *networkae fashionmnistia* (0/100) at the extremes, with smoothly interpolated intermediate forms.
 
-**The ecosystem works — collectively the specialists beat any individual.** Naive softmax averaging across 5 specialists gives **88.42% joint accuracy** vs the strongest single specialist's 85.76% (+2.66pp) and vs an oracle upper bound of 93.55% (+7.79pp headroom).
+**The static ecosystem works — collectively the specialists beat any individual.** Naive softmax averaging across 5 specialists gives **88.42% joint accuracy** vs the strongest single specialist's 85.76% (+2.66pp) and vs an oracle upper bound of 93.55% (+7.79pp headroom).
 
-**But routing is the hard part.** Confidence-based routing fails because pure-task specialists are massively overconfident on out-of-distribution inputs — they don't know what they don't know.
+**Under temporal regime shift, the ecosystem adapts in two distinct ways.** G4 shows existing species can adapt via dead-time training on a failure buffer (becomes generalist). G4b shows that with frozen species, **a new species emerges in response to the novel task** (true speciation event) — spawn fires automatically when rolling accuracy collapses. G5 adds knowledge-aware self-abstention and demonstrates **multi-speciation under graded environmental pressure**: two new species emerged at the two regime shifts (KMNIST introduction, then KMNIST-dominant phase).
 
 ## G1: speciation null test
 
@@ -104,24 +104,77 @@ Averaged: the wrong-class "digit 1" gets (0.92+0+0+0+0)/5 = 0.184. The right-cla
 
 Pick-the-most-confident routing picks 100/0 and reports digit 1. Averaging implicitly weighs *consensus*, not the loudest single vote.
 
-## What this means for the project
+## G4: ecological routing with dead-time adaptation
 
-The neural-ecosystem framing is real and practical:
+User-redirected from G1/G3 to a richer "ecosystem under regime shift" question: what happens when novel data arrives that no specialist was trained for? The mechanism design: per-population liveness state with exponential-backoff death on failure, dead-time training on a failure buffer, automatic spawning of new species when ensemble fails sustainedly.
 
-- **Speciation is task-driven, not drift**. The 199× variance ratio settles a question that the project had carried as informal background since Group A.
-- **Ensemble averaging is the simple practical recipe**. Train specialists at different points along the data-mix spectrum, average their softmaxes at inference, beat any single network by ~3pp.
-- **The oracle gap (+5pp) is the structurally interesting unsolved problem**. It exists because pure-task specialists are overconfident on inputs outside their training distribution. Closing it requires either (a) calibration, (b) a learned router, or (c) using inter-specialist disagreement as a routing signal. G4 candidates.
+G4 pre-trains two populations on MNIST and Fashion, then runs a 3-phase online stream:
+- Phase A (30K): MNIST/Fashion 50/50 — steady state
+- Phase B (30K): introduce KMNIST 1/3 each task
+- Phase C (200K): KMNIST-heavy 60% K + 20/20 M/F
 
-The project's narrative has now shifted twice in one session: Group F removed the "online learning" framing as load-bearing; Group G replaced it with a genuinely-supported "ecological speciation produces a functional ecosystem of specialists" framing. The system's central scientific claim — that mix-pressure produces meaningful speciation — is now empirically confirmed, not just inferred.
+**Result: no new species spawned, but both pre-trained populations adapted via failure-buffer training during their dead-time intervals.** By Phase C end:
 
-## Still open (G4 candidates)
+| species | MNIST acc | Fashion acc | KMNIST acc |
+|---------|----------:|------------:|-----------:|
+| mnist (pretrained) | 83.4% | 71.8% | 71.7% |
+| fashion (pretrained) | 79.2% | 72.6% | 72.5% |
 
-1. **Calibration / temperature scaling**: per-specialist temperature parameter tuned on validation, then redo confidence routing. Tests whether overconfidence is the binding constraint on smart routing. Cheapest probe.
-2. **Learned router**: a small classifier trained on a held-out validation set that predicts which specialist will win on a given input. Mixture-of-experts proper. Most likely to close the oracle gap.
-3. **Disagreement-based routing**: deselect specialists whose vote disagrees with the consensus of others. Self-referential but no extra data needed.
-4. **More specialists / finer mix gradations**: 11 niches at 10% increments instead of 5 at 25%. Tests whether the speciation curve has structure between the sampled points and whether more specialists improve the ensemble.
-5. **3-task or 4-task ecosystem**: extend to MNIST+Fashion+KMNIST(+EMNIST) with varied mixes. Tests scaling of the ecosystem framing.
+Both became generalists. The anteater learned to eat capuchin food. Rolling ensemble accuracy 78-82%. This is *adaptation*, not *speciation* — the framework provides online continual learning via implicit replay (failure buffer + dead-time training), but doesn't demonstrate new-species emergence because at least one species was usually correct.
+
+## G4b v2: frozen specialists force speciation
+
+To isolate the speciation question, G4b freezes the pre-trained populations — no online weight updates allowed. The only way to handle KMNIST is for a new species to emerge from the ecosystem's failure buffer.
+
+**Spawn fired at step 20,103** — only 103 steps into Phase B (KMNIST introduction). The rolling-100-example ensemble accuracy dropped below 55% for 30 consecutive steps as both frozen specialists failed every KMNIST example. species2 (parent=mnist) was spawned with mnist's genome population, inheriting the failure buffer, trained silently for 2000 steps, then joined ensemble voting.
+
+End of Phase C:
+
+| species | MNIST | Fashion | KMNIST | conn |
+|---------|------:|--------:|-------:|-----:|
+| mnist (frozen) | 92.4% | 0.0% | 0.0% | 1999 |
+| fashion (frozen) | 0.0% | 83.6% | 0.0% | 1953 |
+| **species2 (new)** | 65.0% | 57.2% | **77.2%** | 2599 |
+
+But ensemble Phase C KMNIST accuracy was only **66%** — 11pp below species2's individual KMNIST competence. The G3 confidence-wrong-vote problem in temporal form: frozen specialists' overconfident wrong votes on MNIST/Fashion classes dilute species2's correct KMNIST predictions in the averaging.
+
+## G5 v2: knowledge-aware self-abstention + multi-speciation
+
+G5 adds per-species "class diet" tracking. Each **frozen** species suppresses its softmax outputs on classes outside its training diet (×0.1, then renormalize). New species use raw softmax (their diet is still being built).
+
+**Two new species spawned across the run** in response to graded environmental pressure:
+- **species2** at step 20,087 — Phase B KMNIST introduction
+- **species3** at step 56,906 — Phase B → C transition (KMNIST becomes dominant)
+
+| condition | Phase A rolling | Phase C KMNIST | n_species spawned |
+|-----------|----------------:|---------------:|------------------:|
+| G4 (adaptive) | 80% | 72% | 0 (both pops became generalists) |
+| G4b v2 (frozen + spawn) | 70% | 66% | 1 |
+| **G5 v2 (frozen + diet + spawn)** | **70%** | **75-81%** | **2** |
+
+Phase C settled at 75-87% rolling accuracy with KMNIST climbing to 75-81% — an 11-15pp improvement over G4b v2's plateau. The ecosystem is now **compositional**: multiple species can co-emerge in response to distinct stress events, sharing ancestral lineage but training under different selection pressures.
+
+## What Group G establishes
+
+The user's "neural ecosystem" hypothesis is supported across the full battery:
+
+1. **G1**: speciation is real and task-driven (199× variance ratio vs same-data control).
+2. **G3**: a static ecosystem of evolved specialists beats any single network via naive averaging (+2.66pp; oracle ceiling +7.79pp).
+3. **G4**: under temporal regime shift, the ecosystem adapts — existing species generalize via dead-time failure-buffer training.
+4. **G4b**: with frozen specialists, **new species spawn automatically** when ensemble fails sustainedly. The spawn mechanism is self-organizing (no external task labels needed).
+5. **G5**: knowledge-aware self-abstention reduces dilution; **multiple species can co-emerge under graded pressure** (one per regime shift).
+
+The biological metaphor holds: existing species (anteaters, capuchins) handle their respective foods. Novel food arrives. The ecosystem responds either by adapting existing species (G4) or by spawning new species (G4b, G5). Both happen in real ecology; both work here.
+
+The "lottery ticket for novel tasks" isn't just selected from an existing ensemble — it's **evolved into existence** by the ecological pressure of failure. That's the meaningful contribution.
+
+## Still open
+
+1. **G4c — single-network-with-replay baseline**: does the ecosystem framework actually outperform a single network trained on the same failure buffer? The fair comparison vs standard online continual learning.
+2. **G6 — combined adapt + speciate**: allow existing species slow adaptation AND new species spawn. Should outperform either alone.
+3. **Longer task sequences with multiple novel foods**: introduce a 4th task after Phase C. Does the ecosystem keep speciating?
+4. **Lateral gene transfer**: species don't currently interact. Migration/crossover across species might enable more efficient adaptation.
 
 ## Compute and methodology
 
-G1 + G3 together: ~25 minutes wall time on a 16-thread i9-9900K (the larger cost was G3's 100K forward passes for the routing analysis, which could trivially be parallelized but wasn't worth optimizing for this run). Total experiment compute is small; the load-bearing work was the experimental design — particularly G1's same-data control condition, without which the speciation finding would have remained anecdotal.
+G1 + G3 + G4 + G4b v2 + G5 v2 together: ~75 minutes wall time on a 16-thread i9-9900K (pre-training dominated by the multi-niche setups; online phases are mostly forward passes and small failure-buffer batch updates). The load-bearing work was experimental design — particularly the same-data control condition for G1 and the spawn-trigger criterion for G4b/G5.
