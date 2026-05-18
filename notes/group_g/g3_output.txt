@@ -1,0 +1,60 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+     Running `target/release/group_g_ecosystem`
+=== Group G / G3: Neural ecosystem — routing across specialists ===
+POP_SIZE=30 N_SEED_PATCHES=64 NICHE_STEPS=150000 per specialist
+
+Loading MNIST + Fashion...
+  test set: 10000 MNIST + 10000 Fashion = 20000 total
+
+--- training specialist 100/0 (ratios [1.0, 0.0]) ---
+  step   75000 gen   7 best=0.9332
+  step  150000 gen  14 best=0.9393
+
+--- training specialist 75/25 (ratios [0.75, 0.25]) ---
+  step   75000 gen   7 best=0.8875
+  step  150000 gen  14 best=0.8947
+
+--- training specialist 50/50 (ratios [0.5, 0.5]) ---
+  step   75000 gen   7 best=0.8586
+  step  150000 gen  14 best=0.8692
+
+--- training specialist 25/75 (ratios [0.25, 0.75]) ---
+  step   75000 gen   7 best=0.8113
+  step  150000 gen  14 best=0.8476
+
+--- training specialist 0/100 (ratios [0.0, 1.0]) ---
+  step   75000 gen   7 best=0.8433
+  step  150000 gen  14 best=0.8699
+
+Computing softmax outputs: 5 specialists × 20000 examples = 100000 forward passes
+  specialist 0 (100/0) done
+  specialist 1 (75/25) done
+  specialist 2 (50/50) done
+  specialist 3 (25/75) done
+  specialist 4 (0/100) done
+
+=== EVALUATION ===
+
+--- Per-specialist baselines (single specialist on joint task) ---
+specialist  joint_acc     MNIST_acc     Fashion_acc   
+100/0       0.4674        0.9349        0.0000        
+75/25       0.8576        0.9294        0.7859        
+50/50       0.8576        0.8998        0.8155        
+25/75       0.8573        0.8868        0.8279        
+0/100       0.4174        0.0000        0.8348        
+
+--- Routing strategies ---
+strategy                    joint_acc     MNIST_acc     Fashion_acc   
+oracle (upper bound)        0.9355        0.9685        0.9024        
+confidence (max softmax)    0.7641        0.9021        0.6260        
+entropy (min entropy)       0.7668        0.9041        0.6296        
+naive ensemble (avg softmax)0.8842        0.9348        0.8336        
+masked ensemble (class-aware)0.8842        0.9348        0.8336        
+
+--- Confidence-routing chooses (per task) ---
+specialist  total         from MNIST    from Fashion  
+100/0       7285          4312          2973          
+75/25       5124          3819          1305          
+50/50       2271          1051          1220          
+25/75       2438          308           2130          
+0/100       2882          510           2372          

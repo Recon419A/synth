@@ -1,0 +1,132 @@
+warning: unused import: `rand::seq::SliceRandom`
+  --> src/bin/group_g_speciation_test.rs:37:5
+   |
+37 | use rand::seq::SliceRandom;
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `ratios`, `best_patches`, and `best_connections` are never read
+   --> src/bin/group_g_speciation_test.rs:158:5
+    |
+156 | struct NicheResult {
+    |        ----------- fields in this struct
+157 |     name: String,
+158 |     ratios: Vec<f32>,
+    |     ^^^^^^
+...
+163 |     best_patches: usize,
+    |     ^^^^^^^^^^^^
+164 |     best_connections: usize,
+    |     ^^^^^^^^^^^^^^^^
+    |
+    = note: `NicheResult` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `synth` (bin "group_g_speciation_test") generated 2 warnings (run `cargo fix --bin "group_g_speciation_test" -p synth` to apply 1 suggestion)
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+     Running `target/release/group_g_speciation_test`
+=== Group G / G1: Speciation null test ===
+POP_SIZE=30 N_SEED_PATCHES=64 NICHE_STEPS=150000 (× 5 niches × 2 conditions)
+
+Loading MNIST + Fashion...
+  train: mnist=50000 fashion=50000 | test: mnist=10000 fashion=10000
+
+Shared seed population: 30 individuals
+
+========== Condition A (varied mix): 5 niches ==========
+
+  --- niche 100/0 (ratios [1.0, 0.0]) ---
+    step   50000 gen   5 best=0.9093 avg=0.6323
+    step  100000 gen  10 best=0.9279 avg=0.6467
+    step  150000 gen  14 best=0.9303 avg=0.9252
+    > best: mnist=0.9307 fashion=0.0000 conn=1320 patches=65 edge_frac=0.707
+
+  --- niche 75/25 (ratios [0.75, 0.25]) ---
+    step   50000 gen   5 best=0.8656 avg=0.5997
+    step  100000 gen  10 best=0.8897 avg=0.6183
+    step  150000 gen  14 best=0.8660 avg=0.8611
+    > best: mnist=0.9226 fashion=0.8033 conn=1301 patches=64 edge_frac=0.704
+
+  --- niche 50/50 (ratios [0.5, 0.5]) ---
+    step   50000 gen   5 best=0.8442 avg=0.5859
+    step  100000 gen  10 best=0.8695 avg=0.6066
+    step  150000 gen  14 best=0.8737 avg=0.8654
+    > best: mnist=0.9137 fashion=0.8209 conn=1302 patches=64 edge_frac=0.665
+
+  --- niche 25/75 (ratios [0.25, 0.75]) ---
+    step   50000 gen   5 best=0.8280 avg=0.5742
+    step  100000 gen  10 best=0.8551 avg=0.5930
+    step  150000 gen  14 best=0.8417 avg=0.8357
+    > best: mnist=0.9001 fashion=0.8294 conn=1298 patches=64 edge_frac=0.701
+
+  --- niche 0/100 (ratios [0.0, 1.0]) ---
+    step   50000 gen   5 best=0.8410 avg=0.5790
+    step  100000 gen  10 best=0.8464 avg=0.5870
+    step  150000 gen  14 best=0.8500 avg=0.8377
+    > best: mnist=0.0000 fashion=0.8385 conn=1300 patches=64 edge_frac=1.000
+
+========== Condition B (uniform 50/50 control): 5 niches ==========
+
+  --- niche u50/50-0 (ratios [0.5, 0.5]) ---
+    step   50000 gen   5 best=0.8180 avg=0.5644
+    step  100000 gen  10 best=0.8576 avg=0.5950
+    step  150000 gen  14 best=0.8649 avg=0.8537
+    > best: mnist=0.9140 fashion=0.8176 conn=1300 patches=64 edge_frac=0.791
+
+  --- niche u50/50-1 (ratios [0.5, 0.5]) ---
+    step   50000 gen   5 best=0.8563 avg=0.5953
+    step  100000 gen  10 best=0.8630 avg=0.5998
+    step  150000 gen  14 best=0.8556 avg=0.8496
+    > best: mnist=0.9191 fashion=0.8105 conn=1321 patches=65 edge_frac=0.723
+
+  --- niche u50/50-2 (ratios [0.5, 0.5]) ---
+    step   50000 gen   5 best=0.8397 avg=0.5747
+    step  100000 gen  10 best=0.8691 avg=0.6050
+    step  150000 gen  14 best=0.8623 avg=0.8543
+    > best: mnist=0.9152 fashion=0.8191 conn=1320 patches=67 edge_frac=0.690
+
+  --- niche u50/50-3 (ratios [0.5, 0.5]) ---
+    step   50000 gen   5 best=0.8418 avg=0.5831
+    step  100000 gen  10 best=0.8423 avg=0.5855
+    step  150000 gen  14 best=0.8598 avg=0.8532
+    > best: mnist=0.9143 fashion=0.8203 conn=1320 patches=65 edge_frac=0.693
+
+  --- niche u50/50-4 (ratios [0.5, 0.5]) ---
+    step   50000 gen   5 best=0.8285 avg=0.5730
+    step  100000 gen  10 best=0.8276 avg=0.5748
+    step  150000 gen  14 best=0.8890 avg=0.8821
+    > best: mnist=0.9163 fashion=0.8189 conn=1300 patches=64 edge_frac=0.653
+
+--- Condition A (varied) summary ---
+niche     mnist       fashion     conn      patches   edge    row_std col_std   
+100/0     0.9307      0.0000      1330      65.5      0.707   6.80    7.12      
+75/25     0.9226      0.8033      1303      64.1      0.704   6.98    7.18      
+50/50     0.9137      0.8209      1310      64.5      0.665   6.97    7.16      
+25/75     0.9001      0.8294      1325      65.3      0.701   6.95    7.17      
+0/100     0.0000      0.8385      1303      64.1      1.000   8.05    8.04      
+  cross-niche std: mnist=0.3669 fashion=0.3294 conn=11.3 patches=0.58 edge=0.1232 row_std=0.456
+
+--- Condition B (uniform 50/50) summary ---
+niche     mnist       fashion     conn      patches   edge    row_std col_std   
+u50/50-0  0.9140      0.8176      1306      64.3      0.791   7.09    7.19      
+u50/50-1  0.9191      0.8105      1318      64.9      0.723   7.73    6.86      
+u50/50-2  0.9152      0.8191      1315      65.4      0.690   6.98    7.15      
+u50/50-3  0.9143      0.8203      1321      65.1      0.693   6.95    7.16      
+u50/50-4  0.9163      0.8189      1304      64.2      0.653   6.95    7.15      
+  cross-niche std: mnist=0.0018 fashion=0.0035 conn=6.7 patches=0.46 edge=0.0463 row_std=0.300
+
+=== VARIANCE RATIO TABLE (σ_A / σ_B) ===
+metric         σ_A         σ_B         σ_A/σ_B     
+mnist_acc      0.3669      0.0018      199.02      
+fashion_acc    0.3294      0.0035      94.21       
+avg_connections11.30       6.71        1.69        
+avg_patches    0.578       0.456       1.27        
+edge_frac      0.1232      0.0463      2.66        
+row_std        0.4557      0.3001      1.52        
+
+Interpretation:
+  σ_A/σ_B >> 1 → mix-pressure drives speciation in that metric beyond isolated drift.
+  σ_A/σ_B ≈ 1   → the metric's apparent divergence is mostly drift, not task-driven.
+
+sanitize stats: dangling_drops=0 cycle_breaks=60 late=0

@@ -1,0 +1,145 @@
+---
+layout: default
+title: Group G Journal
+nav_order: 20
+---
+
+# Group G — Journal
+
+## 2026-05-18 — opening
+
+After Group F killed the "online learning" framing, the user redirected to a question that has been hovering across all prior streams but never been cleanly tested: *does mix-pressure cause speciation per se?* Across Group A (5-niche MNIST/Fashion ratio sweep), Group C C8 (4 pure-task niches + mixed), and Phase D (per-niche depth response), we've observed niches with different data distributions producing different architectures — but never with a "same-data, 5 isolated populations" control. So the apparent speciation could be amplified random drift in isolated niches rather than task-driven divergence.
+
+The user's framing — does evolutionary pressure create *networkae mnistia* and *networkae fashionmnistia*, and can we build a neural ecosystem with routing — defines Group G as a three-experiment battery: G1 the null test, G2 the deeper characterization, G3 the practical payoff.
+
+## 2026-05-18 — G1: yes, mix-pressure creates speciation per se
+
+Two-condition experiment, both starting from the same 30-individual 64-patch seed population. 150K steps per niche.
+
+- **A (varied)**: 5 niches at ratios [100/0, 75/25, 50/50, 25/75, 0/100] (MNIST/Fashion).
+- **B (uniform control)**: 5 niches all at 50/50, otherwise identical.
+
+After training, evaluate each niche's best individual on the held-out MNIST and Fashion test sets, plus patch-geometry stats over the full population.
+
+### The varied condition produced dramatic specialization
+
+| niche | MNIST | Fashion | conn | patches | edge_frac |
+|-------|------:|--------:|-----:|--------:|----------:|
+| 100/0 | 93.07% | **0.0%** | 1330 | 65.5 | 0.707 |
+| 75/25 | 92.26% | 80.33% | 1303 | 64.1 | 0.704 |
+| 50/50 | 91.37% | 82.09% | 1310 | 64.5 | 0.665 |
+| 25/75 | 90.01% | 82.94% | 1325 | 65.3 | 0.701 |
+| 0/100 | **0.0%** | 83.85% | 1303 | 64.1 | **1.000** |
+
+The pure-task niches (100/0, 0/100) score zero on the task they never saw — they're literally unable to classify Fashion (or MNIST) because the output classes for the unseen task are in a label range they never received gradient signal for. Mixed niches sit smoothly in between.
+
+### The uniform control produced near-zero divergence
+
+| niche | MNIST | Fashion | conn | patches | edge_frac |
+|-------|------:|--------:|-----:|--------:|----------:|
+| u50/50-0 | 91.40% | 81.76% | 1306 | 64.3 | 0.791 |
+| u50/50-1 | 91.91% | 81.05% | 1318 | 64.9 | 0.723 |
+| u50/50-2 | 91.52% | 81.91% | 1315 | 65.4 | 0.690 |
+| u50/50-3 | 91.43% | 82.03% | 1321 | 65.1 | 0.693 |
+| u50/50-4 | 91.63% | 81.89% | 1304 | 64.2 | 0.653 |
+
+Five isolated populations on identical 50/50 data converge to functionally identical networks: MNIST acc std 0.18%, Fashion acc std 0.35%. The connection count and patch count vary in a narrow ±20-connection / ±1-patch band — pure drift, with no task-driven structure to amplify.
+
+### Variance ratios
+
+| metric          | σ_A      | σ_B      | σ_A/σ_B |
+|-----------------|---------:|---------:|--------:|
+| MNIST accuracy  | 0.3669   | 0.0018   | **199** |
+| Fashion accuracy| 0.3294   | 0.0035   | **94**  |
+| avg connections | 11.30    | 6.71     | 1.69    |
+| avg patches     | 0.58     | 0.46     | 1.27    |
+| edge_frac       | 0.123    | 0.046    | 2.66    |
+| row_std         | 0.46     | 0.30     | 1.52    |
+
+The functional metrics (task accuracy) show 100-200× ratio. The structural metrics show 1.3-2.7× — modest, but consistent with mix-pressure driving real architectural divergence on top of drift. The edge_frac 2.66× is especially clean: 100/0 sits at 0.707 (low — central-bias), 0/100 at 1.000 (high — distributed), with mixed niches in between. The same direction as Group A Exp 7-8's structural-divergence finding, and Group C C8's pure-task patch-geometry differentiation.
+
+### What this confirms
+
+- **Mix-pressure causes functional speciation by a factor of ~100×** compared to isolated-population drift. The species are not artifacts of measurement noise.
+- **Pure-task niches are genuinely specialized**: 100/0 is a *networkae mnistia* that physically cannot do Fashion (no gradient signal on those output classes), and conversely for 0/100. The biological metaphor is exact.
+- **Mixed-task niches are real intermediate forms**: 75/25 trades 0.8pp of MNIST for 80pp of Fashion compared to 100/0. The trade-off curve is smooth and monotone.
+- **Architectural divergence (connections, patches, geometry) is real but modest** — consistent with prior findings that selection drives divergence, not mutation. The dominant signal of speciation is in *what the niches learn*, not (yet) in how their topology differs.
+
+### Next: G3 — the neural ecosystem
+
+G2 (deeper characterization) is interesting but not load-bearing — G1 already settles the question. The practical payoff is G3: can we use the speciation to build an ensemble that, with the right routing, outperforms any single network on the joint task?
+
+## 2026-05-18 — G3: the ecosystem works, but routing is the hard part
+
+Trained the same 5 varied-mix specialists as G1A, then evaluated five routing strategies on the joint 20K-example MNIST+Fashion test set.
+
+### Per-specialist baselines (single specialist on joint task)
+
+| specialist | joint | MNIST | Fashion |
+|------------|------:|------:|--------:|
+| 100/0 | 46.74% | 93.49% | 0.00% |
+| 75/25 | 85.76% | 92.94% | 78.59% |
+| 50/50 | 85.76% | 89.98% | 81.55% |
+| 25/75 | 85.73% | 88.68% | 82.79% |
+| 0/100 | 41.74% | 0.00% | 83.48% |
+
+The mixed niches all converge to ~85.8% joint — same architecture, similar mix, no surprise. Pure specialists get ~half-credit because they can't classify the unseen task.
+
+### Routing strategies
+
+| strategy | joint | MNIST | Fashion |
+|----------|------:|------:|--------:|
+| **oracle (upper bound)** | **93.55%** | 96.85% | 90.24% |
+| confidence (max-softmax) | 76.41% | 90.21% | 62.60% |
+| entropy (min-entropy) | 76.68% | 90.41% | 62.96% |
+| **naive ensemble (avg softmax)** | **88.42%** | 93.48% | 83.36% |
+| masked ensemble (class-aware) | 88.42% | 93.48% | 83.36% |
+
+### Three findings
+
+1. **Naive ensemble works: +2.66pp over the best single specialist**. 88.42% joint vs 85.76% from any mixed specialist alone. The "neural ecosystem" framing is real: collectively the specialists outperform any one of them, including a network trained directly on the joint mix.
+
+2. **The oracle ceiling is +7.79pp above the best single specialist**. There's a 5pp headroom between naive ensemble and oracle. A smart router would capture some of that.
+
+3. **Confidence-based routing fails badly — worse than every single specialist** (76.4% vs the worst mixed specialist's 85.7%). Failure mode is striking: the 100/0 specialist was chosen for 2973 of the 10000 Fashion images. The pure-task specialists are massively *overconfident* on out-of-distribution inputs.
+
+### Why confidence routing fails
+
+The 100/0 specialist has never seen a Fashion shoe, but when shown one it confidently outputs (say) "this is a digit 1 with 92% probability." Its max-softmax probability is HIGH even when its prediction is completely wrong, because it doesn't know what it doesn't know. Confidence routing trusts that high probability.
+
+Conventional ML calibration (deep nets are overconfident) is part of it, but the bigger effect is *training-distribution overconfidence*: a network trained only on digits has never been told to "abstain" on non-digits, so it casts every input as a digit. The softmax probability over its training classes can be arbitrarily peaked.
+
+### Why naive ensemble works despite that
+
+Averaging softmaxes is robust to confident wrong votes when the *right* vote is concentrated. For a Fashion shoe:
+- 100/0 says "digit 1: 0.92, digit 0..9: rest" — its top class probability is 0.92, but it's on the wrong class.
+- 0/100 says "Coat: 0.83, other Fashion: rest" — 0.83 on the right class.
+- Mixed specialists distribute mass between the digit and Fashion possibilities.
+
+Averaged softmax: the WRONG class ("digit 1") gets a mean probability of (0.92 + 0 + 0 + 0 + 0)/5 = 0.184. The RIGHT class ("Coat") gets (~0 + ~0 + ~0.1 + ~0.4 + 0.83)/5 ≈ 0.27. Argmax picks Coat. The naive average implicitly weighs the *consensus*, not the loudest individual vote.
+
+This generalizes: ensemble averaging is robust against minority overconfidence, while pick-the-most-confident routing is fragile to it.
+
+### Confidence-routing diagnostic — who gets picked?
+
+| specialist | total | from MNIST | from Fashion |
+|------------|------:|-----------:|-------------:|
+| 100/0 | 7285 | 4312 | 2973 |
+| 75/25 | 5124 | 3819 | 1305 |
+| 50/50 | 2271 | 1051 | 1220 |
+| 25/75 | 2438 | 308 | 2130 |
+| 0/100 | 2882 | 510 | 2372 |
+
+If routing were oracle-like, 100/0 would be picked for ~10000 MNIST and ~0 Fashion. Instead it gets 4312 MNIST (43% of MNIST queries) and 2973 Fashion (30% of Fashion queries). The 0/100 specialist is picked for only 510 MNIST (5% — correct) and 2372 Fashion (24% — should be ~50%). Confidence routing is *systematically biased toward the pure-task specialists*, especially 100/0, because pure-task training produces sharper softmax distributions on average.
+
+### What this means for the neural ecosystem
+
+The "different mix → different species" half of the user's question: **fully confirmed**. The ecosystem is real and naive averaging extracts +2.7pp over any single network.
+
+The "routing to the right lottery ticket" half: **partially answered**. Naive ensemble exploits speciation without an explicit router; smart routing fails due to overconfidence. The 5pp oracle gap is real and capturable with better routing — likely requires either (a) per-specialist confidence calibration, (b) a learned router (small classifier that predicts which specialist will win on a given input), or (c) using ensemble disagreement as a routing signal (route to the specialist when others disagree).
+
+### What's next: G4 candidates (closing the oracle gap)
+
+1. **Learned router**: train a small classifier on a held-out validation set that, given an input, predicts which specialist will be most accurate. This is mixture-of-experts proper. Most directly attacks the oracle gap.
+2. **Calibration / temperature scaling**: per-specialist temperature parameter tuned on validation to make confidences honest. Cheap to add; would likely partially fix confidence routing.
+3. **Specialist agreement routing**: route based on which specialist's vote agrees most with the consensus of the others. Self-referential but doesn't need extra data.

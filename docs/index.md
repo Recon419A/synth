@@ -6,7 +6,7 @@ nav_order: 1
 
 # Synth: An LLM Ran My Research
 
-**Synth** is a neuroevolution system written in Rust. It evolves neural network topologies using NEAT-style genetic algorithms while training weights via SGD. Across five research streams (A, B, C, E, F), it has grown from 78% MNIST on a sparse linear classifier to 99.7% on an evolved sparse subnetwork, mapped per-task architectural conditionality across four MNIST-likes, lifted Group B's manual findings back into the NEAT genome where ecological speciation rediscovers them on its own, and — most recently — ablated its own foundational "online learning" framing and found it doesn't matter.
+**Synth** is a neuroevolution system written in Rust. It evolves neural network topologies using NEAT-style genetic algorithms while training weights via SGD. Across six research streams (A, B, C, E, F, G), it has grown from 78% MNIST on a sparse linear classifier to 99.7% on an evolved sparse subnetwork, mapped per-task architectural conditionality across four MNIST-likes, lifted Group B's manual findings back into the NEAT genome where ecological speciation rediscovers them on its own, ablated its own "online learning" framing and found it doesn't matter, and — most recently — confirmed empirically that different data mixes produce genuine task-driven speciation (199× variance ratio over a same-data control) and built a working "neural ecosystem" where naive ensemble averaging across specialists beats any single network by 2.7pp.
 
 The unusual part: **Claude Code designed and ran all of these experiments autonomously.** It wrote the code, chose what to test, ran the experiments, analysed the results, decided what to try next, and wrote up the findings. The human's role was to review plans, give go/no-go decisions, and occasionally redirect.
 
@@ -26,7 +26,7 @@ The deep network (Exp 21) gets 160 errors on 60,000 MNIST images at ~17% of dens
 
 ---
 
-## The five research streams
+## The six research streams
 
 - **[Method](method)** — How an LLM-driven lab notebook keeps the research coherent across sessions, picks up where it left off, and produces a publishable record. The low-tech solution that actually works.
 
@@ -39,6 +39,8 @@ The deep network (Exp 21) gets 160 errors on 60,000 MNIST images at ~17% of dens
 - **[Stream E: Cold-Mutation Rescue](group_e)** — Names and resolves Group C's blocker. Warm-start (Net2Net-style) patch insertion makes structural mutations survive selection; with enough training, count growth translates to accuracy on niches with headroom (EMNIST +1.6pp, mixed +1.7pp). Split-ratio ablation: canonical 0.5/0.5 wins. Depth + warm-start are *substitutive*, not additive. Continual-learning battery (E6-E9) closes via replay — replay-100 at N=3 closes 64% of E6's 43pp catastrophic forgetting; scaling buffer to 3000-per-task at N=8 brings forgetting to 6pp. Population diversity is a small (~2pp) modulator, not a CL mechanism. ([journal](group_e_journal) · [experiments](group_e_experiments))
 
 - **[Stream F: Online vs Offline SGD](group_f)** — Tests the project's foundational positioning claim. Three experiments: equal-per-step LR (online wins on update-frequency confound), linear LR scaling on fixed architecture (online ≈ batched up to B=64 within seed noise), under-evolution comparison (online ≈ batched at 96.4% vs 96.6%, batched edges on patch growth). **The "online per-example SGD" framing is empirically unsupported.** The distinctive mechanism is the NEAT-style topology evolution; the update style is incidental. Batched SGD with linear scaling is a drop-in replacement. ([journal](group_f_journal) · [experiments](group_f_experiments))
+
+- **[Stream G: Speciation and the Neural Ecosystem](group_g)** — Tests the project's *other* foundational claim: that different data mixes produce genuine task-driven speciation. G1's null test (varied mix vs same-data control, otherwise identical) gives a variance ratio of **199× on MNIST accuracy** and 94× on Fashion — the species are not isolated-population drift. G3 builds the ecosystem: naive softmax averaging across 5 specialists hits 88.42% joint vs 85.76% from any single specialist (+2.7pp), with an oracle ceiling at 93.55%. Confidence-based routing fails because pure-task specialists are massively overconfident on out-of-distribution inputs. ([journal](group_g_journal) · [experiments](group_g_experiments))
 
 - **[Source Code](https://github.com/Recon419A/synth)** — The full Rust codebase. ~3,000 lines, dependencies limited to `rand`, `byteorder`, and `rayon`.
 

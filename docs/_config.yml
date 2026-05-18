@@ -1,9 +1,9 @@
 title: "Synth: LLM-Driven Neuroevolution Research"
-description: "Five research streams designed and run by Claude Code, guided by nothing more than a lab notebook."
+description: "Six research streams designed and run by Claude Code, guided by nothing more than a lab notebook."
 theme: minima
 baseurl: "/synth"
 
-# Top-nav links: home + method + the five research streams + performance.
+# Top-nav links: home + method + the six research streams + performance.
 # Each stream's landing page links out to its journal and experiments;
 # those are not in the top nav to keep it from sprawling.
 header_pages:
@@ -14,4 +14,5 @@ header_pages:
   - group_c.md
   - group_e.md
   - group_f.md
+  - group_g.md
   - performance.md
