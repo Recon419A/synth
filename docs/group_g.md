@@ -150,9 +150,18 @@ G5 adds per-species "class diet" tracking. Each **frozen** species suppresses it
 |-----------|----------------:|---------------:|------------------:|
 | G4 (adaptive) | 80% | 72% | 0 (both pops became generalists) |
 | G4b v2 (frozen + spawn) | 70% | 66% | 1 |
-| **G5 v2 (frozen + diet + spawn)** | **70%** | **75-81%** | **2** |
+| **G5 v2 (frozen + diet + spawn)** | **88%** | **79.5%** | **2** |
 
-Phase C settled at 75-87% rolling accuracy with KMNIST climbing to 75-81% — an 11-15pp improvement over G4b v2's plateau. The ecosystem is now **compositional**: multiple species can co-emerge in response to distinct stress events, sharing ancestral lineage but training under different selection pressures.
+Final per-species accuracies (run completed at step 200K):
+
+| species | parent | M acc | F acc | K acc |
+|---------|--------|------:|------:|------:|
+| mnist (frozen) | — | 91.7% | 0% | 0% |
+| fashion (frozen) | — | 0% | 83.7% | 0% |
+| species2 | mnist | 62.4% | 57.2% | **72.8%** |
+| species3 | mnist | 62.7% | 56.2% | **70.9%** |
+
+Phase C ensemble: 88% rolling, M=89%, F=82%, **K=79.5%** — a **+13.5pp improvement** on KMNIST over G4b v2's 66% plateau. The ecosystem is now **compositional**: multiple species can co-emerge in response to distinct stress events, sharing ancestral lineage (both spawned from MNIST parent) but training under different selection pressures and converging to similar KMNIST specializations through parallel evolution.
 
 ## What Group G establishes
 

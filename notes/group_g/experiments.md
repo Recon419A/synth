@@ -240,7 +240,16 @@ G4b v2's mechanics plus: each **frozen** species suppresses its softmax outputs 
 
 Phase C settled at 75-87% rolling accuracy with **KMNIST climbing to 75-81%** — an 11-15pp improvement over G4b v2's plateau.
 
-(Final per-species accuracies pending run completion — run was at step 125K of 200K when this writeup was made. Phase C dynamics had stabilized.)
+**Final per-species accuracies** (run completed at step 200K):
+
+| species | parent | M acc | F acc | K acc | conn |
+|---------|--------|------:|------:|------:|-----:|
+| mnist (frozen) | — | 91.7% | 0% | 0% | 1961 |
+| fashion (frozen) | — | 0% | 83.7% | 0% | 1954 |
+| species2 | mnist | 62.4% | 57.2% | **72.8%** | 2334 |
+| species3 | mnist | 62.7% | 56.2% | **70.9%** | 2129 |
+
+Final ensemble rolling acc: **88%**. Per-task: M=89%, F=82%, **K=79.5%** — a **+13.5pp improvement** over G4b v2 (66% K plateau).
 
 ### Comparison summary
 

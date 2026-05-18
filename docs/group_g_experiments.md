@@ -241,9 +241,18 @@ G4b v2's mechanics plus: each **frozen** species suppresses its softmax outputs 
 - **species2** at step 20,087 (~100 steps into Phase B), parent=mnist
 - **species3** at step 56,906 (~Phase B → C transition to KMNIST-heavy), parent=mnist
 
-Phase C settled at 75-87% rolling accuracy with **KMNIST climbing to 75-81%** — an 11-15pp improvement over G4b v2's plateau.
+Phase C settled at 88% rolling accuracy with **KMNIST at 79.5%** — a +13.5pp improvement over G4b v2's 66% plateau.
 
-(Final per-species accuracies pending run completion — run was at step 125K of 200K when this writeup was made. Phase C dynamics had stabilized.)
+Final per-species accuracies (run completed at step 200K):
+
+| species | parent | spawned | M acc | F acc | K acc | conn |
+|---------|--------|--------:|------:|------:|------:|-----:|
+| mnist (frozen) | — | 0 | 91.7% | 0% | 0% | 1961 |
+| fashion (frozen) | — | 0 | 0% | 83.7% | 0% | 1954 |
+| **species2** | mnist | 20,087 | 62.4% | 57.2% | **72.8%** | 2334 |
+| **species3** | mnist | 56,906 | 62.7% | 56.2% | **70.9%** | 2129 |
+
+Both new species converged to similar KMNIST specializations (~71-73%) via parallel evolution from the same parent.
 
 ### Comparison summary
 

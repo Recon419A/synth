@@ -329,3 +329,45 @@ The 5pp oracle gap from G3 (static ensemble) is now closed differently — not v
 This was a substantive battery: G1 + G3 + G4 + G4b + G5 across ~25 minutes of pre-training + ~60 minutes of online phase compute. The ecosystem framing is genuinely supported by the data.
 ---
 G5 v2 was at step 125K of 200K when this writeup was made. Phase C dynamics had stabilized (KMNIST 70-81%, rolling 75-87%, 4 species). Final run numbers added in a follow-up commit.
+
+## 2026-05-18 — G5 v2 final results
+
+Run completed at step 200000. Final per-species accuracies over lifetime:
+
+| species | parent | spawned | M acc | F acc | K acc | conn |
+|---------|--------|--------:|------:|------:|------:|-----:|
+| mnist (frozen) | — | 0 | 91.7% | 0% | 0% | 1961 |
+| fashion (frozen) | — | 0 | 0% | 83.7% | 0% | 1954 |
+| **species2** | mnist | 20,087 | 62.4% | 57.2% | **72.8%** | 2334 |
+| **species3** | mnist | 56,906 | 62.7% | 56.2% | **70.9%** | 2129 |
+
+Final ensemble Phase C (last 500 examples): rolling acc **88%**, per-task M=89%, F=82%, **K=79.5%**.
+
+**13.5pp improvement on KMNIST ensemble accuracy** over G4b v2 (66%). The diet-aware self-abstention closes most of the dilution gap from G4b's pure averaging.
+
+Two emerged species both became KMNIST-leaning generalists with similar capabilities (72.8% and 70.9% K individually). They share the same MNIST ancestor but trained on different failure buffer snapshots — yet converged to similar specializations. This is an interesting parallel-evolution result: both species filled the same "novel-task generalist" niche.
+
+### Final ecosystem summary across all G4-variant runs
+
+| condition | Phase C rolling | Phase C K | n_species | Notes |
+|-----------|----------------:|----------:|----------:|-------|
+| G4 (adaptive) | 79% | 72% | 2 (generalists) | Existing pops adapted |
+| G4b v2 (frozen + spawn) | 74% | 66% | 3 (1 new specialist) | Dilution caps K acc |
+| **G5 v2 (frozen + diet + spawn)** | **88%** | **79.5%** | **4 (2 new specialists)** | Diet suppression frees new species' votes |
+
+### The user's hypothesis, fully tested
+
+The user asked: *does evolutionary pressure caused by various tasks predominating in an environment create speciation of neuroevolution networks, and can we use that speciation to create a "neural ecosystem"?*
+
+Answer across G1, G3, G4, G4b v2, G5 v2:
+- **Speciation per se**: yes, 199× variance ratio over a same-data control (G1).
+- **Neural ecosystem**: yes, naive averaging across specialists beats any single network by 2.66pp (G3).
+- **Under temporal regime shift**: the ecosystem adapts in two complementary ways:
+  - **Adaptation** (G4): existing species become generalists via dead-time training.
+  - **Speciation** (G4b v2): new species emerge when ensemble fails sustainedly.
+- **Multi-speciation**: graded environmental pressure produces multiple speciation events (G5 v2 spawned two species at the two regime shifts).
+- **Knowledge-aware self-abstention** (G5 v2): each species suppresses outputs on classes outside its training history, letting new specialists' votes dominate on their own task.
+
+The "lottery ticket" for a novel task isn't selected from a fixed ensemble — it's **evolved into existence** by the ecological pressure of failure, and the existing species naturally cede their voting power on classes they never learned. Routing happens implicitly through the combination of dead-time pressure (which species spawn) and diet-aware suppression (which species' votes count for which classes).
+
+End of Group G. The ecosystem framing is now the project's most clearly-supported scientific claim.
