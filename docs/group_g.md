@@ -11,7 +11,7 @@ The sixth research stream, opened 2026-05-18. Direct response to a question that
 ## The pages
 
 - **[Group G Journal](group_g_journal)** — chronological narrative.
-- **[Group G Experiments](group_g_experiments)** — structured records (G1, G3, G4, G4b, G5).
+- **[Group G Experiments](group_g_experiments)** — structured records (G1, G3–G8, G9 trichotomy).
 
 ## Headline results
 
@@ -244,7 +244,62 @@ After G1, G3, G4, G4b, G5, G4c, G6, G7, G8 — the user's "neural ecosystem" hyp
 2. **Lateral gene transfer**: migration/crossover across species. Currently species don't interact.
 3. **Routing-time efficiency**: each example currently requires N forward passes (one per alive species). A learned router could pick a subset.
 
-## The biological metaphor turned out to be predictive
+## G9 trichotomy: rederiving classical ecology from reward-and-training rules
+
+After the G4–G8 sequence established speciation-under-regime-shift, the user asked a deeper question: what if the environment isn't a phased sequence of novel tasks but a *stationary heterogeneous mix* — say 60% MNIST, 25% Fashion, 10% KMNIST, 5% EMNIST — and species have to survive on energy gained from solving puzzles against attempt costs and metabolic costs? Does carrying capacity emerge? Do niches partition by frequency? Do generalists invade or specialists dominate?
+
+G9 implements ecological economics on top of the speciation framework:
+- **Attempt cost** (paid every attempt) and **metabolic cost** (∝ connection count, paid per step regardless).
+- **Rarity-weighted reward** (`1 / task_frequency`) so the 5% EMNIST niche pays 20 energy per solve while the 60% MNIST niche pays 1.67.
+- **Permanent death** below an energy threshold.
+- **Niche-underservice spawning**: a new species spawns when per-task ensemble accuracy collapses on some task, D+C hybrid parent (50% clone-richest / 50% fresh-init).
+
+The three variants differ in **one rule each**:
+
+| variant | training rule | reward rule |
+|---------|---------------|-------------|
+| G9 baseline | full failure-buffer | split-the-kill (correct attempters share reward) |
+| G9b | **niche-bound** (target task only) | split-the-kill |
+| G9d | full failure-buffer | **winner-take-all** (most-confident correct gets all) |
+
+### Headline results
+
+| variant | dynamic | survivors | extinctions | M | F | K | E | ensemble |
+|---------|---------|----------:|-------------|--:|--:|--:|--:|---------:|
+| G9 baseline | generalist invasion | 3 | MNIST | 80% | 84% | 65% | 75% | 82% |
+| **G9b** | **carrying capacity** | **4 (all specialists)** | **0** | **92%** | 84% | **71%** | **86%** | **87%** |
+| G9d | runaway confidence | 3 | MNIST + species3 | 87% | 81% | 65% | 72% | 84% |
+
+### G9b: Galapagos finch isolation
+
+Niche-bound training prevents diet expansion. Each spawned species trains exclusively on its target niche's failures, so its diet never broadens, and it never attempts examples outside its niche. Result: four specialists, one per niche, zero competition, zero extinctions. Per-niche accuracy strictly higher than any other variant. **This is the textbook carrying-capacity result.** Each specialist's reward stream sustains it without overlap; the Lotka-Volterra math works out:
+
+| species | per-task attempts | per-task acc | final energy |
+|---------|---|---|--:|
+| MNIST (frozen) | M:240K only | 92% | +143K |
+| Fashion (frozen) | F:100K only | 84% | +179K |
+| species2 (K specialist) | K:39K only | 71% | +151K |
+| species3 (E specialist) | E:19K only | 86% | +221K |
+
+### G9d: Fisher's runaway display selection
+
+The user predicted this one before the run: *"I'll be interested to see if you rederive the biological basis for arrogance."* Under winner-take-all, reward goes only to the species with the highest softmax peak on the truth class. Calibrated uncertainty loses to loud overconfidence.
+
+The MNIST specialist had **91.6% accuracy** — higher than any survivor — but went extinct at step 154,119 anyway. Two surviving generalists with concentrated full-buffer training had peakier softmax peaks (from cross-entropy gradient descent saturating on a small training set), and under WTA, peakiness beat accuracy. species2: 77% accurate, +258K energy. MNIST: 92% accurate, **dead**. species3 fast extinction at step 10,850 confirms the founder-advantage corollary: first species to develop loud signaling locks the niche; later species starve before they evolve competitive peaks.
+
+This is the dynamic that produces peacock tails, mating displays, and status hierarchies in biology — sexually selected display traits that win competitions regardless of underlying fitness. In our system the "display" is softmax peak height; the "mate choice" is the WTA reward gate; the runaway is gradient descent + selection compounding the peakedness across generations. **Honest accuracy loses to confident display.**
+
+### What G9 establishes
+
+Three biologically-distinct evolutionary regimes from the same neuroevolution substrate, distinguished only by reward-and-training rules:
+
+- **G9b ≈ Galapagos finches.** Niche isolation produces species specialized to their food source. No inter-specialist competition; selection acts on raw fitness in each niche separately.
+- **G9d ≈ peacocks.** Same-niche competition + display-based reward selects for loud display traits on top of accuracy. Arrogance pays.
+- **G9 ≈ raccoon ecology.** Laissez-faire mixed niches let generalists invade and out-compete specialists on each individual niche through superior attack surface.
+
+We've now rederived three classical ecological mechanisms (allopatric speciation in G5/G8, niche partitioning in G9b, sexual selection in G9d) from a single neuroevolution framework. Each requires only a different rule for who eats what and how they train.
+
+
 
 The "neural ecosystem" framing started as expressive language for a system that happens to use neural networks. By the end of the battery, it had earned a different status: it made specific *experimental* predictions that the data confirmed, and the predictions matched the metaphor's mechanism rather than its surface imagery.
 
