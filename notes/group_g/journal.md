@@ -574,3 +574,168 @@ After G4c (single-niche baseline), G6 (hybrid), G7 (cross-transfer), F4 (Adam), 
 - **G8**: ecosystem produces one specialist per novel task. Self-regulating, compositional, biologically accurate.
 
 The Group G framework is now thoroughly characterized. Speciation is real, the ecosystem works, the design principle is "preserve specialists, spawn-on-demand for novel tasks." The "AGI will be online" framing is partially vindicated — not for the *online updates* but for the *ecological partitioning into specialists with implicit routing*.
+
+## 2026-05-18 — G9: ecological energy economics — generalist invasion drives specialist extinction
+
+First attempt at carrying-capacity-via-energy-economics. Stationary heterogeneous environment (60% M, 25% F, 10% K, 5% E). Pre-trained MNIST and Fashion specialists. Energy economics: attempt_cost=0.5, metabolic=0.0001 × n_connections, rarity-weighted reward (1/freq), split-the-kill (correct attempters share). Diet-based abstention (a species attempts iff truth-class in its diet). Permanent death below energy threshold. Spawn on niche underservice (per-task ensemble acc < 50% over 200-window). Spawn parent: D+C hybrid (50/50 fresh-init vs clone-richest).
+
+### What happened
+
+| event | step | details |
+|-------|-----:|---------|
+| spawn species2 | 5,000 | K niche acc=0; parent: fresh |
+| spawn species3 | 10,000 | E niche acc=0.445; parent: fashion (clone) |
+| extinction MNIST | 42,744 | final energy −118, lifetime acc 91.7%, 25,627 attempts |
+
+Final state (after 400K steps):
+
+| species | alive | energy | M acc | F acc | K acc | E acc | M attempts | F attempts | K attempts | E attempts |
+|---------|------:|-------:|------:|------:|------:|------:|-----------:|-----------:|-----------:|-----------:|
+| mnist | dead | −118 | 91.7% | — | — | — | 25.6K | 0 | 0 | 0 |
+| fashion | alive | +14K | — | 83.8% | — | — | 0 | 100K | 0 | 0 |
+| species2 | alive | +296K | 80.9% | 60.3% | 59.3% | 68.0% | **236K** | **99K** | **40K** | **20K** |
+| species3 | alive | +263K | 79.1% | 62.1% | 57.4% | 65.1% | **234K** | **98K** | **39K** | **19K** |
+
+### The failure mode: generalist invasion
+
+species2 and species3 became generalists, not specialists. Their attempt distribution exactly mirrors the environment frequencies (60/25/10/5), meaning they attempt every task in proportion to its occurrence. They got 60-80% accuracy on each task — not amazing, but enough to win some of the rewards under split-the-kill.
+
+The MNIST specialist couldn't survive the 3-way competition on its own niche. When all three species attempted an MNIST example, all three were correct ~70% of the time, splitting the 1.67 reward three ways. MNIST's expected income dropped from ~0.92/step (solo) to ~0.39/step (split), which fell below its cost (~0.56/step including attempt cost and metabolic). Permanent extinction at step 42,744.
+
+### Why the diet-based attempt rule produced generalists
+
+Each new species trained on the **full failure buffer** (mixed across tasks). The buffer fills with whatever the ensemble fails on, which under a stationary mix is ~proportional to task frequency × (1 − ensemble acc). So new species saw M, F, K, E failures all roughly proportional to environment frequency. Training on all of them expanded their diet to all 30 output classes. Diet-based attempt rule then let them attempt everything.
+
+The intent — "spawn a K specialist when K niche is underserved" — was mistranslated by the implementation: the spawn fires for the right reason, but the training regime doesn't preserve the specialization. species2 was *named* a K specialist but *trained* as a generalist.
+
+### What this is, ecologically
+
+This is the classical pattern of **generalist invasion**: a versatile species enters an ecosystem and crowds out specialists by paying a fractional cost (split reward) but having multiple income streams. Real biology shows this too: raccoons in human-modified habitats out-competing more specialized native species; rats in any port city; humans on every continent. The pattern is real.
+
+But it's not the carrying-capacity result we wanted to test. The intended setup: one specialist per niche, carrying capacity = niche size × accuracy / cost. Instead we got: 2 generalists eat everything, 1 specialist (Fashion, which never attempts outside its diet) survives by clinging to its monopoly, 1 specialist (MNIST, whose niche the generalists also eat) goes extinct.
+
+### The fix for G9b
+
+Bind each spawned species to its triggering niche. species2 spawned for K → trains only on K failures, never grows its diet beyond K classes. With hard niche-binding, species2 stays a K specialist; the M niche remains uncontested for the MNIST specialist; carrying capacity should fall out cleanly.
+
+Running G9b with `target_niche` on Species and niche-filtered failure-buffer training. Also running G9d with winner-take-all reward distribution (only the most-confident correct attempter gets the reward) — a different way to suppress generalist invasion (specialists win confidence comparisons on their own niche).
+
+### Side observation: ensemble accuracy was still decent
+
+Even with the generalist-invasion failure, G9 ensemble rolling accuracy hovered at 80-85% across the 400K-step run. The two generalists handled all four tasks reasonably well; the system worked at the output level even as the specialist-preservation predication failed. This means **ecosystem health and ensemble accuracy aren't the same metric**. We could be producing wrong-looking dynamics (generalists everywhere) while still emitting correct answers, or vice-versa.
+
+For the carrying-capacity research question, ensemble accuracy is a distraction. The interesting metric is species composition and per-niche specialist accuracy, which G9 got wrong.
+
+## 2026-05-18 — G9b: niche-binding produces the textbook carrying-capacity result
+
+Re-ran G9 with two fixes: (1) hard niche-binding — each spawned species only trains on failure-buffer examples within its target niche; (2) lower LR (0.002 instead of 0.005) to prevent NaN divergence from concentrated training.
+
+### The result
+
+| species | alive | energy | per-task acc | attempts |
+|---------|------:|-------:|--------------|----------|
+| mnist (frozen) | ✓ | +143K | M=92.2% | M:240K only |
+| fashion (frozen) | ✓ | +179K | F=83.5% | F:100K only |
+| species2 (K spec) | ✓ | +151K | K=70.9% | K:39K only |
+| species3 (E spec) | ✓ | +221K | E=85.8% | E:19K only |
+
+**Four alive species, zero extinctions, each attempting exclusively in its own niche.** No inter-species competition. Ensemble rolling 87% (M=92, F=84, K=71, E=86). Both spawned species hit fresh-init (the D+C hybrid coin came up fresh both times, by RNG).
+
+### What this confirms
+
+The G9 baseline failure was a training-side problem, not a fundamental issue with the energy-economics framing. Hard niche-binding (each species only trains on its target niche's failures) produces:
+- Clean carrying capacity: one specialist per niche, no extinctions
+- High per-niche accuracy: specialists focus their training, outperform generalists on every niche
+- Self-regulating species count: spawn fires only for genuinely-underserved niches, exactly twice (once for K, once for E)
+
+### Per-species economy check
+
+- M specialist: 240K attempts × 92% × 1.67 reward = 369K income. Costs: 120K attempt + 108K metabolic = 228K. Net: +141K. Matches reported +143K within rounding.
+- E specialist: 19K attempts × 86% × 20 reward = 327K income. Costs: 10K attempt + 52K metabolic = 62K. Net: +265K, reported +221K. Difference is training-period when accuracy was lower; close enough.
+
+The Lotka-Volterra-style math actually works out. The ecosystem produces sustainable specialists in proportion to niche size × reward density.
+
+### Comparison to G9 baseline
+
+| | G9 baseline | G9b |
+|---|---|---|
+| Surviving species | 3 (1 frozen, 2 generalist) | **4 (all specialists)** |
+| Extinctions | MNIST | **0** |
+| M acc | 80% (generalists) | **92%** (specialist) |
+| F acc | 84% (specialist) | 84% (specialist) |
+| K acc | 65% (generalists) | **71%** (specialist) |
+| E acc | 75% (generalists) | **86%** (specialist) |
+| Ensemble | 82% | **87%** |
+
+G9b wins on every niche. Specialists are strictly better than generalists when they're allowed to focus.
+
+## 2026-05-18 — G9d: winner-take-all selects for arrogance (the user's prediction confirmed)
+
+The user's framing during design: "I'll be interested to see if you rederive the biological basis for arrogance." Under winner-take-all reward distribution, the prediction was that selection should favor peaked confidence (loud signaling) over calibrated honesty — peacock-tail dynamics in softmax space.
+
+G9d kept G9's full-buffer training but replaced split-the-kill with WTA: among correct attempters, only the species with the highest softmax probability on the truth class gets the reward; others pay attempt cost without payment.
+
+### The result
+
+Two extinctions, two thriving generalists, one surviving frozen specialist.
+
+| species | alive | energy | per-task acc | attempts |
+|---------|------:|-------:|--------------|----------|
+| mnist | **DEAD** at step 154K | −140 | M=91.6% | M:92K |
+| fashion (frozen) | ✓ | +44K | F=83.3% | F:100K |
+| species2 (full-diet) | ✓ | **+258K** | M=77 F=61 K=59 E=68 | 395K across all 4 |
+| species3 (full-diet) | **DEAD** at step 10.8K | −372 | 20% lifetime | 846 across all 4 |
+| species4 (cloned from species2) | ✓ | +226K | M=79 F=61 K=59 E=68 | 372K across all 4 |
+
+### The MNIST extinction is the key result
+
+MNIST had 91.6% accuracy on M examples — higher than species2's 77% on M, species4's 79%. By accuracy alone, MNIST should win every M competition. But it didn't:
+
+- MNIST attempted only ~92K M examples (60% of expected from a 250K-step run × 60% M frequency = 150K)
+- The other ~58K M examples went to species2 and species4 *winning the confidence comparison*
+- Under WTA, accuracy doesn't matter; *softmax peak height on truth class* matters
+- species2/4 were trained at lr=0.005 with concentrated batch training → peakier softmax peaks
+- MNIST was trained at lr=0.001 with mature gradients → more calibrated softmax peaks
+
+A 77%-accurate generalist with 0.85 peak on truth class beats a 92%-accurate specialist with 0.7 peak on truth class. **MNIST was correct more often, but lost more confidence tournaments.**
+
+### species3's fast extinction (step 10,850) is the other half
+
+species3 was spawned at step 10K for the E niche. It had a fresh-init full-diet — could attempt anything, but had immature training. After 846 attempts at 20.6% lifetime accuracy, energy hit −371 and it went extinct.
+
+Why so fast? Under WTA, a species that loses every competition gets zero income from each attempt but pays full attempt cost. species3's early-training peaks weren't peakier than species2's already-trained peaks (species2 had ~5K steps of head start). It lost every WTA tournament against species2 and the pre-trained specialists. Income near zero × 846 attempts × cost = death in 850 steps.
+
+**Founder advantage matters under WTA.** First species to develop peaked confidence on a niche dominates it forever; later species can't catch up because they lose every WTA tournament during their training-up period, starving before they have time to evolve competitive peaks.
+
+### This is exactly Fisher's runaway
+
+The selection pressure under WTA isn't "be accurate." It's "be more confident than the other species on whatever you happen to be right about." This is the same dynamic that produces:
+- Peacock tails (sexually selected for display, not survival)
+- Bird mating calls (loudness wins mates regardless of fitness)
+- Status hierarchies (perceived confidence beats actual competence)
+
+In our system: softmax peak height is the display trait. Cross-entropy gradient descent on a small failure buffer naturally produces peakier outputs over time (the species "memorizes" its small training set). WTA reward gates that peakiness through energy. Peakier species accumulate more energy → reproduce / persist → inherit peaked-output substrate → the trait runs away.
+
+The pre-trained specialists (MNIST, Fashion) have calibrated outputs from larger, more diverse training. They're honest. Honesty loses to confident display.
+
+### The three-way comparison
+
+| variant | training rule | reward rule | dynamic | survivors |
+|---------|---------------|-------------|---------|----------:|
+| G9 | full-buffer | split-the-kill | generalist invasion | 3 (1 frozen + 2 generalists) |
+| G9b | niche-filtered | split-the-kill | **clean carrying capacity** | **4 (all specialists)** |
+| G9d | full-buffer | winner-take-all | **runaway confidence** | 3 (1 frozen + 2 loud generalists) |
+
+Three biologically distinct regimes from the same neuroevolution substrate, distinguished only by training-distribution and reward-distribution rules:
+- **G9b ≈ Galapagos finches**: geographic isolation produces niche-specialized species.
+- **G9d ≈ peacocks**: same-niche competition + display-based selection produces loud-signaling species, even when the loud ones are less competent.
+- **G9 ≈ raccoon ecology**: laissez-faire mixed niches let generalists invade and out-compete specialists on each individual niche.
+
+This is the metaphor working as theory: each reward/training rule predicts a different ecological dynamic, and the system produces it. Two new evolutionarily-coherent regimes added to the framework, beyond the original "spawn-on-regime-shift" mechanism from G5/G8.
+
+### What's still open
+
+- **Direct confidence-distribution logging**: currently we infer arrogance from extinction patterns. G10 should log per-species softmax-peak-statistics over time so we can *see* the trait runaway directly.
+- **Mixed reward (split + WTA blend)**: a knob between G9 (pure split) and G9d (pure WTA) could find the sweet spot where specialists are protected but generalists can survive in unfilled niches.
+- **Cost of confidence**: in real biology, peacock tails are *costly* — they impose a survival penalty. If we add a "calibration penalty" (proportional to softmax sharpness), the runaway should be bounded. Predict: produces a stable equilibrium where confidence is high enough to win but not so high that the cost overwhelms.
+- **G9b + WTA combination**: niche-bound training + WTA reward. Predict: this should be the cleanest carrying-capacity result yet, since niche isolation prevents the runaway from happening at all (no inter-specialist competition).

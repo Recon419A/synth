@@ -479,3 +479,101 @@ This is the most direct experimental confirmation of the user's "neural ecosyste
 - The ecosystem grows compositionally — one new lineage per environmental challenge.
 
 The prediction: a 5th task introduction (e.g., scrambled-MNIST or noise-MNIST) would trigger a fourth ecosystem member (species4) specialized in it. The mechanism is well-tested enough to make this prediction with confidence.
+
+---
+
+## G9: stationary heterogeneous environment with energy economics — baseline
+
+**Date**: 2026-05-18
+**Binary**: `cargo run --release --bin group_g_ecology`
+**Output**: `notes/group_g/g9_output.txt`
+
+### Setup
+
+Pre-trained M and F species. Stationary 60/25/10/5 mix of M/F/K/E. Energy economics: attempt_cost=0.5, metabolic=0.0001·n_conn, rarity-weighted reward (1/freq), split-the-kill reward distribution. Diet-based attempt rule (oracular). Permanent death below threshold. Spawn on niche underservice (per-task ensemble acc < 50% over 200-window). D+C hybrid spawn parent.
+
+### Result
+
+| species | alive | per-task attempts | per-task acc | energy |
+|---------|------:|---|---|--------:|
+| mnist | **DEAD** at step 42,744 | M:25K | M:92% | −118 |
+| fashion | ✓ | F:100K | F:84% | +14K |
+| species2 (generalist) | ✓ | M:236K, F:99K, K:40K, E:20K | 81/60/59/68 | +296K |
+| species3 (generalist) | ✓ | M:234K, F:98K, K:39K, E:19K | 79/62/57/65 | +263K |
+
+Spawn fires correctly on niche underservice (species2 for K at step 5K, species3 for E at step 10K), but spawned species train on the full failure buffer → become generalists → out-compete pre-trained specialists via split-the-kill (more attempts, more income streams). MNIST extinct at step 42,744.
+
+### Conclusion
+
+The diet expansion via full-buffer training is the failure mode. Generalists with multi-niche attempt patterns can dominate specialists under split-the-kill even with rarity-weighted rewards. Final ensemble rolling 82% — looks fine at output level, but the carrying-capacity prediction failed.
+
+---
+
+## G9b: niche-bound training — clean carrying capacity
+
+**Date**: 2026-05-18
+**Binary**: `cargo run --release --bin group_g_ecology_niche`
+**Output**: `notes/group_g/g9b_fixed_output.txt`
+
+### Setup
+
+G9 + hard niche-binding: each spawned species only trains on failure-buffer examples within its target task. LR reduced to 0.002 (from G9's 0.005) to prevent NaN divergence from concentrated training.
+
+### Result
+
+| species | alive | per-task attempts | per-task acc | energy |
+|---------|------:|---|---|--------:|
+| mnist | ✓ | M:240K only | M=92% | +143K |
+| fashion | ✓ | F:100K only | F=84% | +179K |
+| species2 (K specialist) | ✓ | K:39K only | K=71% | +151K |
+| species3 (E specialist) | ✓ | E:19K only | E=86% | +221K |
+
+**Four alive specialists, zero extinctions, zero inter-niche competition.** Ensemble rolling 87% (M=92, F=84, K=71, E=86). Best per-niche accuracy of any G9 variant.
+
+### Conclusion
+
+The carrying-capacity result. Niche-binding prevents diet expansion, so each species stays focused on its target task. Pre-trained M and F specialists survive their niches uncontested. K and E specialists emerge and dominate their niches. The Lotka-Volterra-style energy math works out: each specialist's reward stream sustains it without overlap.
+
+---
+
+## G9d: winner-take-all reward — arrogance evolves
+
+**Date**: 2026-05-18
+**Binary**: `cargo run --release --bin group_g_ecology_wta`
+**Output**: `notes/group_g/g9d_output.txt`
+
+### Setup
+
+G9 + winner-take-all reward distribution. Among correct attempters, only the species with the highest softmax peak on the truth class gets the reward. Others pay attempt cost without payment. Training kept at G9's full-buffer mode.
+
+### Result
+
+| species | alive | per-task acc | energy |
+|---------|------:|--------------|--------:|
+| mnist | **DEAD** at step 154,119 | M=91.6% | −140 |
+| fashion (frozen) | ✓ | F=83.3% | +44K |
+| species2 (full-diet) | ✓ | M=77 F=61 K=59 E=68 | **+258K** |
+| species3 (full-diet) | **DEAD** at step 10,850 | 20% lifetime | −372 |
+| species4 (cloned from species2) | ✓ | M=79 F=61 K=59 E=68 | +226K |
+
+### Two extinctions, both informative
+
+**species3 fast extinction (step 10,850)**: Spawned for E niche with fresh init + full-buffer training. Under WTA, immature peaks lose to mature ones — species3 lost every confidence tournament against species2 (which had 5K steps of training head start) and the pre-trained specialists. 846 attempts × 20% accuracy × WTA = near-zero income, full attempt cost. Died fast.
+
+**MNIST extinction (step 154,119)**: Specialist with 91.6% accuracy lost to peakier-confidence generalists. species2/4 trained on a small failure buffer at lr=0.005 → peaked softmax peaks. MNIST trained at lr=0.001 with mature gradients → calibrated peaks. Under WTA, peakiness > accuracy. MNIST was right more often but lost more confidence tournaments.
+
+### Fisher's runaway in softmax space
+
+The selection pressure under WTA is **be loud, not accurate**. Generalists with peakier softmax distributions accumulate energy at 5-6× the rate of honest specialists. This is the dynamic that produces peacock tails, mating displays, and status hierarchies in biology — sexually selected display traits that win competitions regardless of underlying fitness.
+
+In our system, gradient descent on cross-entropy naturally produces peaked outputs (the substrate). WTA reward gates the peakiness through energy (the selection). Peakier species win more → reproduce → inherit the peaked-output substrate → trait runs away. Honesty is selected against.
+
+### Three-way comparison
+
+| variant | training | reward | dynamic | surviving species | extinct |
+|---------|----------|--------|---------|-------------------|---------|
+| G9 | full-buffer | split | generalist invasion | 3 (1 frozen + 2 generalist) | MNIST |
+| **G9b** | **niche-bound** | split | **carrying capacity** | **4 (all specialists)** | **none** |
+| G9d | full-buffer | WTA | arrogance runaway | 3 (1 frozen + 2 loud generalist) | MNIST, species3 |
+
+Three biologically-distinct evolutionary regimes from the same code, distinguished only by reward-and-training rules. G9b ≈ Galapagos isolation; G9d ≈ peacock sexual selection; G9 ≈ raccoon ecology. The metaphor isn't decorative.

@@ -1,0 +1,42 @@
+warning: function `task_of_label` is never used
+   --> src/bin/group_g_ecology_niche.rs:139:4
+    |
+139 | fn task_of_label(joint_label: usize) -> usize {
+    |    ^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `synth` (bin "group_g_ecology_niche") generated 1 warning
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+     Running `target/release/group_g_ecology_niche`
+=== Group G / G9: Ecological energy economics ===
+ENV: 60%M / 25%F / 10%K / 5%E. Online steps: 400000.
+Energy: init=200, attempt_cost=0.5, metabolic_per_conn=0.0001, reward_K=1.
+Reward per solve = 1 / task_frequency: M=1.67, F=4.00, K=10.00, E=20.00
+
+Loading data...
+  emnist filtered to 0-9: 24000 examples
+
+--- pre-training mnist (task M offset 0) ---
+  step  25000 best_fit=0.8733
+  step  50000 best_fit=0.9089
+  step  75000 best_fit=0.9243
+  step 100000 best_fit=0.9334
+
+--- pre-training fashion (task F offset 10) ---
+  step  25000 best_fit=0.8537
+  step  50000 best_fit=0.8174
+  step  75000 best_fit=0.8513
+  step 100000 best_fit=0.8477
+
+=== ONLINE PHASE (energy economics) ===
+  [step 5000] *** SPAWN 'species2' (parent: fresh) — niche 'K' acc=0.000 (200 window)
+  step   10000 roll=0.796 per_task=[M=0.93 F=0.80 K=0.56 E=0.00] fb=1000 species=[mnistF(+3704), fashionF(+4653), species2v(+1952)]
+  [step 10000] *** SPAWN 'species3' (parent: fresh) — niche 'E' acc=0.000 (200 window)
+  step   20000 roll=0.852 per_task=[M=0.92 F=0.87 K=0.67 E=0.81] fb=1000 species=[mnistF(+7333), fashionF(+9070), species2v(+5389), species3v(+5573)]
+  step   30000 roll=0.858 per_task=[M=0.91 F=0.81 K=0.68 E=0.76] fb=1000 species=[mnistF(+10874), fashionF(+13685), species2v(+9071), species3v(+10934)]
+  step   40000 roll=0.874 per_task=[M=0.90 F=0.86 K=0.68 E=0.82] fb=1000 species=[mnistF(+14451), fashionF(+18371), species2v(+12387), species3v(+15883)]
+
+thread '<unnamed>' (200129) panicked at src/population/individual.rs:48:49:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
