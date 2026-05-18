@@ -1,0 +1,170 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.02s
+     Running `target/release/group_e_buffer_sweep`
+=== Group E / E9: Replay buffer size sweep at N=8 ===
+STEPS_PER_TASK=300000 SEED_PATCHES=128
+
+Loading MNIST...
+  train=50000 test=10000 (split fraction 0.8333333)
+
+=== Replay buffer = 100 examples/task (N_TASKS=8) ===
+  task 0 step  150000 lr=0.0275 best_fit=0.9595
+  task 0 step  300000 lr=0.0050 best_fit=0.9734
+  after task 0: partial_avg[0..=0]=0.965  task0_drop=0.000
+  task 1 step  150000 lr=0.0275 best_fit=0.9619
+  task 1 step  300000 lr=0.0050 best_fit=0.9675
+  after task 1: partial_avg[0..=1]=0.865  task0_drop=0.176
+  task 2 step  150000 lr=0.0275 best_fit=0.9746
+  task 2 step  300000 lr=0.0050 best_fit=0.9830
+  after task 2: partial_avg[0..=2]=0.801  task0_drop=0.259
+  task 3 step  150000 lr=0.0275 best_fit=0.9692
+  task 3 step  300000 lr=0.0050 best_fit=0.9655
+  after task 3: partial_avg[0..=3]=0.746  task0_drop=0.314
+  task 4 step  150000 lr=0.0275 best_fit=0.9705
+  task 4 step  300000 lr=0.0050 best_fit=0.9868
+  after task 4: partial_avg[0..=4]=0.719  task0_drop=0.304
+  task 5 step  150000 lr=0.0275 best_fit=0.9817
+  task 5 step  300000 lr=0.0050 best_fit=0.9836
+  after task 5: partial_avg[0..=5]=0.694  task0_drop=0.331
+  task 6 step  150000 lr=0.0275 best_fit=0.9749
+  task 6 step  300000 lr=0.0050 best_fit=0.9865
+  after task 6: partial_avg[0..=6]=0.667  task0_drop=0.379
+  task 7 step  150000 lr=0.0275 best_fit=0.9724
+  task 7 step  300000 lr=0.0050 best_fit=0.9835
+  after task 7: partial_avg[0..=7]=0.644  task0_drop=0.361
+
+=== Replay buffer = 300 examples/task (N_TASKS=8) ===
+  task 0 step  150000 lr=0.0275 best_fit=0.9590
+  task 0 step  300000 lr=0.0050 best_fit=0.9795
+  after task 0: partial_avg[0..=0]=0.970  task0_drop=0.000
+  task 1 step  150000 lr=0.0275 best_fit=0.9698
+  task 1 step  300000 lr=0.0050 best_fit=0.9685
+  after task 1: partial_avg[0..=1]=0.900  task0_drop=0.113
+  task 2 step  150000 lr=0.0275 best_fit=0.9733
+  task 2 step  300000 lr=0.0050 best_fit=0.9809
+  after task 2: partial_avg[0..=2]=0.853  task0_drop=0.169
+  task 3 step  150000 lr=0.0275 best_fit=0.9700
+  task 3 step  300000 lr=0.0050 best_fit=0.9768
+  after task 3: partial_avg[0..=3]=0.814  task0_drop=0.206
+  task 4 step  150000 lr=0.0275 best_fit=0.9713
+  task 4 step  300000 lr=0.0050 best_fit=0.9821
+  after task 4: partial_avg[0..=4]=0.781  task0_drop=0.231
+  task 5 step  150000 lr=0.0275 best_fit=0.9788
+  task 5 step  300000 lr=0.0050 best_fit=0.9799
+  after task 5: partial_avg[0..=5]=0.760  task0_drop=0.225
+  task 6 step  150000 lr=0.0275 best_fit=0.9832
+  task 6 step  300000 lr=0.0050 best_fit=0.9860
+  after task 6: partial_avg[0..=6]=0.738  task0_drop=0.253
+  task 7 step  150000 lr=0.0275 best_fit=0.9757
+  task 7 step  300000 lr=0.0050 best_fit=0.9852
+  after task 7: partial_avg[0..=7]=0.717  task0_drop=0.272
+
+=== Replay buffer = 1000 examples/task (N_TASKS=8) ===
+  task 0 step  150000 lr=0.0275 best_fit=0.9627
+  task 0 step  300000 lr=0.0050 best_fit=0.9740
+  after task 0: partial_avg[0..=0]=0.970  task0_drop=0.000
+  task 1 step  150000 lr=0.0275 best_fit=0.9638
+  task 1 step  300000 lr=0.0050 best_fit=0.9675
+  after task 1: partial_avg[0..=1]=0.925  task0_drop=0.067
+  task 2 step  150000 lr=0.0275 best_fit=0.9700
+  task 2 step  300000 lr=0.0050 best_fit=0.9835
+  after task 2: partial_avg[0..=2]=0.893  task0_drop=0.087
+  task 3 step  150000 lr=0.0275 best_fit=0.9719
+  task 3 step  300000 lr=0.0050 best_fit=0.9755
+  after task 3: partial_avg[0..=3]=0.871  task0_drop=0.106
+  task 4 step  150000 lr=0.0275 best_fit=0.9674
+  task 4 step  300000 lr=0.0050 best_fit=0.9783
+  after task 4: partial_avg[0..=4]=0.844  task0_drop=0.128
+  task 5 step  150000 lr=0.0275 best_fit=0.9668
+  task 5 step  300000 lr=0.0050 best_fit=0.9715
+  after task 5: partial_avg[0..=5]=0.817  task0_drop=0.144
+  task 6 step  150000 lr=0.0275 best_fit=0.9533
+  task 6 step  300000 lr=0.0050 best_fit=0.9706
+  after task 6: partial_avg[0..=6]=0.793  task0_drop=0.143
+  task 7 step  150000 lr=0.0275 best_fit=0.9395
+  task 7 step  300000 lr=0.0050 best_fit=0.9568
+  after task 7: partial_avg[0..=7]=0.770  task0_drop=0.150
+
+=== Replay buffer = 3000 examples/task (N_TASKS=8) ===
+  task 0 step  150000 lr=0.0275 best_fit=0.9586
+  task 0 step  300000 lr=0.0050 best_fit=0.9673
+  after task 0: partial_avg[0..=0]=0.967  task0_drop=0.000
+  task 1 step  150000 lr=0.0275 best_fit=0.9469
+  task 1 step  300000 lr=0.0050 best_fit=0.9669
+  after task 1: partial_avg[0..=1]=0.939  task0_drop=0.033
+  task 2 step  150000 lr=0.0275 best_fit=0.9597
+  task 2 step  300000 lr=0.0050 best_fit=0.9713
+  after task 2: partial_avg[0..=2]=0.912  task0_drop=0.047
+  task 3 step  150000 lr=0.0275 best_fit=0.9530
+  task 3 step  300000 lr=0.0050 best_fit=0.9699
+  after task 3: partial_avg[0..=3]=0.888  task0_drop=0.060
+  task 4 step  150000 lr=0.0275 best_fit=0.9232
+  task 4 step  300000 lr=0.0050 best_fit=0.9433
+  after task 4: partial_avg[0..=4]=0.868  task0_drop=0.076
+  task 5 step  150000 lr=0.0275 best_fit=0.8827
+  task 5 step  300000 lr=0.0050 best_fit=0.9442
+  after task 5: partial_avg[0..=5]=0.848  task0_drop=0.091
+  task 6 step  150000 lr=0.0275 best_fit=0.8936
+  task 6 step  300000 lr=0.0050 best_fit=0.9142
+  after task 6: partial_avg[0..=6]=0.836  task0_drop=0.101
+  task 7 step  150000 lr=0.0275 best_fit=0.8746
+  task 7 step  300000 lr=0.0050 best_fit=0.8946
+  after task 7: partial_avg[0..=7]=0.826  task0_drop=0.103
+
+############### MATRICES ###############
+
+--- buffer=100/task (8 tasks) ---
+               t 0   t 1   t 2   t 3   t 4   t 5   t 6   t 7  
+  after t 0:  0.965 0.075 0.094 0.102 0.143 0.073 0.166 0.092
+  after t 1:  0.789 0.940 0.098 0.163 0.179 0.107 0.154 0.113
+  after t 2:  0.706 0.763 0.934 0.114 0.096 0.130 0.112 0.142
+  after t 3:  0.651 0.674 0.734 0.927 0.137 0.144 0.087 0.085
+  after t 4:  0.661 0.628 0.671 0.720 0.916 0.095 0.108 0.101
+  after t 5:  0.635 0.613 0.644 0.650 0.715 0.908 0.104 0.085
+  after t 6:  0.586 0.629 0.600 0.619 0.640 0.693 0.904 0.087
+  after t 7:  0.605 0.602 0.555 0.562 0.607 0.589 0.731 0.901
+  avg_final=0.6440  avg_forget=0.2804  task0_drop=0.3607
+
+--- buffer=300/task (8 tasks) ---
+               t 0   t 1   t 2   t 3   t 4   t 5   t 6   t 7  
+  after t 0:  0.970 0.089 0.077 0.092 0.085 0.124 0.083 0.079
+  after t 1:  0.857 0.943 0.099 0.091 0.090 0.052 0.086 0.119
+  after t 2:  0.801 0.825 0.933 0.116 0.103 0.084 0.106 0.095
+  after t 3:  0.765 0.774 0.796 0.921 0.132 0.104 0.143 0.116
+  after t 4:  0.739 0.738 0.757 0.770 0.903 0.096 0.106 0.142
+  after t 5:  0.745 0.705 0.735 0.715 0.766 0.896 0.120 0.090
+  after t 6:  0.717 0.701 0.694 0.678 0.738 0.749 0.888 0.180
+  after t 7:  0.698 0.673 0.677 0.663 0.707 0.697 0.749 0.876
+  avg_final=0.7175  avg_forget=0.1987  task0_drop=0.2723
+
+--- buffer=1000/task (8 tasks) ---
+               t 0   t 1   t 2   t 3   t 4   t 5   t 6   t 7  
+  after t 0:  0.970 0.067 0.085 0.146 0.139 0.138 0.101 0.108
+  after t 1:  0.903 0.946 0.084 0.155 0.120 0.112 0.103 0.093
+  after t 2:  0.883 0.863 0.931 0.171 0.144 0.090 0.082 0.100
+  after t 3:  0.864 0.847 0.851 0.923 0.152 0.096 0.089 0.108
+  after t 4:  0.843 0.819 0.826 0.835 0.895 0.094 0.116 0.135
+  after t 5:  0.827 0.803 0.794 0.806 0.798 0.875 0.130 0.133
+  after t 6:  0.828 0.771 0.776 0.780 0.767 0.780 0.848 0.137
+  after t 7:  0.821 0.766 0.757 0.753 0.747 0.753 0.761 0.804
+  avg_final=0.7702  avg_forget=0.1288  task0_drop=0.1495
+
+--- buffer=3000/task (8 tasks) ---
+               t 0   t 1   t 2   t 3   t 4   t 5   t 6   t 7  
+  after t 0:  0.967 0.086 0.092 0.095 0.160 0.093 0.083 0.098
+  after t 1:  0.934 0.945 0.088 0.112 0.145 0.116 0.090 0.105
+  after t 2:  0.919 0.895 0.920 0.153 0.194 0.123 0.087 0.114
+  after t 3:  0.907 0.874 0.873 0.898 0.147 0.105 0.102 0.085
+  after t 4:  0.891 0.861 0.862 0.852 0.872 0.132 0.083 0.135
+  after t 5:  0.876 0.850 0.843 0.840 0.835 0.846 0.152 0.124
+  after t 6:  0.866 0.842 0.826 0.837 0.826 0.821 0.834 0.112
+  after t 7:  0.864 0.838 0.827 0.823 0.826 0.812 0.808 0.808
+  avg_final=0.8257  avg_forget=0.0604  task0_drop=0.1031
+
+############### SUMMARY ###############
+buffer      avg_final     avg_forget    task0_drop    
+100         0.6440        0.2804        0.3607        
+300         0.7175        0.1987        0.2723        
+1000        0.7702        0.1288        0.1495        
+3000        0.8257        0.0604        0.1031        
+
+sanitize stats: dangling_drops=0 cycle_breaks=0 late=0 (crossover-pruned=0)

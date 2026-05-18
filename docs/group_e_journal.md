@@ -315,3 +315,90 @@ The continual-learning negative in E6 reframes the research priorities. The inte
 
 E1-E6 took about 50 minutes of wall time on M4 Pro and a total of ~3M+ training steps. Throughput allows rapid iteration. The bottleneck is design and analysis, not compute.
 
+## 2026-05-18 — E7: replay solves the catastrophic-forgetting gap
+
+Resuming after the 4-day E6 → E7 gap. Implemented a replay buffer mechanism on top of the E6 binary structure and ran the natural 4-cell comparison: pop=1 with no replay, pop=1 with 100/task buffers, pop=1 with 1000/task buffers, pop=50 (warm) with 100/task buffers. Three sequential permuted-MNIST tasks, 300K steps each, same perm seeds as E6 so condition A is a near-reproduction of E6's pop=1 baseline.
+
+The result is conclusive and reframes the CL direction.
+
+| Condition | avg final | avg forgetting | task-0 retention |
+|-----------|----------:|---------------:|-----------------:|
+| A no replay              | 52.19% | 42.98pp | 23.6% |
+| B replay=100             | 79.59% | 15.24pp | 67.8% |
+| C replay=1000            | 88.74% |  6.07pp | 87.5% |
+| D pop=50 warm + replay=100 | 81.64% | 13.65pp | 75.7% |
+
+A reproduced E6's pop=1 result within ~2pp seed noise. B with 100 examples per prior task — 0.2% of each task's training set retained — closed 64% of the forgetting gap. C with 2% retention closed essentially all of it.
+
+**The relative-effect-size story.** E6's pop-axis effect was +1.5pp final accuracy / −1pp forgetting. E7's replay-axis effect is +27.4pp final / −27.7pp forgetting. The replay axis is ~20× the population axis. The population-diversity-as-forgetting-mechanism story is dead for the foreseeable future — the mechanism worth scaling is replay.
+
+**Population is a small modulator on top of replay.** D-vs-B (same buffer, +pop) gives +2.05pp final / −1.59pp forgetting. Real but small. At the toy-CL operating point, replay alone solves the problem cleanly enough that the residual headroom is shallow.
+
+**Mechanistically.** Balanced replay over k+1 datasets makes the training objective at task k "minimize joint loss over all tasks seen so far" — joint training spread out in time. Catastrophic forgetting is what happens when SGD doesn't see prior-task data; replay is the direct cure. No surprises.
+
+### Next: scale the task count
+
+E8 is repurposed from "task-aware speciation" to "longer task sequences" — task-aware speciation only has headroom if replay fails somewhere, and the cheapest way to find where it fails is to scale task count. Plan: 5–8 sequential permuted-MNIST tasks at replay=100, pop=1 vs pop=50.
+
+## 2026-05-18 — E8: replay degrades with sequence length, population effect doesn't widen
+
+E7 left two questions open: does forgetting stay bounded as task count grows, and does the +2pp population effect get bigger at harder regimes? E8 ran the same B (pop=1, replay=100) and D (pop=50 warm, replay=100) conditions at N_TASKS ∈ {5, 8} and rolled in the E7 N=3 numbers.
+
+| N_tasks | B avg_final | B avg_forget | D avg_final | D avg_forget | D−B final | D−B forget |
+|--------:|------------:|-------------:|------------:|-------------:|----------:|-----------:|
+| 3 (E7)  | 79.59%      | 15.24pp      | 81.64%      | 13.65pp      | +2.05     | −1.59      |
+| 5       | 71.29%      | 22.52pp      | 74.04%      | 20.38pp      | +2.75     | −2.14      |
+| 8       | 65.15%      | 27.18pp      | 66.43%      | 26.69pp      | +1.28     | −0.49      |
+
+**Replay-100 is partial CL, not full CL.** Forgetting climbs roughly linearly with task count under fixed per-task buffer. By N=8, task 0 drops to ~62% (from 96.6%). The 100-example buffer is too small to keep task 0 features alive across 7 subsequent rounds of interference. Expected behavior: at task k, current task gets 1/(k+1) of training mass, prior buffers get 1/(k+1) each but stay at 100 examples — effective signal per prior task drops as task count grows.
+
+**The population effect does not widen with difficulty.** D−B is +1.28pp at N=8, smaller than at N=5 (+2.75pp). Not monotone; just noisy around 1–3pp. The "population diversity buffers forgetting" hypothesis is now twice-rejected — once at short sequence (E6) and once at long sequence (E8). Time to retire it.
+
+**Strong recency bias in the final-row matrix.** At N=8 condition D: task 7 = 90.8%, task 6 = 74.1%, task 5 = 68.3%, ..., task 0 = 60.3%. The shape of forgetting is a smooth decay from most-recent to most-distant, not a cliff. Replay provides graded preservation proportional to total remaining buffer mass.
+
+### What to test next
+
+Mechanistic question now: is the problem **buffer size** (fixable by scaling — uninteresting from a mechanism standpoint) or **compounding interference** (motivates structural CL mechanisms)? E9 holds N=8 fixed and sweeps buffer sizes. If replay=1000 brings forgetting back into the ~10pp range at N=8, the recipe is "scale buffer with task count" and the story is uninteresting from a mechanism standpoint. If replay=1000 still leaves >20pp forgetting, there's structural interference replay can't fix, and explicit mechanisms become well-motivated.
+
+## 2026-05-18 — E9: replay buffer size sweep — clean log-linear scaling
+
+E8 fork was "buffer or mechanism?" E9 holds N_TASKS=8 fixed, pop=1, sweeps buffer size 100, 300, 1000, 3000 examples per prior task. ~150s total wall time.
+
+| buffer/task | avg_final | avg_forget | task0_drop |
+|------------:|----------:|-----------:|-----------:|
+| 100         | 64.40%    | 28.04pp    | 36.07pp    |
+| 300         | 71.75%    | 19.87pp    | 27.23pp    |
+| 1000        | 77.02%    | 12.88pp    | 14.95pp    |
+| 3000        | 82.57%    |  6.04pp    | 10.31pp    |
+
+Forgetting roughly halves with each ~3× buffer increase. The scaling is clean and monotone with no diminishing-returns knee in the sampled range. At 3000-per-task buffer (24K examples total — 48% of one task's training set), forgetting drops to 6pp at N=8, comparable to E7-C (replay=1000 at N=3 → 6pp).
+
+**The mechanism question resolves negative.** There is no compounding interference at N=8 that replay can't fix; scaling buffer size linearly with task count restores low-forgetting CL. The "structural CL mechanism" line of work (task-aware speciation, EWC, parameter isolation) is unmotivated *at this scale and this task family*. Replay alone is sufficient if you're willing to pay the memory cost.
+
+**What 3000/task is actually costing.** 3000 × 8 = 24K stored examples, about half the training set. The "small buffer CL" narrative is real at low task counts (E7-B got 79% at 0.2% retention) but degrades to "store most of the data and rehearse it" as N grows.
+
+**task0_drop > avg_forget by ~7-15pp across the sweep.** Task 0 forgets more than the average because it has the most subsequent tasks interfering. Implies future CL work would benefit from asymmetric buffer weighting (more memory for older tasks) rather than uniform allocation.
+
+### Where this leaves the CL direction
+
+CL is now characterized completely on this system, on this task family:
+- Population dynamics alone: doesn't work (E6).
+- Replay-100 at N=3: works (E7).
+- Replay-100 at N=5/N=8: graceful degradation (E8).
+- Replay scaling at N=8: works at any practical operating point (E9).
+- Population + replay: small (1-3pp) modulator (E7+E8).
+
+The mechanism research question is closed. What's left is engineering: how to allocate buffer memory optimally, how to deal with truly long sequences (100+ tasks) where storing 50% of each task's data is infeasible, how the system behaves on tasks with shared structure. None is fundamentally surprising.
+
+### Decision point
+
+E7+E8+E9 is a complete battery on the CL question. Three candidate next directions pull in different directions:
+
+1. **Stay in CL, harder benchmark**: move from permuted-MNIST to Split-CIFAR or Sequential-MNIST-Variants. Tests whether the replay finding holds on tasks with non-trivial inter-task structure. Adds 1-2 hours of data-loading infrastructure.
+
+2. **Test the system's "online learning" claim directly**: compare online per-example SGD + evolutionary topology (Synth) vs offline mini-batch SGD on the same architecture. Tests whether the online framing actually buys anything. This is the foundational research question the project's positioning rests on, and as far as I can tell has not been examined rigorously.
+
+3. **Return to ecological speciation's original framing**: heterogeneous-niche setups with related (not orthogonal) data distributions. Test whether replay+ecological speciation Pareto-dominates either alone for multi-task learning.
+
+Checking in with the human at this point.
+

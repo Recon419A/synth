@@ -1,0 +1,146 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+     Running `target/release/group_e_replay_cl`
+=== Group E / E7: Replay-based continual learning ===
+N_TASKS=3 STEPS_PER_TASK=300000 SEED_PATCHES=128
+
+Loading MNIST...
+  train=50000 test=10000 (split fraction 0.8333333)
+  task 0 ready (perm seed 0)
+  task 1 ready (perm seed 58982)
+  task 2 ready (perm seed 58983)
+
+=== Condition A (pop=1 no replay): pop=1 warm=false replay=0/task ===
+  --- training on task 0 (1 dataset(s) in stream, each sampled @ 1.000) ---
+    step   60000 gen   5 lr=0.0410 best_fit=0.9324 avg_fit=0.9324
+    step  120000 gen  11 lr=0.0320 best_fit=0.9244 avg_fit=0.9244
+    step  180000 gen  17 lr=0.0230 best_fit=0.9629 avg_fit=0.9629
+    step  240000 gen  23 lr=0.0140 best_fit=0.9756 avg_fit=0.9756
+    step  300000 gen  29 lr=0.0050 best_fit=0.9660 avg_fit=0.9660
+  after task 0: acc on tasks 0..2 = [0.966, 0.085, 0.108]
+  --- training on task 1 (1 dataset(s) in stream, each sampled @ 1.000) ---
+    step   60000 gen  34 lr=0.0410 best_fit=0.9050 avg_fit=0.9050
+    step  120000 gen  40 lr=0.0320 best_fit=0.9383 avg_fit=0.9383
+    step  180000 gen  46 lr=0.0230 best_fit=0.9308 avg_fit=0.9308
+    step  240000 gen  52 lr=0.0140 best_fit=0.9425 avg_fit=0.9425
+    step  300000 gen  58 lr=0.0050 best_fit=0.9481 avg_fit=0.9481
+  after task 1: acc on tasks 0..2 = [0.474, 0.946, 0.122]
+  --- training on task 2 (1 dataset(s) in stream, each sampled @ 1.000) ---
+    step   60000 gen  63 lr=0.0410 best_fit=0.8845 avg_fit=0.8845
+    step  120000 gen  69 lr=0.0320 best_fit=0.9124 avg_fit=0.9124
+    step  180000 gen  75 lr=0.0230 best_fit=0.9293 avg_fit=0.9293
+    step  240000 gen  81 lr=0.0140 best_fit=0.9405 avg_fit=0.9405
+    step  300000 gen  87 lr=0.0050 best_fit=0.9307 avg_fit=0.9307
+  after task 2: acc on tasks 0..2 = [0.236, 0.386, 0.944]
+
+=== Condition B (pop=1 replay=100): pop=1 warm=false replay=100/task ===
+  --- training on task 0 (1 dataset(s) in stream, each sampled @ 1.000) ---
+    step   60000 gen   5 lr=0.0410 best_fit=0.9313 avg_fit=0.9313
+    step  120000 gen  11 lr=0.0320 best_fit=0.9363 avg_fit=0.9363
+    step  180000 gen  17 lr=0.0230 best_fit=0.9654 avg_fit=0.9654
+    step  240000 gen  23 lr=0.0140 best_fit=0.9590 avg_fit=0.9590
+    step  300000 gen  29 lr=0.0050 best_fit=0.9728 avg_fit=0.9728
+  after task 0: acc on tasks 0..2 = [0.965, 0.13, 0.152]
+  --- training on task 1 (2 dataset(s) in stream, each sampled @ 0.500) ---
+    step   60000 gen  34 lr=0.0410 best_fit=0.9619 avg_fit=0.9619
+    step  120000 gen  40 lr=0.0320 best_fit=0.9765 avg_fit=0.9765
+    step  180000 gen  46 lr=0.0230 best_fit=0.9731 avg_fit=0.9731
+    step  240000 gen  52 lr=0.0140 best_fit=0.9624 avg_fit=0.9624
+    step  300000 gen  58 lr=0.0050 best_fit=0.9735 avg_fit=0.9735
+  after task 1: acc on tasks 0..2 = [0.785, 0.947, 0.093]
+  --- training on task 2 (3 dataset(s) in stream, each sampled @ 0.333) ---
+    step   60000 gen  63 lr=0.0410 best_fit=0.9562 avg_fit=0.9562
+    step  120000 gen  69 lr=0.0320 best_fit=0.9652 avg_fit=0.9652
+    step  180000 gen  75 lr=0.0230 best_fit=0.9785 avg_fit=0.9785
+    step  240000 gen  81 lr=0.0140 best_fit=0.9691 avg_fit=0.9691
+    step  300000 gen  87 lr=0.0050 best_fit=0.9899 avg_fit=0.9899
+  after task 2: acc on tasks 0..2 = [0.678, 0.777, 0.933]
+
+=== Condition C (pop=1 replay=1000): pop=1 warm=false replay=1000/task ===
+  --- training on task 0 (1 dataset(s) in stream, each sampled @ 1.000) ---
+    step   60000 gen   5 lr=0.0410 best_fit=0.9520 avg_fit=0.9520
+    step  120000 gen  11 lr=0.0320 best_fit=0.9497 avg_fit=0.9497
+    step  180000 gen  17 lr=0.0230 best_fit=0.9526 avg_fit=0.9526
+    step  240000 gen  23 lr=0.0140 best_fit=0.9636 avg_fit=0.9636
+    step  300000 gen  29 lr=0.0050 best_fit=0.9672 avg_fit=0.9672
+  after task 0: acc on tasks 0..2 = [0.966, 0.1, 0.114]
+  --- training on task 1 (2 dataset(s) in stream, each sampled @ 0.500) ---
+    step   60000 gen  34 lr=0.0410 best_fit=0.9489 avg_fit=0.9489
+    step  120000 gen  40 lr=0.0320 best_fit=0.9645 avg_fit=0.9645
+    step  180000 gen  46 lr=0.0230 best_fit=0.9602 avg_fit=0.9602
+    step  240000 gen  52 lr=0.0140 best_fit=0.9694 avg_fit=0.9694
+    step  300000 gen  58 lr=0.0050 best_fit=0.9798 avg_fit=0.9798
+  after task 1: acc on tasks 0..2 = [0.885, 0.945, 0.095]
+  --- training on task 2 (3 dataset(s) in stream, each sampled @ 0.333) ---
+    step   60000 gen  63 lr=0.0410 best_fit=0.9518 avg_fit=0.9518
+    step  120000 gen  69 lr=0.0320 best_fit=0.9730 avg_fit=0.9730
+    step  180000 gen  75 lr=0.0230 best_fit=0.9678 avg_fit=0.9678
+    step  240000 gen  81 lr=0.0140 best_fit=0.9670 avg_fit=0.9670
+    step  300000 gen  87 lr=0.0050 best_fit=0.9726 avg_fit=0.9726
+  after task 2: acc on tasks 0..2 = [0.875, 0.853, 0.934]
+
+=== Condition D (pop=50 warm replay=100): pop=50 warm=true replay=100/task ===
+  --- training on task 0 (1 dataset(s) in stream, each sampled @ 1.000) ---
+    step   60000 gen   5 lr=0.0410 best_fit=0.9629 avg_fit=0.9494
+    step  120000 gen  11 lr=0.0320 best_fit=0.9663 avg_fit=0.9570
+    step  180000 gen  17 lr=0.0230 best_fit=0.9746 avg_fit=0.9681
+    step  240000 gen  23 lr=0.0140 best_fit=0.9734 avg_fit=0.9685
+    step  300000 gen  29 lr=0.0050 best_fit=0.9827 avg_fit=0.9765
+  after task 0: acc on tasks 0..2 = [0.97, 0.175, 0.117]
+  --- training on task 1 (2 dataset(s) in stream, each sampled @ 0.500) ---
+    step   60000 gen  34 lr=0.0410 best_fit=0.9651 avg_fit=0.9548
+    step  120000 gen  40 lr=0.0320 best_fit=0.9720 avg_fit=0.9591
+    step  180000 gen  46 lr=0.0230 best_fit=0.9701 avg_fit=0.9636
+    step  240000 gen  52 lr=0.0140 best_fit=0.9827 avg_fit=0.9736
+    step  300000 gen  58 lr=0.0050 best_fit=0.9732 avg_fit=0.9651
+  after task 1: acc on tasks 0..2 = [0.83, 0.948, 0.141]
+  --- training on task 2 (3 dataset(s) in stream, each sampled @ 0.333) ---
+    step   60000 gen  63 lr=0.0410 best_fit=0.9728 avg_fit=0.9639
+    step  120000 gen  69 lr=0.0320 best_fit=0.9733 avg_fit=0.9626
+    step  180000 gen  75 lr=0.0230 best_fit=0.9746 avg_fit=0.9671
+    step  240000 gen  81 lr=0.0140 best_fit=0.9845 avg_fit=0.9780
+    step  300000 gen  87 lr=0.0050 best_fit=0.9835 avg_fit=0.9784
+  after task 2: acc on tasks 0..2 = [0.757, 0.752, 0.941]
+
+--- A (pop=1 no replay) accuracy matrix ---
+                   eval task 0   eval task 1   eval task 2 
+  after task 0:     0.966        0.085        0.108    
+  after task 1:     0.474        0.946        0.122    
+  after task 2:     0.236        0.386        0.944    
+  avg final acc: 0.5219
+  per-task forgetting (max-acc - final): [0.73, 0.559, 0.0]
+  avg forgetting: 0.4298
+
+--- B (pop=1 replay=100) accuracy matrix ---
+                   eval task 0   eval task 1   eval task 2 
+  after task 0:     0.965        0.130        0.152    
+  after task 1:     0.785        0.947        0.093    
+  after task 2:     0.678        0.777        0.933    
+  avg final acc: 0.7959
+  per-task forgetting (max-acc - final): [0.287, 0.171, 0.0]
+  avg forgetting: 0.1524
+
+--- C (pop=1 replay=1000) accuracy matrix ---
+                   eval task 0   eval task 1   eval task 2 
+  after task 0:     0.966        0.100        0.114    
+  after task 1:     0.885        0.945        0.095    
+  after task 2:     0.875        0.853        0.934    
+  avg final acc: 0.8874
+  per-task forgetting (max-acc - final): [0.091, 0.091, 0.0]
+  avg forgetting: 0.0607
+
+--- D (pop=50 warm replay=100) accuracy matrix ---
+                   eval task 0   eval task 1   eval task 2 
+  after task 0:     0.970        0.175        0.116    
+  after task 1:     0.830        0.948        0.141    
+  after task 2:     0.757        0.752        0.941    
+  avg final acc: 0.8164
+  per-task forgetting (max-acc - final): [0.213, 0.196, 0.0]
+  avg forgetting: 0.1365
+
+--- summary (final-row avg acc & avg forgetting) ---
+  A (pop=1 no replay)               avg_final=0.5219  avg_forget=0.4298
+  B (pop=1 replay=100)              avg_final=0.7959  avg_forget=0.1524
+  C (pop=1 replay=1000)             avg_final=0.8874  avg_forget=0.0607
+  D (pop=50 warm replay=100)        avg_final=0.8164  avg_forget=0.1365
+
+sanitize stats: dangling_drops=0 cycle_breaks=0 late=0 (crossover-pruned=0)
