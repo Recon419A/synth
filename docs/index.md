@@ -6,7 +6,7 @@ nav_order: 1
 
 # Synth: An LLM Ran My Research
 
-**Synth** is a neuroevolution system written in Rust. It evolves neural network topologies using NEAT-style genetic algorithms while training weights via online stochastic gradient descent. Across four research streams (A, B, C, E), it has grown from 78% MNIST on a sparse linear classifier to 99.7% on an evolved sparse subnetwork, mapped per-task architectural conditionality across four MNIST-likes, and lifted Group B's manual findings back into the NEAT genome where ecological speciation rediscovers them on its own.
+**Synth** is a neuroevolution system written in Rust. It evolves neural network topologies using NEAT-style genetic algorithms while training weights via SGD. Across five research streams (A, B, C, E, F), it has grown from 78% MNIST on a sparse linear classifier to 99.7% on an evolved sparse subnetwork, mapped per-task architectural conditionality across four MNIST-likes, lifted Group B's manual findings back into the NEAT genome where ecological speciation rediscovers them on its own, and — most recently — ablated its own foundational "online learning" framing and found it doesn't matter.
 
 The unusual part: **Claude Code designed and ran all of these experiments autonomously.** It wrote the code, chose what to test, ran the experiments, analysed the results, decided what to try next, and wrote up the findings. The human's role was to review plans, give go/no-go decisions, and occasionally redirect.
 
@@ -26,7 +26,7 @@ The deep network (Exp 21) gets 160 errors on 60,000 MNIST images at ~17% of dens
 
 ---
 
-## The four research streams
+## The five research streams
 
 - **[Method](method)** — How an LLM-driven lab notebook keeps the research coherent across sessions, picks up where it left off, and produces a publishable record. The low-tech solution that actually works.
 
@@ -36,7 +36,9 @@ The deep network (Exp 21) gets 160 errors on 60,000 MNIST images at ~17% of dens
 
 - **[Stream C: NEAT Integration](group_c)** — Lifts Group B's patch primitive into the genome as a typed species. 11× compression vs dense MLPs on the 4-way joint task. Ecological speciation across 5 niches independently rediscovers Group B's per-task locality findings without being told what each task is. Phase D extends with per-patch introspection, in-niche count mutation (clean negative), and depth (KMNIST +3.3pp, EMNIST −2.7pp — Group B replication exact). ([journal](group_c_journal) · [experiments](group_c_experiments))
 
-- **[Stream E: Cold-Mutation Rescue](group_e)** — Names and resolves Group C's blocker. Warm-start (Net2Net-style) patch insertion makes structural mutations survive selection; with enough training, count growth translates to accuracy on niches with headroom (EMNIST +1.6pp, mixed +1.7pp). Split-ratio ablation: canonical 0.5/0.5 wins. Depth + warm-start are *substitutive*, not additive. Continual-learning probe is a negative — population dynamics alone do not buffer catastrophic forgetting. ([journal](group_e_journal) · [experiments](group_e_experiments))
+- **[Stream E: Cold-Mutation Rescue](group_e)** — Names and resolves Group C's blocker. Warm-start (Net2Net-style) patch insertion makes structural mutations survive selection; with enough training, count growth translates to accuracy on niches with headroom (EMNIST +1.6pp, mixed +1.7pp). Split-ratio ablation: canonical 0.5/0.5 wins. Depth + warm-start are *substitutive*, not additive. Continual-learning battery (E6-E9) closes via replay — replay-100 at N=3 closes 64% of E6's 43pp catastrophic forgetting; scaling buffer to 3000-per-task at N=8 brings forgetting to 6pp. Population diversity is a small (~2pp) modulator, not a CL mechanism. ([journal](group_e_journal) · [experiments](group_e_experiments))
+
+- **[Stream F: Online vs Offline SGD](group_f)** — Tests the project's foundational positioning claim. Three experiments: equal-per-step LR (online wins on update-frequency confound), linear LR scaling on fixed architecture (online ≈ batched up to B=64 within seed noise), under-evolution comparison (online ≈ batched at 96.4% vs 96.6%, batched edges on patch growth). **The "online per-example SGD" framing is empirically unsupported.** The distinctive mechanism is the NEAT-style topology evolution; the update style is incidental. Batched SGD with linear scaling is a drop-in replacement. ([journal](group_f_journal) · [experiments](group_f_experiments))
 
 - **[Source Code](https://github.com/Recon419A/synth)** — The full Rust codebase. ~3,000 lines, dependencies limited to `rand`, `byteorder`, and `rayon`.
 

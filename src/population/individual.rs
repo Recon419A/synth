@@ -53,6 +53,21 @@ impl Individual {
         self.fitness.record(correct, dataset_id);
     }
 
+    /// Process one example for *batched* SGD: forward, accumulate gradient, record fitness.
+    /// Does NOT modify weights. Caller must invoke `apply_accumulated` once per batch.
+    pub fn accumulate_example(&mut self, input: &[f32], label: usize, dataset_id: usize) {
+        let output = self.network.forward(input);
+        let prediction = output
+            .iter()
+            .enumerate()
+            .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+            .unwrap()
+            .0;
+        let correct = prediction == label;
+        self.network.backward_accumulate(label);
+        self.fitness.record(correct, dataset_id);
+    }
+
     pub fn fitness_score(&self) -> f32 {
         self.fitness.score(self.network.connection_count)
     }

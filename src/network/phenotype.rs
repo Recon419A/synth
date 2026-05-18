@@ -85,6 +85,13 @@ pub struct Network {
     /// Topo index where output nodes begin.
     pub output_start: usize,
     pub connection_count: usize,
+
+    // ---- Batched-SGD gradient accumulators (zero-cost when only online training is used).
+    // Parallel to `connections`, `patches.entries`, `patches.biases`.
+    // Populated by `backward_accumulate`, consumed by `apply_accumulated`.
+    pub conn_grad_accum: Vec<f32>,
+    pub patch_entry_grad_accum: Vec<f32>,
+    pub patch_bias_grad_accum: Vec<f32>,
 }
 
 impl Network {
@@ -295,6 +302,9 @@ impl Network {
             }
         }
 
+        let conn_count = connections.len();
+        let patch_entry_count = patches.entries.len();
+        let patch_bias_count = patches.biases.len();
         Network {
             input_count,
             output_count,
@@ -314,6 +324,9 @@ impl Network {
             softmax_output: vec![0.0; output_count],
             output_start,
             connection_count,
+            conn_grad_accum: vec![0.0; conn_count],
+            patch_entry_grad_accum: vec![0.0; patch_entry_count],
+            patch_bias_grad_accum: vec![0.0; patch_bias_count],
         }
     }
 

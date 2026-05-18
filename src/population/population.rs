@@ -105,6 +105,27 @@ impl Population {
         });
     }
 
+    /// Train all individuals via mini-batch SGD: accumulate gradients across the batch,
+    /// apply a single weight update per individual. `learning_rate` is the post-scale
+    /// LR — apply_accumulated will divide by `examples.len()` internally to use the
+    /// average gradient. To match the per-example "online" update magnitude, callers
+    /// implementing the linear-scaling rule should pass `learning_rate = base_lr * B`.
+    pub fn train_batch_accumulated(
+        &mut self,
+        examples: &[(&[f32], usize, usize)],
+        learning_rate: f32,
+    ) {
+        let batch_size = examples.len();
+        self.individuals.par_iter_mut().for_each(|individual| {
+            for &(input, label, dataset_id) in examples {
+                individual.accumulate_example(input, label, dataset_id);
+            }
+            individual
+                .network
+                .apply_accumulated(learning_rate, batch_size);
+        });
+    }
+
     /// Evolutionary step: cull bottom performers, breed replacements from top performers.
     /// Survivors keep their networks and fitness trackers intact.
     pub fn evolve(

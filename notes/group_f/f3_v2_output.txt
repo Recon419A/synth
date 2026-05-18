@@ -1,0 +1,85 @@
+warning: function `argmax` is never used
+  --> src/bin/group_f_evo_online_vs_batch.rs:65:4
+   |
+65 | fn argmax(xs: &[f32]) -> usize {
+   |    ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `avg_fitness_curve` is never read
+   --> src/bin/group_f_evo_online_vs_batch.rs:121:5
+    |
+116 | struct EvoResult {
+    |        --------- field in this struct
+...
+121 |     avg_fitness_curve: Vec<(u64, f32)>,
+    |     ^^^^^^^^^^^^^^^^^
+    |
+    = note: `EvoResult` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: `synth` (bin "group_f_evo_online_vs_batch") generated 2 warnings
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+     Running `target/release/group_f_evo_online_vs_batch`
+=== Group F / F3: Online vs batched SGD under evolution ===
+POP_SIZE=50 TRAINING_STEPS=600000 BATCH_SGD=64 LR_ON=0.01 LR_BATCH=0.64 N_SEEDS=2
+
+Loading MNIST...
+  train=50000 test=10000
+
+--- mode=online seed=0xf301 ---
+  step  100000 gen  10 best_fit=0.9447 avg_fit=0.6580 avg_conn=1299 avg_patches=128.9
+  step  200000 gen  20 best_fit=0.9499 avg_fit=0.6623 avg_conn=1298 avg_patches=128.8
+  step  300000 gen  30 best_fit=0.9699 avg_fit=0.6750 avg_conn=1314 avg_patches=130.3
+  step  400000 gen  40 best_fit=0.9744 avg_fit=0.6781 avg_conn=1322 avg_patches=131.1
+  step  500000 gen  50 best_fit=0.9590 avg_fit=0.6682 avg_conn=1320 avg_patches=131.0
+  step  600000 gen  59 best_fit=0.9733 avg_fit=0.9651 avg_conn=1319 avg_patches=130.9
+  >>> best test acc = 0.9640  best_patches = 130
+
+--- mode=online seed=0xf302 ---
+  step  100000 gen  10 best_fit=0.9373 avg_fit=0.6507 avg_conn=1294 avg_patches=128.4
+  step  200000 gen  20 best_fit=0.9672 avg_fit=0.6724 avg_conn=1297 avg_patches=128.8
+  step  300000 gen  30 best_fit=0.9631 avg_fit=0.6709 avg_conn=1311 avg_patches=130.1
+  step  400000 gen  40 best_fit=0.9633 avg_fit=0.6705 avg_conn=1338 avg_patches=132.7
+  step  500000 gen  50 best_fit=0.9738 avg_fit=0.6778 avg_conn=1323 avg_patches=131.2
+  step  600000 gen  59 best_fit=0.9777 avg_fit=0.9712 avg_conn=1317 avg_patches=130.5
+  >>> best test acc = 0.9634  best_patches = 130
+
+--- mode=batched B=64 seed=0xf6e9 ---
+  step  100032 gen  10 best_fit=0.9567 avg_fit=0.6651 avg_conn=1307 avg_patches=129.7
+  step  200000 gen  20 best_fit=0.9557 avg_fit=0.6599 avg_conn=1321 avg_patches=131.0
+  step  300032 gen  30 best_fit=0.9647 avg_fit=0.6713 avg_conn=1336 avg_patches=132.4
+  step  400000 gen  40 best_fit=0.9666 avg_fit=0.6713 avg_conn=1366 avg_patches=135.4
+  step  500032 gen  50 best_fit=0.9638 avg_fit=0.6714 avg_conn=1389 avg_patches=137.8
+  step  600000 gen  59 best_fit=0.9649 avg_fit=0.9588 avg_conn=1401 avg_patches=138.9
+  >>> best test acc = 0.9669  best_patches = 138
+
+--- mode=batched B=64 seed=0xf6ea ---
+  step  100032 gen  10 best_fit=0.9537 avg_fit=0.6637 avg_conn=1293 avg_patches=128.3
+  step  200000 gen  20 best_fit=0.9595 avg_fit=0.6686 avg_conn=1315 avg_patches=130.5
+  step  300032 gen  30 best_fit=0.9651 avg_fit=0.6728 avg_conn=1325 avg_patches=131.5
+  step  400000 gen  40 best_fit=0.9742 avg_fit=0.6764 avg_conn=1339 avg_patches=132.9
+  step  500032 gen  50 best_fit=0.9747 avg_fit=0.6793 avg_conn=1338 avg_patches=132.8
+  step  600000 gen  59 best_fit=0.9765 avg_fit=0.9702 avg_conn=1338 avg_patches=132.7
+  >>> best test acc = 0.9652  best_patches = 132
+
+############### SUMMARY ###############
+mode                seed      final_test    best_patches  best_fitness  
+online              0x0000f301 0.9640        130           0.9733        
+online              0x0000f302 0.9634        130           0.9777        
+batched B=64        0x0000f6e9 0.9669        138           0.9649        
+batched B=64        0x0000f6ea 0.9652        132           0.9765        
+
+--- per-mode mean ---
+  online         mean_test_acc=0.9637 mean_patches=130.0 mean_best_fitness=0.9755
+  batched B=64   mean_test_acc=0.9661 mean_patches=135.0 mean_best_fitness=0.9707
+
+--- best-fitness curves (mean across seeds) ---
+step      online best         batched best        online patchesbatched patches
+100000    0.9410              0.9552              128.7         129.0         
+200000    0.9586              0.9576              128.8         130.8         
+300000    0.9665              0.9649              130.2         132.0         
+400000    0.9688              0.9704              131.9         134.2         
+500000    0.9664              0.9693              131.1         135.3         
+600000    0.9755              0.9707              130.7         135.8         
+
+sanitize stats: dangling_drops=0 cycle_breaks=0 late=0

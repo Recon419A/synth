@@ -1,0 +1,79 @@
+warning: function `argmax` is never used
+  --> src/bin/group_f_evo_online_vs_batch.rs:65:4
+   |
+65 | fn argmax(xs: &[f32]) -> usize {
+   |    ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `avg_fitness_curve` is never read
+   --> src/bin/group_f_evo_online_vs_batch.rs:121:5
+    |
+116 | struct EvoResult {
+    |        --------- field in this struct
+...
+121 |     avg_fitness_curve: Vec<(u64, f32)>,
+    |     ^^^^^^^^^^^^^^^^^
+    |
+    = note: `EvoResult` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: `synth` (bin "group_f_evo_online_vs_batch") generated 2 warnings
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+     Running `target/release/group_f_evo_online_vs_batch`
+=== Group F / F3: Online vs batched SGD under evolution ===
+POP_SIZE=50 TRAINING_STEPS=600000 BATCH_SGD=64 LR_ON=0.01 LR_BATCH=0.64 N_SEEDS=2
+
+Loading MNIST...
+  train=50000 test=10000
+
+--- mode=online seed=0xf301 ---
+  step  100000 gen  10 best_fit=0.9447 avg_fit=0.6580 avg_conn=1299 avg_patches=128.9
+  step  200000 gen  20 best_fit=0.9499 avg_fit=0.6623 avg_conn=1298 avg_patches=128.8
+  step  300000 gen  30 best_fit=0.9699 avg_fit=0.6750 avg_conn=1314 avg_patches=130.3
+  step  400000 gen  40 best_fit=0.9744 avg_fit=0.6781 avg_conn=1322 avg_patches=131.1
+  step  500000 gen  50 best_fit=0.9590 avg_fit=0.6682 avg_conn=1320 avg_patches=131.0
+  step  600000 gen  59 best_fit=0.9733 avg_fit=0.9651 avg_conn=1319 avg_patches=130.9
+  >>> best test acc = 0.9640  best_patches = 130
+
+--- mode=online seed=0xf302 ---
+  step  100000 gen  10 best_fit=0.9373 avg_fit=0.6507 avg_conn=1294 avg_patches=128.4
+  step  200000 gen  20 best_fit=0.9672 avg_fit=0.6724 avg_conn=1297 avg_patches=128.8
+  step  300000 gen  30 best_fit=0.9631 avg_fit=0.6709 avg_conn=1311 avg_patches=130.1
+  step  400000 gen  40 best_fit=0.9633 avg_fit=0.6705 avg_conn=1338 avg_patches=132.7
+  step  500000 gen  50 best_fit=0.9738 avg_fit=0.6778 avg_conn=1323 avg_patches=131.2
+  step  600000 gen  59 best_fit=0.9777 avg_fit=0.9712 avg_conn=1317 avg_patches=130.5
+  >>> best test acc = 0.9634  best_patches = 130
+
+--- mode=batched B=64 seed=0xf6e9 ---
+  step  200000 gen   5 best_fit=0.9600 avg_fit=0.6693 avg_conn=1295 avg_patches=128.5
+  step  400000 gen  10 best_fit=0.9660 avg_fit=0.6723 avg_conn=1297 avg_patches=128.7
+  step  600000 gen  14 best_fit=0.9744 avg_fit=0.9662 avg_conn=1298 avg_patches=128.8
+  >>> best test acc = 0.9671  best_patches = 128
+
+--- mode=batched B=64 seed=0xf6ea ---
+  step  200000 gen   5 best_fit=0.9664 avg_fit=0.6674 avg_conn=1294 avg_patches=128.4
+  step  400000 gen  10 best_fit=0.9676 avg_fit=0.6737 avg_conn=1297 avg_patches=128.7
+  step  600000 gen  14 best_fit=0.9737 avg_fit=0.9681 avg_conn=1296 avg_patches=128.6
+  >>> best test acc = 0.9687  best_patches = 129
+
+############### SUMMARY ###############
+mode                seed      final_test    best_patches  best_fitness  
+online              0x0000f301 0.9640        130           0.9733        
+online              0x0000f302 0.9634        130           0.9777        
+batched B=64        0x0000f6e9 0.9671        128           0.9744        
+batched B=64        0x0000f6ea 0.9687        129           0.9737        
+
+--- per-mode mean ---
+  online         mean_test_acc=0.9637 mean_patches=130.0 mean_best_fitness=0.9755
+  batched B=64   mean_test_acc=0.9679 mean_patches=128.5 mean_best_fitness=0.9741
+
+--- best-fitness curves (mean across seeds) ---
+step      online best         batched best        online patchesbatched patches
+100000    0.9410              0.9632              128.7         128.4         
+200000    0.9586              0.9668              128.8         128.7         
+300000    0.9665              0.9741              130.2         128.7         
+400000    0.9688              0.0000              131.9         0.0           
+500000    0.9664              0.0000              131.1         0.0           
+600000    0.9755              0.0000              130.7         0.0           
+
+sanitize stats: dangling_drops=0 cycle_breaks=0 late=0

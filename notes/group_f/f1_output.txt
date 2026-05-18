@@ -1,0 +1,209 @@
+warning: field `seed` is never read
+  --> src/bin/group_f_online_offline.rs:78:5
+   |
+76 | struct RunResult {
+   |        --------- field in this struct
+77 |     batch_size: usize,
+78 |     seed: u64,
+   |     ^^^^
+   |
+   = note: `RunResult` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `synth` (bin "group_f_online_offline") generated 1 warning
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.02s
+     Running `target/release/group_f_online_offline`
+=== Group F / F1: Online vs offline SGD on fixed [128] MLP ===
+EXAMPLES_PER_RUN=500000 LR=0.01 HIDDEN=[128] INPUT_FRAC=0.1 N_SEEDS=3
+
+Loading MNIST...
+  train=50000 test=10000
+
+--- batch_size=1 seed=0xf3e9 ---
+  connections: 11439
+  examples_seen=0  test=0.1141 train_sample=0.1158
+  examples_seen=  50000 test=0.9266 train_sample=0.9282 gap=+0.0016
+  examples_seen= 100000 test=0.9398 train_sample=0.9372 gap=-0.0026
+  examples_seen= 150000 test=0.9419 train_sample=0.9442 gap=+0.0023
+  examples_seen= 200000 test=0.9520 train_sample=0.9544 gap=+0.0024
+  examples_seen= 250000 test=0.9537 train_sample=0.9586 gap=+0.0049
+  examples_seen= 300000 test=0.9551 train_sample=0.9620 gap=+0.0069
+  examples_seen= 350000 test=0.9530 train_sample=0.9600 gap=+0.0070
+  examples_seen= 400000 test=0.9555 train_sample=0.9682 gap=+0.0127
+  examples_seen= 450000 test=0.9581 train_sample=0.9692 gap=+0.0111
+  examples_seen= 500000 test=0.9570 train_sample=0.9750 gap=+0.0180
+
+--- batch_size=1 seed=0xf3ea ---
+  connections: 11470
+  examples_seen=0  test=0.0522 train_sample=0.0540
+  examples_seen=  50000 test=0.9242 train_sample=0.9252 gap=+0.0010
+  examples_seen= 100000 test=0.9322 train_sample=0.9290 gap=-0.0032
+  examples_seen= 150000 test=0.9450 train_sample=0.9506 gap=+0.0056
+  examples_seen= 200000 test=0.9476 train_sample=0.9570 gap=+0.0094
+  examples_seen= 250000 test=0.9526 train_sample=0.9634 gap=+0.0108
+  examples_seen= 300000 test=0.9543 train_sample=0.9648 gap=+0.0105
+  examples_seen= 350000 test=0.9579 train_sample=0.9674 gap=+0.0095
+  examples_seen= 400000 test=0.9549 train_sample=0.9698 gap=+0.0149
+  examples_seen= 450000 test=0.9584 train_sample=0.9722 gap=+0.0138
+  examples_seen= 500000 test=0.9585 train_sample=0.9722 gap=+0.0137
+
+--- batch_size=1 seed=0xf3eb ---
+  connections: 11430
+  examples_seen=0  test=0.1149 train_sample=0.1052
+  examples_seen=  50000 test=0.9265 train_sample=0.9228 gap=-0.0037
+  examples_seen= 100000 test=0.9388 train_sample=0.9400 gap=+0.0012
+  examples_seen= 150000 test=0.9452 train_sample=0.9516 gap=+0.0064
+  examples_seen= 200000 test=0.9489 train_sample=0.9536 gap=+0.0047
+  examples_seen= 250000 test=0.9564 train_sample=0.9660 gap=+0.0096
+  examples_seen= 300000 test=0.9563 train_sample=0.9656 gap=+0.0093
+  examples_seen= 350000 test=0.9564 train_sample=0.9686 gap=+0.0122
+  examples_seen= 400000 test=0.9603 train_sample=0.9726 gap=+0.0123
+  examples_seen= 450000 test=0.9586 train_sample=0.9748 gap=+0.0162
+  examples_seen= 500000 test=0.9612 train_sample=0.9772 gap=+0.0160
+
+--- batch_size=16 seed=0x12e81 ---
+  connections: 11439
+  examples_seen=0  test=0.1106 train_sample=0.1048
+  examples_seen=  50000 test=0.8276 train_sample=0.8164 gap=-0.0112
+  examples_seen= 100000 test=0.8694 train_sample=0.8600 gap=-0.0094
+  examples_seen= 150000 test=0.8864 train_sample=0.8794 gap=-0.0070
+  examples_seen= 200000 test=0.8987 train_sample=0.8908 gap=-0.0079
+  examples_seen= 250000 test=0.9033 train_sample=0.9008 gap=-0.0025
+  examples_seen= 300000 test=0.9091 train_sample=0.9052 gap=-0.0039
+  examples_seen= 350000 test=0.9140 train_sample=0.9106 gap=-0.0034
+  examples_seen= 400000 test=0.9183 train_sample=0.9150 gap=-0.0033
+  examples_seen= 450000 test=0.9220 train_sample=0.9192 gap=-0.0028
+  examples_seen= 500000 test=0.9251 train_sample=0.9214 gap=-0.0037
+
+--- batch_size=16 seed=0x12e82 ---
+  connections: 11392
+  examples_seen=0  test=0.0833 train_sample=0.0832
+  examples_seen=  50000 test=0.8256 train_sample=0.8164 gap=-0.0092
+  examples_seen= 100000 test=0.8658 train_sample=0.8556 gap=-0.0102
+  examples_seen= 150000 test=0.8855 train_sample=0.8758 gap=-0.0097
+  examples_seen= 200000 test=0.8928 train_sample=0.8932 gap=+0.0004
+  examples_seen= 250000 test=0.9026 train_sample=0.8978 gap=-0.0048
+  examples_seen= 300000 test=0.9044 train_sample=0.9008 gap=-0.0036
+  examples_seen= 350000 test=0.9114 train_sample=0.9124 gap=+0.0010
+  examples_seen= 400000 test=0.9168 train_sample=0.9162 gap=-0.0006
+  examples_seen= 450000 test=0.9177 train_sample=0.9220 gap=+0.0043
+  examples_seen= 500000 test=0.9194 train_sample=0.9242 gap=+0.0048
+
+--- batch_size=16 seed=0x12e83 ---
+  connections: 11461
+  examples_seen=0  test=0.1098 train_sample=0.1020
+  examples_seen=  50000 test=0.8248 train_sample=0.8100 gap=-0.0148
+  examples_seen= 100000 test=0.8656 train_sample=0.8504 gap=-0.0152
+  examples_seen= 150000 test=0.8826 train_sample=0.8700 gap=-0.0126
+  examples_seen= 200000 test=0.8922 train_sample=0.8808 gap=-0.0114
+  examples_seen= 250000 test=0.8996 train_sample=0.8942 gap=-0.0054
+  examples_seen= 300000 test=0.9027 train_sample=0.8970 gap=-0.0057
+  examples_seen= 350000 test=0.9066 train_sample=0.9038 gap=-0.0028
+  examples_seen= 400000 test=0.9120 train_sample=0.9092 gap=-0.0028
+  examples_seen= 450000 test=0.9144 train_sample=0.9130 gap=-0.0014
+  examples_seen= 500000 test=0.9173 train_sample=0.9152 gap=-0.0021
+
+--- batch_size=64 seed=0x1ea01 ---
+  connections: 11421
+  examples_seen=0  test=0.1018 train_sample=0.0986
+  examples_seen=  50048 test=0.6869 train_sample=0.6720 gap=-0.0149
+  examples_seen= 100032 test=0.7797 train_sample=0.7690 gap=-0.0107
+  examples_seen= 150016 test=0.8138 train_sample=0.8062 gap=-0.0076
+  examples_seen= 200000 test=0.8342 train_sample=0.8272 gap=-0.0070
+  examples_seen= 250048 test=0.8469 train_sample=0.8446 gap=-0.0023
+  examples_seen= 300032 test=0.8590 train_sample=0.8530 gap=-0.0060
+  examples_seen= 350016 test=0.8653 train_sample=0.8636 gap=-0.0017
+  examples_seen= 400000 test=0.8717 train_sample=0.8678 gap=-0.0039
+  examples_seen= 450048 test=0.8753 train_sample=0.8722 gap=-0.0031
+  examples_seen= 500000 test=0.8786 train_sample=0.8770 gap=-0.0016
+
+--- batch_size=64 seed=0x1ea02 ---
+  connections: 11318
+  examples_seen=0  test=0.1152 train_sample=0.1136
+  examples_seen=  50048 test=0.6826 train_sample=0.6598 gap=-0.0228
+  examples_seen= 100032 test=0.7705 train_sample=0.7464 gap=-0.0241
+  examples_seen= 150016 test=0.8075 train_sample=0.7850 gap=-0.0225
+  examples_seen= 200000 test=0.8287 train_sample=0.8112 gap=-0.0175
+  examples_seen= 250048 test=0.8425 train_sample=0.8258 gap=-0.0167
+  examples_seen= 300032 test=0.8535 train_sample=0.8400 gap=-0.0135
+  examples_seen= 350016 test=0.8628 train_sample=0.8502 gap=-0.0126
+  examples_seen= 400000 test=0.8675 train_sample=0.8576 gap=-0.0099
+  examples_seen= 450048 test=0.8740 train_sample=0.8616 gap=-0.0124
+  examples_seen= 500000 test=0.8792 train_sample=0.8688 gap=-0.0104
+
+--- batch_size=64 seed=0x1ea03 ---
+  connections: 11343
+  examples_seen=0  test=0.0816 train_sample=0.0808
+  examples_seen=  50048 test=0.6755 train_sample=0.6638 gap=-0.0117
+  examples_seen= 100032 test=0.7683 train_sample=0.7566 gap=-0.0117
+  examples_seen= 150016 test=0.8036 train_sample=0.7960 gap=-0.0076
+  examples_seen= 200000 test=0.8272 train_sample=0.8204 gap=-0.0068
+  examples_seen= 250048 test=0.8401 train_sample=0.8354 gap=-0.0047
+  examples_seen= 300032 test=0.8519 train_sample=0.8456 gap=-0.0063
+  examples_seen= 350016 test=0.8601 train_sample=0.8552 gap=-0.0049
+  examples_seen= 400000 test=0.8661 train_sample=0.8614 gap=-0.0047
+  examples_seen= 450048 test=0.8722 train_sample=0.8672 gap=-0.0050
+  examples_seen= 500000 test=0.8757 train_sample=0.8724 gap=-0.0033
+
+--- batch_size=256 seed=0x4d801 ---
+  connections: 11397
+  examples_seen=0  test=0.1367 train_sample=0.1554
+  examples_seen=  50176 test=0.4491 train_sample=0.4534 gap=+0.0043
+  examples_seen= 100096 test=0.5971 train_sample=0.5806 gap=-0.0165
+  examples_seen= 150016 test=0.6630 train_sample=0.6478 gap=-0.0152
+  examples_seen= 200192 test=0.7055 train_sample=0.6866 gap=-0.0189
+  examples_seen= 250112 test=0.7320 train_sample=0.7192 gap=-0.0128
+  examples_seen= 300032 test=0.7565 train_sample=0.7372 gap=-0.0193
+  examples_seen= 350208 test=0.7751 train_sample=0.7536 gap=-0.0215
+  examples_seen= 400128 test=0.7899 train_sample=0.7658 gap=-0.0241
+  examples_seen= 450048 test=0.8007 train_sample=0.7808 gap=-0.0199
+  examples_seen= 500000 test=0.8076 train_sample=0.7900 gap=-0.0176
+
+--- batch_size=256 seed=0x4d802 ---
+  connections: 11317
+  examples_seen=0  test=0.1071 train_sample=0.1044
+  examples_seen=  50176 test=0.3948 train_sample=0.3960 gap=+0.0012
+  examples_seen= 100096 test=0.5548 train_sample=0.5444 gap=-0.0104
+  examples_seen= 150016 test=0.6388 train_sample=0.6226 gap=-0.0162
+  examples_seen= 200192 test=0.6861 train_sample=0.6688 gap=-0.0173
+  examples_seen= 250112 test=0.7167 train_sample=0.6950 gap=-0.0217
+  examples_seen= 300032 test=0.7387 train_sample=0.7186 gap=-0.0201
+  examples_seen= 350208 test=0.7564 train_sample=0.7362 gap=-0.0202
+  examples_seen= 400128 test=0.7715 train_sample=0.7530 gap=-0.0185
+  examples_seen= 450048 test=0.7837 train_sample=0.7634 gap=-0.0203
+  examples_seen= 500000 test=0.7937 train_sample=0.7750 gap=-0.0187
+
+--- batch_size=256 seed=0x4d803 ---
+  connections: 11541
+  examples_seen=0  test=0.1030 train_sample=0.0990
+  examples_seen=  50176 test=0.3893 train_sample=0.3908 gap=+0.0015
+  examples_seen= 100096 test=0.5533 train_sample=0.5414 gap=-0.0119
+  examples_seen= 150016 test=0.6371 train_sample=0.6230 gap=-0.0141
+  examples_seen= 200192 test=0.6896 train_sample=0.6708 gap=-0.0188
+  examples_seen= 250112 test=0.7205 train_sample=0.7082 gap=-0.0123
+  examples_seen= 300032 test=0.7458 train_sample=0.7274 gap=-0.0184
+  examples_seen= 350208 test=0.7633 train_sample=0.7472 gap=-0.0161
+  examples_seen= 400128 test=0.7780 train_sample=0.7582 gap=-0.0198
+  examples_seen= 450048 test=0.7894 train_sample=0.7698 gap=-0.0196
+  examples_seen= 500000 test=0.7998 train_sample=0.7784 gap=-0.0214
+
+############### SUMMARY ###############
+batch     final_test_meanfinal_test_stdtrain_test_gapex_to_95%     
+1         0.9589        0.0017        +0.0159       250000        
+16        0.9206        0.0033        -0.0003       never         
+64        0.8778        0.0015        -0.0051       never         
+256       0.8004        0.0057        -0.0192       never         
+
+############### CURVES (test acc by examples seen) ###############
+ex_seen   B=1 mean      B=16 mean     B=64 mean     B=256 mean    
+0         0.0937        0.1012        0.0995        0.1156        
+50000     0.9258        0.8260        0.6817        0.4111        
+100000    0.9369        0.8669        0.7728        0.5684        
+150000    0.9440        0.8848        0.8083        0.6463        
+200000    0.9495        0.8946        0.8300        0.6937        
+250000    0.9542        0.9018        0.8432        0.7231        
+300000    0.9552        0.9054        0.8548        0.7470        
+350000    0.9558        0.9107        0.8627        0.7649        
+400000    0.9569        0.9157        0.8684        0.7798        
+450000    0.9584        0.9180        0.8738        0.7913        
+500000    0.9589        0.9206        0.8778        0.8004        

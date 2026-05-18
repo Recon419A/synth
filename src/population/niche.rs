@@ -61,6 +61,35 @@ impl Niche {
         population.train_batch(&examples, learning_rate);
     }
 
+    /// Mini-batch SGD variant: accumulate gradients across `batch_size` examples and
+    /// apply a single weight update per individual. Use with linear LR scaling
+    /// (`learning_rate = base_lr * batch_size`) to match online's per-example update
+    /// magnitude.
+    pub fn train_batch_accumulated(&mut self, learning_rate: f32, batch_size: usize) {
+        let Niche {
+            stream,
+            rng,
+            population,
+            ..
+        } = self;
+
+        let mut samples = Vec::with_capacity(batch_size);
+        for _ in 0..batch_size {
+            samples.push(stream.sample(rng));
+        }
+
+        let datasets = stream.datasets();
+        let examples: Vec<(&[f32], usize, usize)> = samples
+            .iter()
+            .map(|s| {
+                let input: &[f32] = &datasets[s.dataset_idx].images[s.example_idx];
+                (input, s.label, s.dataset_id)
+            })
+            .collect();
+
+        population.train_batch_accumulated(&examples, learning_rate);
+    }
+
     /// Run one evolutionary cycle on this niche's population.
     pub fn evolve(&mut self, tracker: &mut InnovationTracker, config: &EvolutionConfig) {
         self.population.evolve(tracker, config, &mut self.rng);
