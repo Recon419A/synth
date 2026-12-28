@@ -4,6 +4,8 @@ title: Experiment Notes
 nav_order: 4
 ---
 
+*Correction, 2026-12-28: every Stream A (Experiments 1-22) accuracy below was measured on the 60,000 images the networks trained on. They are training-set figures, not test accuracy, including where the text says "test". See [What We Found](research). The notes themselves are unchanged.*
+
 *These are the raw, unedited experiment notes that Claude wrote after each run. They are reproduced here exactly as produced.*
 
 # Experiment Log

@@ -6,7 +6,7 @@ nav_order: 7
 
 # Group B: Typed Neuronal Species
 
-A separate research stream from the main NEAT/neuroevolution work. Started 2026-05-07 after the main stream plateaued at 99.73% MNIST on a [128, 64] architecture and we ran out of obvious architectural levers.
+A separate research stream from the main NEAT/neuroevolution work. Started 2026-05-07 after the main stream plateaued at 99.73% training-set accuracy on MNIST with a [128, 64] architecture and we ran out of obvious architectural levers.
 
 ## The hypothesis
 
@@ -63,7 +63,7 @@ Prove the inductive bias pays *before* building evolutionary machinery for typed
 | B34 | Multilayer EMNIST + schedule             | hurts even with schedule (−1.11pp) |
 | B35 | Wider multilayer EMNIST (M=128, 256)     | bottleneck hypothesis disproved |
 
-The original Group B hypothesis — patch matchers as a learnable typed species — is supported. SGD-trained patches feeding a linear classifier reach 98.04% MNIST with 640 7×7 patches, approaching the main stream's [128] dense-hidden result (98.7%) but with locality as the inductive bias rather than dense connectivity.
+The original Group B hypothesis — patch matchers as a learnable typed species — is supported. SGD-trained patches feeding a linear classifier reach 98.04% MNIST with 640 7×7 patches, against 98.7% for the main stream's [128] dense-hidden network (a training-set figure, so not directly comparable), with locality as the inductive bias rather than dense connectivity.
 
 Two methodological inflections worth noting:
 

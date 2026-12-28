@@ -54,10 +54,10 @@ EMNIST's `row_std (7.17) > col_std (6.78)` anisotropy is consistent with Group B
 | C1 | 4-way MLP baseline `[128]` (3 seeds) | **77.4% overall test** (the floor) |
 | C1 | 4-way MLP baseline `[128, 64]` (3 seeds) | 35.5% ± 26.6 (U(-1,1) init saturates softmax at depth 2 — recorded as init characterization, not depth ceiling) |
 | C2 | Integration verifier: 320 spatial 5×5 patches → linear on MNIST | **96.64%** — matches Group B's spatial-patch result |
-| C3 | First patch-evolved population (seed 64) | 75.9% test at 5,005 conn — matches `[64]` MLP at **11× fewer params** |
+| C3 | First patch-evolved population (seed 64) | 75.9% test at 5,005 conn — matches `[64]` MLP at 11× fewer connections, **8× fewer params** |
 | C4 | Behavior-preserving insertion (`head_weight = 0`) | avg_patches 64→64.8 over 50 gen; test ~75% — patch count barely moves |
 | C5a | 4× `add_patch_prob` | avg_patches → 65.3; same test — insertion rate is not the bottleneck |
-| C5b | Seed 128 patches | **82.4% test at 9,933 conn** — beats `[128]` MLP by +5pp at 11× fewer params |
+| C5b | Seed 128 patches | **82.4% test at 9,933 conn** — beats `[128]` MLP by +5pp at 11× fewer connections, 8× fewer params |
 | C5c | Seed 256 patches | 85.7% test at 19,790 conn |
 | C5d | Seed 512 patches | 87.1% test at 39,502 conn (capacity asymptote ~88%) |
 | C6 | Per-connection pruning from seed 256 | 85.2% / 19,053 conn — pruning real but partially undone by crossover |
@@ -71,14 +71,16 @@ EMNIST's `row_std (7.17) > col_std (6.78)` anisotropy is consistent with Group B
 
 ### 1. The patch primitive is dramatically more parameter-efficient than dense MLPs
 
-| Method | Overall test | Connections |
-|--|--:|--:|
-| `[64]` MLP | 0.758 | 55,245 |
-| `[128]` MLP | 0.774 | 110,413 |
-| C5b (128 patches) | **0.824** | **9,933** |
-| C5d (512 patches) | **0.871** | 39,502 |
+| Method | Overall test | Connections | Parameters |
+|--|--:|--:|--:|
+| `[64]` MLP | 0.758 | 55,245 | 55,245 |
+| `[128]` MLP | 0.774 | 110,413 | 110,413 |
+| C5b (128 patches) | **0.824** | **9,933** | **13,261** |
+| C5d (512 patches) | **0.871** | 39,502 | 52,840 |
 
-Patches at 128 beat the `[128]` MLP by +5pp on the joint task with **11× fewer parameters**. Capacity scales log-linearly with halving returns: each doubling of patch count gives roughly half the previous gain. The 4-way joint task's asymptote with patches alone is ~88% at this LR/budget.
+The connection count leaves out the weights stored inside each patch node: 25 pixel weights and a bias, 26 per patch. The parameter column adds them (the top C5d network has 513 patches).
+
+Patches at 128 beat the `[128]` MLP by +5pp on the joint task with **8× fewer parameters** (11× fewer connections). Capacity scales log-linearly with halving returns: each doubling of patch count gives roughly half the previous gain. The 4-way joint task's asymptote with patches alone is ~88% at this LR/budget.
 
 ### 2. Patch *count* is not evolvable through direct fitness-driven mutation
 

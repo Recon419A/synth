@@ -6,11 +6,11 @@ nav_order: 1
 
 # Synth: An LLM Ran My Research
 
-**Synth** is a neuroevolution system written in Rust. It evolves neural network topologies using NEAT-style genetic algorithms while training weights via SGD. Across six research streams (A, B, C, E, F, G), it has grown from 78% MNIST on a sparse linear classifier to 99.7% on an evolved sparse subnetwork, mapped per-task architectural conditionality across four MNIST-likes, lifted Group B's manual findings back into the NEAT genome where ecological speciation rediscovers them on its own, ablated its own "online learning" framing and found it doesn't matter, and — most recently — confirmed empirically that different data mixes produce genuine task-driven speciation (199× variance ratio over a same-data control) and built a working "neural ecosystem" where naive ensemble averaging across specialists beats any single network by 2.7pp.
+**Synth** is a neuroevolution system written in Rust. It evolves neural network topologies using NEAT-style genetic algorithms while training weights via SGD. Across six research streams (A, B, C, E, F, G), it has grown from 78% training-set accuracy on MNIST with a sparse linear classifier to 99.7% with an evolved sparse subnetwork, mapped per-task architectural conditionality across four MNIST-likes, lifted Group B's manual findings back into the NEAT genome where ecological speciation rediscovers them on its own, ablated its own "online learning" framing and found it doesn't matter, and — most recently — confirmed empirically that different data mixes produce genuine task-driven speciation (199× variance ratio over a same-data control) and built a working "neural ecosystem" where naive ensemble averaging across specialists beats any single network by 2.7pp.
 
 The unusual part: **Claude Code designed and ran all of these experiments autonomously.** It wrote the code, chose what to test, ran the experiments, analysed the results, decided what to try next, and wrote up the findings. The human's role was to review plans, give go/no-go decisions, and occasionally redirect.
 
-The even more unusual part: the only thing that made this work was **a lab notebook.**
+The even more unusual part: the only memory it carried between sessions was **a lab notebook.**
 
 ---
 
@@ -19,22 +19,25 @@ The even more unusual part: the only thing that made this work was **a lab noteb
 | Metric | Sparse linear (Exp 13) | Deep network (Exp 21) | Multi-task (Exp 20) | Group E EMNIST (E4) | Group C joint 4-way (C5d) |
 |--------|--:|--:|--:|--:|--:|
 | Accuracy | 77.78% MNIST | **99.73% MNIST** | 97.54% / 87.45% | **80.09%** EMNIST | 87.1% overall (77 classes) |
+| Measured on | training set | training set | training sets | held-out split | held-out split |
 | Connections | 837 | 18,924 | 12,849 | 12,088 | 39,502 |
 | Architecture | input→output | 784→128→64→10 | 784→128→20 (5 niches) | 156 patches → 77 | 512 patches → 77 |
 
-The deep network (Exp 21) gets 160 errors on 60,000 MNIST images at ~17% of dense parameters. The four-way joint task in Group C reaches 87% across MNIST+Fashion+KMNIST+EMNIST at 11× fewer parameters than a dense `[128]` MLP. Group E's warm-start unblocks patch-count evolution and pushes EMNIST to 80% with ~156 patches, the system's most under-capacitied niche.
+The first three columns are Stream A, which was scored on the same 60,000 images it trained on. Those are training-set accuracies and say nothing direct about unseen digits. No test-set accuracy has been published for these runs yet; `src/bin/stream_a_test_eval.rs` measures it.
+
+The deep network (Exp 21) gets 160 errors on its 60,000 MNIST training images at ~17% of dense parameters. The four-way joint task in Group C reaches 87.1% across MNIST+Fashion+KMNIST+EMNIST with about 2× fewer parameters than a dense `[128]` MLP (52,840 against 110,413), and 82.4% with about 8× fewer (13,261); the MLP reaches 77.4%. Group E's warm-start unblocks patch-count evolution and pushes EMNIST to 80% with ~156 patches, the system's most under-capacitied niche.
 
 ---
 
 ## The six research streams
 
-- **[Method](method)** — How an LLM-driven lab notebook keeps the research coherent across sessions, picks up where it left off, and produces a publishable record. The low-tech solution that actually works.
+- **[Method](method)** — How an LLM-driven lab notebook keeps the research coherent across sessions, picks up where it left off, and produces a publishable record. The low-tech approach this project used.
 
-- **[Stream A: Architecture and Scaling](research)** — 22 experiments on MNIST/Fashion-MNIST. Sparse linear → hidden layer → width scaling → depth → multi-task. Reaches 99.7% MNIST and 97.5%+87.5% multi-task with the [128, 64] architecture. ([raw experiments](experiments) · [raw journal](journal) · [performance](performance))
+- **[Stream A: Architecture and Scaling](research)** — 22 experiments on MNIST/Fashion-MNIST. Sparse linear → hidden layer → width scaling → depth → multi-task. Reaches 99.7% training-set accuracy on MNIST with [128, 64] and 97.5%+87.5% multi-task with [128]. ([raw experiments](experiments) · [raw journal](journal) · [performance](performance))
 
 - **[Stream B: Typed Neuronal Species](group_b)** — 35 experiments on the patch-matcher primitive across MNIST/Fashion/KMNIST/EMNIST. Establishes that *only the patch primitive transfers cleanly* across all four datasets — every other architectural axis (size, aspect ratio, locality, depth, training schedule) is task-conditional. KMNIST inverts on multiple axes. Mechanistic prediction of per-task locality direction from class-discriminability. ([journal](group_b_journal) · [experiments](group_b_experiments))
 
-- **[Stream C: NEAT Integration](group_c)** — Lifts Group B's patch primitive into the genome as a typed species. 11× compression vs dense MLPs on the 4-way joint task. Ecological speciation across 5 niches independently rediscovers Group B's per-task locality findings without being told what each task is. Phase D extends with per-patch introspection, in-niche count mutation (clean negative), and depth (KMNIST +3.3pp, EMNIST −2.7pp — Group B replication exact). ([journal](group_c_journal) · [experiments](group_c_experiments))
+- **[Stream C: NEAT Integration](group_c)** — Lifts Group B's patch primitive into the genome as a typed species. About 8× fewer parameters than a dense `[128]` MLP on the 4-way joint task, at higher accuracy. Ecological speciation across 5 niches independently rediscovers Group B's per-task locality findings without being told what each task is. Phase D extends with per-patch introspection, in-niche count mutation (clean negative), and depth (KMNIST +3.3pp, EMNIST −2.7pp — Group B replication exact). ([journal](group_c_journal) · [experiments](group_c_experiments))
 
 - **[Stream E: Cold-Mutation Rescue](group_e)** — Names and resolves Group C's blocker. Warm-start (Net2Net-style) patch insertion makes structural mutations survive selection; with enough training, count growth translates to accuracy on niches with headroom (EMNIST +1.6pp, mixed +1.7pp). Split-ratio ablation: canonical 0.5/0.5 wins. Depth + warm-start are *substitutive*, not additive. Continual-learning battery (E6-E9) closes via replay — replay-100 at N=3 closes 64% of E6's 43pp catastrophic forgetting; scaling buffer to 3000-per-task at N=8 brings forgetting to 6pp. Population diversity is a small (~2pp) modulator, not a CL mechanism. ([journal](group_e_journal) · [experiments](group_e_experiments))
 
@@ -50,11 +53,11 @@ The deep network (Exp 21) gets 160 errors on 60,000 MNIST images at ~17% of dens
 
 Andrej Karpathy's [AutoResearch](https://github.com/karpathy/autoresearch) vision imagines LLMs running scientific research autonomously. The hard problem isn't getting an LLM to write code or run experiments — it's keeping it coherent across sessions, preventing it from repeating failed approaches, and building on prior results instead of starting fresh each time.
 
-Synth demonstrates that the solution is embarrassingly simple: **give the LLM a lab notebook.** A `journal.md` for chronological observations and an `experiments.md` for structured records, one set per research stream. The LLM reads these at the start of each session, picks up where it left off, and adds its new findings. No vector databases, no RAG pipelines, no special memory systems. Just markdown files in a `notes/` directory.
+In this project, something very simple did the job: **give the LLM a lab notebook.** A `journal.md` for chronological observations and an `experiments.md` for structured records, one set per research stream. The LLM reads these at the start of each session, picks up where it left off, and adds its new findings. We used no vector database, RAG pipeline, or special memory system, just markdown files in a `notes/` directory. We also never ran the comparison: there was no arm with retrieval and no arm without a notebook. So this is an observation from one project, not evidence that a notebook is enough in general or better than the alternatives.
 
-The notebook works because it does exactly what a lab notebook does for a human researcher: it externalises working memory into a persistent, structured, reviewable format. The LLM doesn't need to "remember" what it tried — it reads its own notes.
+Our reading is that the notebook helped because it does what a lab notebook does for a human researcher: it externalises working memory into a persistent, structured, reviewable format. The LLM doesn't need to "remember" what it tried — it reads its own notes.
 
-The Group B → C → E arc is the strongest evidence of the method working as intended. Group B's manual mapping of per-task locality (35 experiments). Group C's lift of the primitive into the NEAT genome and the niche dynamics rediscovering the same per-task findings without supervision. Group E's mechanism for the structural blocker Group C surfaced. Each stream builds on the previous, each phase's negatives become the next phase's research questions, and the LLM keeps the thread for weeks of work at a time.
+The Group B → C → E arc is the best example of the method working as intended. Group B's manual mapping of per-task locality (35 experiments). Group C's lift of the primitive into the NEAT genome and the niche dynamics rediscovering the same per-task findings without supervision. Group E's mechanism for the structural blocker Group C surfaced. Each stream builds on the previous, each phase's negatives become the next phase's research questions, and the LLM keeps the thread for weeks of work at a time.
 
 ---
 
