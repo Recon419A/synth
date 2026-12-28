@@ -8,7 +8,16 @@ nav_order: 3
 
 22 experiments on a NEAT-style neuroevolution system, from first working prototype to 99.7% training-set accuracy on MNIST.
 
-> **How to read the accuracy figures.** Every figure on this page was measured on the 60,000 images the networks trained on (for Fashion-MNIST, its 60,000 training images). They are training-set accuracies, not test accuracies. Comparisons between experiments are comparisons of how well each network fit its training data. No test-set accuracy has been published for these runs yet; `src/bin/stream_a_test_eval.rs` measures it.
+> **How to read the accuracy figures.** Every figure on this page was measured on the 60,000 images the networks trained on (for Fashion-MNIST, its 60,000 training images). They are training-set accuracies, not test accuracies. Comparisons between experiments are comparisons of how well each network fit its training data.
+>
+> **Test-set rerun, 2026-12-28.** Two configurations were trained again with the same settings and one seed, then scored on the standard 10,000-image MNIST test set, which played no part in training or in choosing the network:
+>
+> | Architecture | Training set (60K) | Test set (10K) | Connections |
+> |---|---|---|---|
+> | [32] (as Exp 14) | 95.37% | **94.64%** | 2,899 |
+> | [128, 64] (as Exp 21) | 99.71% | **96.35%** | 19,173 |
+>
+> Most of the deep network's advantage is fit to the training images: it leads by 4.3 points there and by 1.7 points on the test set. The other configurations have not been rerun, so the comparisons below are untested on held-out data. Reproduce with `cargo run --release --bin stream_a_test_eval 128,64`.
 
 ---
 

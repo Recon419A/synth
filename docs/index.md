@@ -23,7 +23,7 @@ The even more unusual part: the only memory it carried between sessions was **a 
 | Connections | 837 | 18,924 | 12,849 | 12,088 | 39,502 |
 | Architecture | input→output | 784→128→64→10 | 784→128→20 (5 niches) | 156 patches → 77 | 512 patches → 77 |
 
-The first three columns are Stream A, which was scored on the same 60,000 images it trained on. Those are training-set accuracies and say nothing direct about unseen digits. No test-set accuracy has been published for these runs yet; `src/bin/stream_a_test_eval.rs` measures it.
+The first three columns are Stream A, which was scored on the same 60,000 images it trained on. Those are training-set accuracies and say nothing direct about unseen digits. A rerun on 2026-12-28 with the same settings (one seed) scored the standard 10,000-image MNIST test set: the [128, 64] network got **96.35% test accuracy** against 99.71% on its training images, and the [32] network got 94.64% against 95.37%.
 
 The deep network (Exp 21) gets 160 errors on its 60,000 MNIST training images at ~17% of dense parameters. The four-way joint task in Group C reaches 87.1% across MNIST+Fashion+KMNIST+EMNIST with about 2× fewer parameters than a dense `[128]` MLP (52,840 against 110,413), and 82.4% with about 8× fewer (13,261); the MLP reaches 77.4%. Group E's warm-start unblocks patch-count evolution and pushes EMNIST to 80% with ~156 patches, the system's most under-capacitied niche.
 
