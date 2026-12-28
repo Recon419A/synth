@@ -27,7 +27,7 @@ frontier = [
 ab = collections.defaultdict(dict)
 for r in rows:
     if r["exp"] == "ablation":
-        ab[r["pop"], r["init"], r["arm"]][r["seed"]] = r["test_fittest"] * 100
+        ab[r["pop"], r["init"], r["arm"]][r["seed"]] = r["test_val_best"] * 100
 ablation = []
 for (pop, init, arm), v in sorted(ab.items()):
     base = ab[pop, init, "no_evolution"]
