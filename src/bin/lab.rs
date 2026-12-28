@@ -2,9 +2,9 @@
 //! A-G lacked. One JSON object per line on stdout; progress on stderr.
 //!
 //! ```text
-//! cargo run --release --bin lab -- frontier  [steps] [seeds] [dataset]
+//! cargo run --release --bin lab -- frontier  [steps] [seeds] [dataset] [arm]
 //! cargo run --release --bin lab -- ablation  [steps] [seeds] [pop] [layers]
-//! cargo run --release --bin lab -- growth    [steps] [budget] [dataset]
+//! cargo run --release --bin lab -- growth    [steps] [budget] [dataset] [arm] [lr]
 //! ```
 //!
 //! Protocol for all three: train on the first 55,000 training images, make every
@@ -141,17 +141,20 @@ enum Arm {
     SparseRandom,
     /// Same start; input edges move to where the gradient points (RigL).
     SparseGuided,
-    /// Same start; no layers. Any forward edge can be grown.
+    /// Same start; no layers. Any forward edge can be grown, by gradient.
     FreeForm,
+    /// Same, but grown at random.
+    FreeRandom,
 }
 
-const ARMS: [(Arm, &str); 6] = [
+const ARMS: [(Arm, &str); 7] = [
     (Arm::Dense, "dense"),
     (Arm::DensePooled, "dense_pooled"),
     (Arm::SparseFixed, "sparse_fixed"),
     (Arm::SparseRandom, "sparse_random_rewire"),
     (Arm::SparseGuided, "sparse_guided"),
     (Arm::FreeForm, "free_form"),
+    (Arm::FreeRandom, "free_random"),
 ];
 
 /// Build a genome with (almost) exactly `budget` trainable parameters.
@@ -226,6 +229,7 @@ fn train_single(
             Arm::SparseRandom => Some((Growth::Random, Scope::InputToHidden)),
             Arm::SparseGuided => Some((Growth::Gradient, Scope::InputToHidden)),
             Arm::FreeForm => Some((Growth::Gradient, Scope::AnyForward)),
+            Arm::FreeRandom => Some((Growth::Random, Scope::AnyForward)),
         };
         if let Some((growth, scope)) = rule
             && progress < 1.0
@@ -262,10 +266,11 @@ fn frontier() {
     let steps: usize = arg(2, 600_000);
     let seeds: u64 = arg(3, 5);
     let data = load(&arg::<String>(4, "mnist".into()));
+    let only: String = arg(5, "all".into());
     let pooled = data.pooled();
     let mut jobs = Vec::new();
     for &budget in &[1_500, 3_000, 6_000, 12_000, 24_000] {
-        for &(arm, name) in &ARMS {
+        for &(arm, name) in ARMS.iter().filter(|a| only == "all" || only == a.1) {
             for &lr in &[0.003f32, 0.01, 0.03, 0.1] {
                 for seed in 0..seeds {
                     jobs.push((budget, arm, name, lr, seed));
@@ -397,51 +402,46 @@ fn ablation() {
 
 // ------------------------------------------------------------------- growth
 
-/// One free-form network, with its wiring saved at every rewiring point.
+/// One network, with its wiring saved at every rewiring point.
 fn growth() {
     let steps: usize = arg(2, 600_000);
     let budget: usize = arg(3, 3_000);
     let data = load(&arg::<String>(4, "mnist".into()));
+    let name: String = arg(5, "free_random".into());
+    let arm = ARMS.iter().find(|a| a.1 == name).expect("unknown arm").0;
+    let lr: f32 = arg(6, 0.03);
     let mut frames = 0;
-    let r = train_single(
-        Arm::FreeForm,
-        budget,
-        0.01,
-        steps,
-        0,
-        &data,
-        |step, g, net| {
-            // Dense in time early on, when the wiring changes fastest.
-            let k = step / REWIRE_EVERY;
-            if !(k <= 20 || k % 5 == 0) {
-                return;
-            }
-            let test = accuracy(net, &data.test);
-            let hidden: Vec<u32> = net
-                .topo_ids
-                .iter()
-                .copied()
-                .filter(|&id| {
-                    g.nodes
-                        .iter()
-                        .any(|n| n.id == id && n.kind == NodeKind::Hidden)
-                })
-                .collect();
-            let edges: Vec<String> = g
-                .connections
-                .iter()
-                .filter(|c| c.enabled)
-                .map(|c| format!("[{},{},{:.3}]", c.from_node, c.to_node, c.weight))
-                .collect();
-            println!(
-                "{{\"exp\":\"growth\",\"data\":\"{}\",\"step\":{step},\"test\":{test:.4},\"depth\":{},\"hidden_order\":{hidden:?},\"edges\":[{}]}}",
-                data.name,
-                g.depth(),
-                edges.join(",")
-            );
-            frames += 1;
-        },
-    );
+    let r = train_single(arm, budget, lr, steps, 0, &data, |step, g, net| {
+        // Dense in time early on, when the wiring changes fastest.
+        let k = step / REWIRE_EVERY;
+        if !(k <= 20 || k % 5 == 0) {
+            return;
+        }
+        let test = accuracy(net, &data.test);
+        let hidden: Vec<u32> = net
+            .topo_ids
+            .iter()
+            .copied()
+            .filter(|&id| {
+                g.nodes
+                    .iter()
+                    .any(|n| n.id == id && n.kind == NodeKind::Hidden)
+            })
+            .collect();
+        let edges: Vec<String> = g
+            .connections
+            .iter()
+            .filter(|c| c.enabled)
+            .map(|c| format!("[{},{},{:.3}]", c.from_node, c.to_node, c.weight))
+            .collect();
+        println!(
+            "{{\"exp\":\"growth\",\"data\":\"{}\",\"step\":{step},\"test\":{test:.4},\"depth\":{},\"hidden_order\":{hidden:?},\"edges\":[{}]}}",
+            data.name,
+            g.depth(),
+            edges.join(",")
+        );
+        frames += 1;
+    });
     eprintln!(
         "growth: {frames} frames, final test {:.4}, depth {}",
         r.test, r.depth
