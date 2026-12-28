@@ -12,11 +12,11 @@
 //! Same architecture and training as B7/B8 (trained patches, random
 //! He init, ReLU, linear discriminator, online SGD lr=0.05, 10 epochs).
 
-use rand::Rng;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
+use rand::{Rng, RngExt};
 use synth::data::mnist::MnistDataset;
 
 const TRAIN_IMAGES: &str = "data/train-images-idx3-ubyte";

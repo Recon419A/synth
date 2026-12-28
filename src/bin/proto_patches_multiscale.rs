@@ -9,11 +9,11 @@
 //!   single: all patches at 5x5
 //!   mixed:  one third each at 3x3, 5x5, 7x7
 
-use rand::Rng;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
+use rand::{Rng, RngExt};
 use synth::data::mnist::MnistDataset;
 
 const TRAIN_IMAGES: &str = "data/train-images-idx3-ubyte";

@@ -8,11 +8,11 @@
 //! Goal: identify the task(s) where ~few hundred patches give ~92%
 //! accuracy, leaving headroom to detect architectural differences.
 
-use rand::Rng;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
+use rand::{Rng, RngExt};
 use synth::data::mixed::{DatasetKind, DatasetSplit};
 
 const IMG_W: usize = 28;

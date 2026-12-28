@@ -11,11 +11,11 @@
 //! Same shapes, seeds, N, hyperparameters as B9-stats / B10. Only the
 //! input data changes: every image is rotated 90° clockwise before training.
 
-use rand::Rng;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
+use rand::{Rng, RngExt};
 use synth::data::mnist::MnistDataset;
 
 const TRAIN_IMAGES: &str = "data/train-images-idx3-ubyte";

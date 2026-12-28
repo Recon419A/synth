@@ -6,11 +6,11 @@
 //! M=0 reduces to the single-layer baseline (B7/B8: 5x5 x 320 = 97.12%).
 //! Sweep M to see how much a small MLP head adds.
 
-use rand::Rng;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
+use rand::{Rng, RngExt};
 use synth::data::mnist::MnistDataset;
 
 const TRAIN_IMAGES: &str = "data/train-images-idx3-ubyte";

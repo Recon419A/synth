@@ -17,21 +17,29 @@ impl Network {
         // get zero gradient in backward(), so skipping them is exact.
         self.pre_activations[self.input_bias_count..].fill(0.0);
         self.active_inputs.clear();
-        for i in 0..self.input_bias_count {
-            let x = self.post_activations[i];
-            let (start, end) = self.input_edge_ranges[i];
-            if x == 0.0 || start == end {
+        let mut i = 0;
+        while i < self.input_bias_count {
+            // Images have long runs of blank pixels; step over them 8 at a time.
+            if let Some(chunk) = self.post_activations[..n_in].get(i..i + 8)
+                && chunk.iter().fold(0u32, |a, x| a | x.to_bits()) == 0
+            {
+                i += 8;
                 continue;
             }
-            self.active_inputs.push(i as u32);
-            for conn in &self.connections[start as usize..end as usize] {
-                // SAFETY: peer_idx is a topo index assigned in from_genome.
-                unsafe {
-                    *self
-                        .pre_activations
-                        .get_unchecked_mut(conn.peer_idx as usize) += x * conn.weight;
+            let x = self.post_activations[i];
+            let (start, end) = self.input_edge_ranges[i];
+            if x != 0.0 && start != end {
+                self.active_inputs.push(i as u32);
+                for conn in &self.connections[start as usize..end as usize] {
+                    // SAFETY: peer_idx is a topo index assigned in from_genome.
+                    unsafe {
+                        *self
+                            .pre_activations
+                            .get_unchecked_mut(conn.peer_idx as usize) += x * conn.weight;
+                    }
                 }
             }
+            i += 1;
         }
 
         // Hidden + output nodes: add contributions from upstream hidden nodes.

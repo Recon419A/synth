@@ -5,11 +5,11 @@
 //! Refined story: depth's value scales with task headroom. EMNIST
 //! has 22pp of headroom vs KMNIST's ~10pp — does depth help more?
 
-use rand::Rng;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
+use rand::{Rng, RngExt};
 use synth::data::mixed::{DatasetKind, DatasetSplit};
 
 const IMG_W: usize = 28;

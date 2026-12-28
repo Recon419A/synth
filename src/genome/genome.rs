@@ -1,4 +1,4 @@
-use rand::Rng;
+use rand::{Rng, RngExt};
 use std::sync::atomic::AtomicUsize;
 
 use super::connection::ConnectionGene;
@@ -260,6 +260,32 @@ impl Genome {
         connections.sort_by_key(|c| c.innovation);
 
         Genome { nodes, connections }
+    }
+
+    /// Rescale uniform(-1, 1) initial weights to He variance (2 / fan-in) and zero
+    /// the biases. The seeded constructors use uniform(-1, 1) whatever the
+    /// fan-in, which is several times too large for wide layers.
+    pub fn rescale_he(&mut self) {
+        let bias_ids: std::collections::HashSet<u32> = self
+            .nodes
+            .iter()
+            .filter(|n| n.kind == NodeKind::Bias)
+            .map(|n| n.id)
+            .collect();
+        let mut fan_in = std::collections::HashMap::new();
+        for c in &self.connections {
+            if c.enabled && !bias_ids.contains(&c.from_node) {
+                *fan_in.entry(c.to_node).or_insert(0u32) += 1;
+            }
+        }
+        for c in &mut self.connections {
+            if bias_ids.contains(&c.from_node) {
+                c.weight = 0.0;
+            } else if let Some(&k) = fan_in.get(&c.to_node) {
+                // uniform(-1, 1) has variance 1/3.
+                c.weight *= (6.0 / k as f32).sqrt();
+            }
+        }
     }
 
     /// Total number of hidden node IDs reserved for a given layer specification.

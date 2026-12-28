@@ -66,6 +66,8 @@ pub struct Network {
     pub node_count: usize,
     /// Number of input + bias nodes (contiguous at start of topo order).
     pub input_bias_count: usize,
+    /// Genome node id at each topo index.
+    pub topo_ids: Vec<u32>,
     pub activations: Vec<Activation>,
     pub node_kinds: Vec<NodeKind>,
     /// Hot-path connection data. Edges leaving an input or bias node come first,
@@ -347,6 +349,7 @@ impl Network {
             output_count,
             node_count,
             input_bias_count,
+            topo_ids: topo_order,
             activations,
             node_kinds,
             connections,

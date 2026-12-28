@@ -27,10 +27,10 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
-use rand::Rng;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::IndexedRandom;
+use rand::{Rng, RngExt};
 
 use synth::data::mixed::{self, DatasetKind};
 use synth::data::stream::{DataStream, Dataset};
@@ -317,7 +317,7 @@ fn train_new_species_batch(
     }
     let bs = NEW_SPECIES_TRAIN_BATCH.min(failure_buffer.len());
     let buf_vec: Vec<&(Vec<f32>, usize)> = failure_buffer.iter().collect();
-    let sampled: Vec<&(Vec<f32>, usize)> = buf_vec.choose_multiple(rng, bs).cloned().collect();
+    let sampled: Vec<&(Vec<f32>, usize)> = buf_vec.sample(rng, bs).cloned().collect();
     let examples: Vec<(&[f32], usize, usize)> =
         sampled.iter().map(|(x, y)| (x.as_slice(), *y, 0)).collect();
     s.pop.train_batch(&examples, lr);

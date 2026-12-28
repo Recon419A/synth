@@ -67,10 +67,10 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
-use rand::Rng;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::IndexedRandom;
+use rand::{Rng, RngExt};
 
 use synth::data::mixed::{self, DatasetKind};
 use synth::data::stream::{DataStream, Dataset};
@@ -409,7 +409,7 @@ fn train_new_species_batch(
     }
     let bs = NEW_SPECIES_TRAIN_BATCH.min(failure_buffer.len());
     let buf_vec: Vec<&(Vec<f32>, usize)> = failure_buffer.iter().collect();
-    let sampled: Vec<&(Vec<f32>, usize)> = buf_vec.choose_multiple(rng, bs).cloned().collect();
+    let sampled: Vec<&(Vec<f32>, usize)> = buf_vec.sample(rng, bs).cloned().collect();
     // Mark the labels we're training on as in-diet for this species.
     for (_x, y) in &sampled {
         s.note_diet(*y);
