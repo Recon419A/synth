@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A network with no layers</title>
+<meta name="claude:search" content="An interactive neural network you can draw on. Draw a digit and watch signals run through a sparse network that grew its own wiring, scrub through its training to see the wiring form, and compare it with ordinary dense networks at the same parameter count. White wiring on a blueprint-blue ground, red for the evidence behind the answer.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1a33);--ink:light-dark(#0b1d3a,#e6effc);--mute:light-dark(#53647f,#9db1cf);--line:light-dark(#d5dfec,#24395c);
+--az:light-dark(#0b4a9e,#0a2f66);--deep:light-dark(#07326f,#061f47);--wire:#dcebff;--exc:#ff6a5c;--inh:#7fc0ff;--rect:light-dark(#257de0,#338ced);--spa:light-dark(#00917a,#00a888);--fre:light-dark(#d9322b,#ff6a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+#top{color:#fff;--ink:#fff;--bg:var(--az);background:repeating-linear-gradient(0deg,#ffffff12 0 1px,#0000 1px 28px),repeating-linear-gradient(90deg,#ffffff12 0 1px,#0000 1px 28px),var(--az)}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;margin:0 0 10px;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,34px);line-height:1.12;margin:0 0 12px;letter-spacing:-.015em;text-wrap:balance}
+p{max-width:66ch;margin:0 0 14px}.mute{color:var(--mute)}
+#net{display:block;width:100%;touch-action:pan-y;cursor:crosshair}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px}
+button,select{font:inherit;font-weight:500;color:var(--ink);background:none;border:1.5px solid var(--ink);border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{background:var(--ink);color:var(--bg)}button.d{width:44px;padding:0}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--exc);outline-offset:2px}
+.time{flex:1 1 320px;display:flex;align-items:center;gap:12px}input[type=range]{flex:1;min-height:44px;accent-color:var(--ink)}
+.stats{display:flex;flex-wrap:wrap;gap:6px 30px;margin:12px 0 0;padding:0;list-style:none;font-variant-numeric:tabular-nums}.stats b{font-size:22px;margin-right:4px}
+.k{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--ink);font-size:14px}svg .m{fill:var(--mute);font-size:13px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px)}@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.alt{background:light-dark(#eef4fc,#0d2242)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}.scroll{overflow-x:auto}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500;text-decoration:underline}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 11px;border-radius:8px;font-size:14px;line-height:1.4;opacity:0;z-index:5;max-width:260px}
+a{color:inherit}
+</style></head><body>
+<section class="band" id="top"><div class="in">
+<h1>A network with no layers</h1>
+<p>Nobody drew this wiring. The network started as a random sparse tangle and kept moving its weakest connections to wherever the error said they would help. Draw a digit on the dark square, then drag the time slider to see it learn.</p>
+<canvas id="net" aria-label="Drawing pad connected to the live network and its ten digit outputs"></canvas>
+<div class="bar"><button id="clear">Clear</button><span>Try a test digit:</span><span id="samples" style="display:flex;flex-wrap:wrap;gap:6px"></span></div>
+<div class="bar"><button id="play">Replay growth</button><label class="time"><span id="when" style="min-width:11ch">Loading…</span><input id="t" type="range" min="0" max="1" value="1" aria-label="Training time"></label></div>
+<ul class="stats"><li><b id="acc">–</b>on unseen digits</li><li><b id="edges">–</b>connections</li><li><b id="depth">–</b>steps deep at its deepest</li><li><b id="px">–</b>of 784 pixels watched</li></ul>
+<p style="margin-top:12px"><span class="k" style="background:var(--exc)"></span>signals that argue for the answer &nbsp; <span class="k" style="background:var(--inh)"></span>signals that argue against it. Outlined pixels are the only ones it looks at.</p>
+</div></section>
+<!--RESULTS-->
+<div id="tip" role="status"></div>
+<script>
+{
+const $=i=>document.getElementById(i),css=v=>getComputedStyle(v).color;
+const cv=$('net'),g=cv.getContext('2d');
+let F=[],S=[],R=null,cur=0,x=new Float32Array(784),act={},W=0,H=0,pad,vert,pos=null,anim=0,ink=new Float32Array(784*16),drawing=false,playing=0;
+const col={};
+function colours(){const p=document.createElement('i');document.body.append(p);for(const k of['wire','az','deep','exc','inh']){p.style.color=`var(--${k})`;col[k]=css(p)}p.remove()}
+function prep(f){ // incoming lists, levels, layout
+  const inn=new Map(),lev=new Map(),out0=785+f.h.length;f.out0=out0;f.px=new Set();
+  const all=[...f.h,...Array.from({length:10},(_,i)=>out0+i)];all.forEach(n=>inn.set(n,[]));
+  for(let i=0;i<f.e.length;i+=3){inn.get(f.e[i+1]).push(i);if(f.e[i]<784)f.px.add(f.e[i])}
+  f.order=all;f.inn=inn;let mx=1;
+  for(const n of f.h){let l=1,sy=0,sx=0,sw=0;for(const i of inn.get(n)){const a=f.e[i],w=Math.abs(f.e[i+2]);if(a>785)l=Math.max(l,(lev.get(a)||0)+1);if(a<784){sy+=w*Math.floor(a/28);sx+=w*(a%28);sw+=w}}
+    lev.set(n,l);mx=Math.max(mx,l);f.c=f.c||{};f.c[n]=[sw?sx/sw/27:.5,sw?sy/sw/27:.5]}
+  const srt=[...f.h].sort((a,b)=>lev.get(a)-lev.get(b)||a-b);f.p={};
+  srt.forEach((n,i)=>{f.p[n]=[.5*i/(srt.length-1)+.5*(lev.get(n)-1)/Math.max(1,mx-1),0]});
+  f.spread=ax=>{const q={};f.h.forEach(n=>q[n]=[f.p[n][0],.5+(f.c[n][ax]-.5)*2.2]);
+    for(let k=0;k<90;k++)for(const a of f.h)for(const b of f.h)if(a<b){let dx=(q[a][0]-q[b][0])*1.6,dy=q[a][1]-q[b][1]||.001*(a-b),d=Math.hypot(dx,dy);if(d<.13){const m=(.13-d)/2,s=dy/d;q[a][1]+=m*s*.8;q[b][1]-=m*s*.8}
+      }for(const a of f.h)q[a][1]=Math.min(1,Math.max(0,q[a][1]));return q}}
+function run(){const f=F[cur];act={};for(let i=0;i<784;i++)act[i]=x[i];act[784]=1;f.con=new Float32Array(f.e.length/3);
+  for(const n of f.order){let s=0;for(const i of f.inn.get(n)){const c=act[f.e[i]]*f.e[i+2];f.con[i/3]=c;s+=c}act[n]=n>=f.out0?s:Math.max(0,s)}
+  const z=f.order.slice(-10).map(n=>act[n]),m=Math.max(...z),e=z.map(v=>Math.exp(v-m)),t=e.reduce((a,b)=>a+b);f.prob=e.map(v=>v/t);
+  // How each signal moved the winning score: its size times the winner's gradient at the neuron it feeds.
+  const best=f.out0+f.prob.indexOf(Math.max(...f.prob)),gr={};f.order.forEach(n=>gr[n]=n===best?1:0);
+  for(const n of[...f.order].reverse()){if(!gr[n])continue;const on=n>=f.out0||act[n]>0;for(const i of f.inn.get(n)){f.con[i/3]*=on?gr[n]:0;if(on&&f.e[i]>785)gr[f.e[i]]+=gr[n]*f.e[i+2]}}
+  for(const n of f.order)if(!gr[n])for(const i of f.inn.get(n))f.con[i/3]=0;f.rel={};for(const n of f.h)f.rel[n]=act[n]*gr[n]}
+function size(){W=cv.clientWidth;vert=W<640;H=vert?Math.round(W*1.75):Math.min(600,Math.round(W*.5));cv.style.height=H+'px';const d=devicePixelRatio||1;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
+  const s=vert?W*.62:H*.78;pad=vert?[(W-s)/2,2,s]:[2,(H-s)/2,s];F.forEach(f=>f.q=null);pos=null}
+const pxy=i=>[pad[0]+(i%28+.5)*pad[2]/28,pad[1]+(Math.floor(i/28)+.5)*pad[2]/28];
+function place(f){if(f.q)return f.q;const s=f.spread(vert?0:1),q={};for(const n of f.h){const[a,b]=s[n];q[n]=vert?[W*.05+b*W*.9,pad[1]+pad[2]+46+a*(H-pad[2]-170)]:[pad[0]+pad[2]+W*.055+a*(W*.86-pad[2]-W*.055),H*.05+b*H*.9]}
+  for(let i=0;i<10;i++)q[f.out0+i]=vert?[W*.05+i*W*.1,H-62]:[W*.915,H*.06+i*H*.0978];return f.q=q}
+function draw(){const f=F[cur];if(!f)return;const to=place(f);if(!pos)pos=JSON.parse(JSON.stringify(to));let moving=false;
+  for(const k in to){const p=pos[k]=pos[k]||to[k].slice();for(let j=0;j<2;j++){const d=to[k][j]-p[j];if(Math.abs(d)>.4){p[j]+=matchMedia('(prefers-reduced-motion:reduce)').matches?d:d*.16;moving=true}}}
+  g.clearRect(0,0,W,H);const c=pad[2]/28;
+  g.fillStyle=col.deep;g.beginPath();g.roundRect(pad[0]-2,pad[1]-2,pad[2]+4,pad[2]+4,8);g.fill();
+  g.strokeStyle=col.inh;g.lineWidth=.7;g.globalAlpha=.55;for(const i of f.px)g.strokeRect(pad[0]+i%28*c+.7,pad[1]+Math.floor(i/28)*c+.7,c-1.4,c-1.4);
+  g.fillStyle=col.wire;for(let i=0;i<784;i++)if(x[i]>.02){g.globalAlpha=x[i];g.fillRect(pad[0]+i%28*c,pad[1]+Math.floor(i/28)*c,c+.4,c+.4)}
+  const E=f.e,live=x.some(v=>v>0);let mx=.05;for(const v of f.con)mx=Math.max(mx,Math.abs(v));mx*=.45;
+  const curve=(a,b)=>{const A=a<784?pxy(a):pos[a],B=pos[b];g.beginPath();g.moveTo(A[0],A[1]);if(vert){const m=(A[1]+B[1])/2;g.bezierCurveTo(A[0],m,B[0],m,B[0],B[1])}else{const m=(A[0]+B[0])/2;g.bezierCurveTo(m,A[1],m,B[1],B[0],B[1])}g.stroke()};
+  g.strokeStyle=col.wire;g.lineWidth=.6;
+  for(let i=0;i<E.length;i+=3){if(E[i]===784)continue;g.globalAlpha=Math.min(.3,.06+Math.abs(E[i+2])*.12);curve(E[i],E[i+1])}
+  if(live)for(let i=0;i<E.length;i+=3){if(E[i]===784)continue;const v=f.con[i/3]/mx,a=Math.abs(v);if(a<.05)continue;g.strokeStyle=v>0?col.exc:col.inh;g.globalAlpha=Math.min(.95,.15+a);g.lineWidth=.6+Math.min(3,a*2.6);curve(E[i],E[i+1])}
+  let am=1;for(const n of f.h)am=Math.max(am,act[n]);
+  for(const n of f.h){const[p,q]=pos[n],a=live?act[n]/am:0;g.globalAlpha=1;g.beginPath();g.arc(p,q,3.5+a*7,0,7);g.fillStyle=a<=.02?col.az:f.rel[n]>0?col.exc:col.inh;g.fill();g.lineWidth=1.4;g.strokeStyle=col.wire;g.stroke()}
+  const best=f.prob.indexOf(Math.max(...f.prob));g.textAlign='center';g.textBaseline='middle';
+  for(let i=0;i<10;i++){const[p,q]=pos[f.out0+i],on=live&&i===best,v=live?f.prob[i]:0;g.globalAlpha=1;g.fillStyle=on?col.exc:col.wire;g.font=`${on?700:500} ${on?30:19}px "Schibsted Grotesk",sans-serif`;
+    if(vert){g.fillText(i,p,q+20);g.fillRect(p-9,H-2-v*18,18,v*18)}else{g.fillText(i,p+18,q);g.fillRect(p+36,q-6,v*(W-p-40),12)}}
+  g.globalAlpha=1;if(!live){g.fillStyle=col.wire;g.font='500 17px "Schibsted Grotesk",sans-serif';g.fillText('Draw a digit here',pad[0]+pad[2]/2,pad[1]+pad[2]/2)}
+  anim=moving?requestAnimationFrame(draw):0}
+const kick=()=>{if(!anim)anim=requestAnimationFrame(draw)};
+function show(){const f=F[cur];if(!f.order)prep(f);run();$('t').value=cur;$('when').textContent=f.s?(f.s/1000)+'K digits':'Before training';$('acc').textContent=(f.t*100).toFixed(1)+'%';$('edges').textContent=(f.e.length/3).toLocaleString();$('depth').textContent=f.d;$('px').textContent=f.px.size;kick()}
+// drawing: strokes live on a 28x28 grid, then get centred the way MNIST digits are
+function dab(a,b){for(let j=0;j<28;j++)for(let i=0;i<28;i++){const d=Math.hypot(i+.5-a,j+.5-b),v=Math.min(1,Math.max(0,1.75-d));if(v>x[j*28+i])x[j*28+i]=v}}
+let last=null;const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-pad[0])/pad[2]*28,(e.clientY-r.top-pad[1])/pad[2]*28]},inside=p=>p[0]>=0&&p[1]>=0&&p[0]<28&&p[1]<28;
+let fresh=true;
+cv.addEventListener('pointerdown',e=>{const p=at(e);if(!inside(p))return;e.preventDefault();if(fresh){x.fill(0);fresh=false}cv.setPointerCapture(e.pointerId);drawing=true;last=p;dab(...p);run();kick()});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const p=at(e),n=Math.ceil(Math.hypot(p[0]-last[0],p[1]-last[1])*2)||1;for(let k=1;k<=n;k++)dab(last[0]+(p[0]-last[0])*k/n,last[1]+(p[1]-last[1])*k/n);last=p;run();kick()});
+cv.addEventListener('touchstart',e=>{const r=e.touches[0];if(inside(at(r)))e.preventDefault()},{passive:false});
+let settle=0;const up=()=>{if(!drawing)return;drawing=false;clearTimeout(settle);settle=setTimeout(centre,650)};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function centre(){if(drawing)return;let a=28,b=28,c=-1,d=-1;for(let i=0;i<784;i++)if(x[i]>.1){const u=i%28,v=Math.floor(i/28);a=Math.min(a,u);c=Math.max(c,u);b=Math.min(b,v);d=Math.max(d,v)}if(c<0)return;
+  const s=20/Math.max(c-a+1,d-b+1),src=x.slice(),smp=(u,v)=>{const i=Math.floor(u),j=Math.floor(v),p=u-i,q=v-j,G=(i,j)=>i<0||j<0||i>27||j>27?0:src[j*28+i];return(G(i,j)*(1-p)+G(i+1,j)*p)*(1-q)+(G(i,j+1)*(1-p)+G(i+1,j+1)*p)*q};
+  let mx=0,my=0,m=0;for(let i=0;i<784;i++){m+=src[i];mx+=src[i]*(i%28);my+=src[i]*Math.floor(i/28)}mx/=m;my/=m;
+  if(Math.abs(s-1)<.12&&Math.hypot(mx-13.5,my-13.5)<1)return;
+  for(let j=0;j<28;j++)for(let i=0;i<28;i++)x[j*28+i]=smp((i-13.5)/s+mx,(j-13.5)/s+my);run();kick()}
+$('clear').onclick=()=>{x.fill(0);fresh=false;run();kick()};
+$('t').oninput=e=>{stop();cur=+e.target.value;show()};
+function stop(){clearInterval(playing);playing=0;$('play').textContent='Replay growth'}
+$('play').onclick=()=>{if(playing)return stop();cur=0;show();$('play').textContent='Pause';playing=setInterval(()=>{if(cur>=F.length-1)return stop();cur++;show()},420)};
+const pick=i=>{x=Float32Array.from(S[i].x,v=>v/255);fresh=true;run();kick()};
+Promise.all(['growth.json','digits.json'].map(u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()}))).then(([f,s])=>{F=f;S=s;F.forEach(prep);cur=F.length-1;$('t').max=cur;colours();size();x=Float32Array.from(S[3].x,v=>v/255);show();
+  $('samples').innerHTML=S.map((d,i)=>`<button class="d" data-i="${i}">${+d.y}</button>`).join('');$('samples').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)};
+  const ro=new ResizeObserver(()=>{if(cv.clientWidth!==W){size();kick()}});ro.observe(cv);document.fonts?.ready.then(kick)}).catch(e=>{$('when').textContent='Could not load the network ('+e.message+')'});
+const mo=new MutationObserver(()=>{colours();kick()});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{colours();kick()});
+/*CHARTS*/
+}
+</script></body></html>
