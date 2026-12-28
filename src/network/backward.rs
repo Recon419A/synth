@@ -7,63 +7,11 @@ impl Network {
     /// to realize true mini-batch SGD. Must be called after forward(). Returns
     /// the cross-entropy loss.
     ///
-    /// Mathematical equivalence note: for batch_size = 1, the sequence
-    /// `forward; backward_accumulate; apply_accumulated(lr, 1)` produces the
-    /// same weight update as `forward; backward(lr)` modulo floating-point
-    /// associativity. Verified by `online_offline_equivalent_at_bs1` unit test.
+    /// For batch_size = 1, `forward; backward_accumulate; apply_accumulated(lr, 1)`
+    /// matches `forward; backward(lr)` up to floating-point associativity
+    /// (`online_offline_equivalent_at_bs1`).
     pub fn backward_accumulate(&mut self, target: usize) -> f32 {
-        let loss = -(self.softmax_output[target].max(1e-7)).ln();
-
-        for i in 0..self.output_count {
-            let topo_idx = self.output_start + i;
-            self.gradients[topo_idx] = self.softmax_output[i] - if i == target { 1.0 } else { 0.0 };
-        }
-
-        for ni in (self.input_bias_count..self.node_count).rev() {
-            let act_deriv = unsafe {
-                self.activations.get_unchecked(ni).derivative(
-                    *self.pre_activations.get_unchecked(ni),
-                    *self.post_activations.get_unchecked(ni),
-                )
-            };
-            let delta = unsafe { *self.gradients.get_unchecked(ni) } * act_deriv;
-
-            if unsafe { *self.is_patch_node.get_unchecked(ni) } {
-                let slot = unsafe { *self.patch_slot.get_unchecked(ni) } as usize;
-                let (start, end) = unsafe { *self.patches.ranges.get_unchecked(slot) };
-                unsafe {
-                    *self.patch_bias_grad_accum.get_unchecked_mut(slot) += delta;
-                }
-                for j in start as usize..end as usize {
-                    unsafe {
-                        let entry = self.patches.entries.get_unchecked(j);
-                        let input_idx = entry.input_topo_idx as usize;
-                        let dw = delta * *self.post_activations.get_unchecked(input_idx);
-                        *self.patch_entry_grad_accum.get_unchecked_mut(j) += dw;
-                    }
-                }
-            } else {
-                let (start, end) = unsafe { *self.conn_ranges.get_unchecked(ni) };
-                for j in start..end {
-                    unsafe {
-                        let conn = self.connections.get_unchecked(j);
-                        let from_idx = conn.from_idx as usize;
-                        let old_weight = conn.weight;
-
-                        *self.gradients.get_unchecked_mut(from_idx) += delta * old_weight;
-
-                        let dw = delta * *self.post_activations.get_unchecked(from_idx);
-                        *self.conn_grad_accum.get_unchecked_mut(j) += dw;
-                    }
-                }
-            }
-        }
-
-        for g in self.gradients.iter_mut() {
-            *g = 0.0;
-        }
-
-        loss
+        self.backward_impl::<true>(target, 0.0)
     }
 
     /// Apply accumulated gradients as a single SGD step: `weight -= lr/batch_size * accum`.
@@ -102,66 +50,96 @@ impl Network {
     /// `target` is the correct class index. Must be called after forward().
     /// Returns the cross-entropy loss.
     pub fn backward(&mut self, target: usize, learning_rate: f32) -> f32 {
-        // Cross-entropy loss: -log(softmax[target])
+        self.backward_impl::<false>(target, learning_rate)
+    }
+
+    /// Shared backward pass. `ACCUMULATE` adds gradients to the accumulators;
+    /// otherwise each weight takes its SGD step in place.
+    fn backward_impl<const ACCUMULATE: bool>(&mut self, target: usize, learning_rate: f32) -> f32 {
         let loss = -(self.softmax_output[target].max(1e-7)).ln();
 
         // Output gradient: softmax - one_hot
         for i in 0..self.output_count {
-            let topo_idx = self.output_start + i;
-            self.gradients[topo_idx] = self.softmax_output[i] - if i == target { 1.0 } else { 0.0 };
+            self.gradients[self.output_start + i] =
+                self.softmax_output[i] - if i == target { 1.0 } else { 0.0 };
         }
 
-        // Reverse topo order: only hidden and output nodes (input/bias are contiguous at front)
+        // Reverse topo order. After a node is visited its `gradients` slot holds
+        // delta (dL/d pre-activation), which the input-edge pass below reuses.
         for ni in (self.input_bias_count..self.node_count).rev() {
-            let act_deriv = unsafe {
-                self.activations.get_unchecked(ni).derivative(
-                    *self.pre_activations.get_unchecked(ni),
-                    *self.post_activations.get_unchecked(ni),
-                )
-            };
-            let delta = unsafe { *self.gradients.get_unchecked(ni) } * act_deriv;
+            let delta = self.gradients[ni]
+                * self.activations[ni]
+                    .derivative(self.pre_activations[ni], self.post_activations[ni]);
+            self.gradients[ni] = delta;
+            // Inactive ReLUs (roughly half the hidden layer) have no gradient.
+            if delta == 0.0 {
+                continue;
+            }
 
-            if unsafe { *self.is_patch_node.get_unchecked(ni) } {
-                // Patch matcher: update inline weights and bias. No upstream
-                // gradient propagation — patch fan-in is from the input layer
-                // and inputs have no learnable predecessors.
-                let slot = unsafe { *self.patch_slot.get_unchecked(ni) } as usize;
-                let (start, end) = unsafe { *self.patches.ranges.get_unchecked(slot) };
-                unsafe {
-                    *self.patches.biases.get_unchecked_mut(slot) -= learning_rate * delta;
+            if self.is_patch_node[ni] {
+                // Patch fan-in comes straight from the input layer, so there is
+                // nothing upstream to propagate to.
+                let slot = self.patch_slot[ni] as usize;
+                let (start, end) = self.patches.ranges[slot];
+                if ACCUMULATE {
+                    self.patch_bias_grad_accum[slot] += delta;
+                } else {
+                    self.patches.biases[slot] -= learning_rate * delta;
                 }
                 for j in start as usize..end as usize {
+                    // SAFETY: ranges and input_topo_idx were built in from_genome.
                     unsafe {
                         let entry = self.patches.entries.get_unchecked_mut(j);
-                        let input_idx = entry.input_topo_idx as usize;
-                        let dw = delta * *self.post_activations.get_unchecked(input_idx);
-                        entry.weight -= learning_rate * dw;
+                        let g = delta
+                            * *self
+                                .post_activations
+                                .get_unchecked(entry.input_topo_idx as usize);
+                        if ACCUMULATE {
+                            *self.patch_entry_grad_accum.get_unchecked_mut(j) += g;
+                        } else {
+                            entry.weight -= learning_rate * g;
+                        }
                     }
                 }
             } else {
-                let (start, end) = unsafe { *self.conn_ranges.get_unchecked(ni) };
+                let (start, end) = self.conn_ranges[ni];
                 for j in start..end {
+                    // SAFETY: ranges and peer_idx were built in from_genome.
                     unsafe {
                         let conn = self.connections.get_unchecked_mut(j);
-                        let from_idx = conn.from_idx as usize;
-                        let old_weight = conn.weight;
-
-                        // Propagate gradient upstream
-                        *self.gradients.get_unchecked_mut(from_idx) += delta * old_weight;
-
-                        // SGD weight update (inline)
-                        let dw = delta * *self.post_activations.get_unchecked(from_idx);
-                        conn.weight -= learning_rate * dw;
+                        let from = conn.peer_idx as usize;
+                        // Propagate with the pre-update weight.
+                        *self.gradients.get_unchecked_mut(from) += delta * conn.weight;
+                        let g = delta * *self.post_activations.get_unchecked(from);
+                        if ACCUMULATE {
+                            *self.conn_grad_accum.get_unchecked_mut(j) += g;
+                        } else {
+                            conn.weight -= learning_rate * g;
+                        }
                     }
                 }
             }
         }
 
-        // Clear gradients for next pass
-        for g in self.gradients.iter_mut() {
-            *g = 0.0;
+        // Edges leaving live inputs. Zero inputs have zero gradient by definition.
+        for &i in &self.active_inputs {
+            let x = self.post_activations[i as usize];
+            let (start, end) = self.input_edge_ranges[i as usize];
+            for j in start as usize..end as usize {
+                // SAFETY: ranges and peer_idx were built in from_genome.
+                unsafe {
+                    let conn = self.connections.get_unchecked_mut(j);
+                    let g = *self.gradients.get_unchecked(conn.peer_idx as usize) * x;
+                    if ACCUMULATE {
+                        *self.conn_grad_accum.get_unchecked_mut(j) += g;
+                    } else {
+                        conn.weight -= learning_rate * g;
+                    }
+                }
+            }
         }
 
+        self.gradients.fill(0.0);
         loss
     }
 }
@@ -309,6 +287,81 @@ mod tests {
                 i,
                 a.weight,
                 b.weight
+            );
+        }
+    }
+
+    /// The sparse-input kernels must train exactly like textbook backprop. The
+    /// reference walks the genome directly in f64 and knows nothing about edge
+    /// layout or skipping. Includes zero inputs, a skip connection, and a
+    /// hidden-to-hidden edge.
+    #[test]
+    fn matches_naive_reference_with_zero_inputs() {
+        let mut g = small_net_genome();
+        g.nodes[4].activation = Activation::Tanh;
+        g.connections.push(conn(17, 0, 7, 0.25)); // input -> output skip
+        g.connections.push(conn(18, 3, 4, -0.6)); // hidden -> hidden
+        let mut net = Network::from_genome(&g);
+        let mut w: Vec<f64> = g.connections.iter().map(|c| c.weight as f64).collect();
+        let lr = 0.05;
+
+        let examples = [
+            ([0.0f32, 0.7], 0usize),
+            ([0.9, 0.0], 1),
+            ([0.0, 0.0], 1),
+            ([0.4, 0.6], 0),
+            ([0.8, 0.3], 1),
+        ];
+        for (x, target) in examples.iter().cycle().take(50) {
+            net.forward(x);
+            net.backward(*target, lr as f32);
+
+            // Node ids are already in topological order in this genome.
+            let n = g.nodes.len();
+            let (mut pre, mut post, mut grad) = (vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+            (post[0], post[1], post[2]) = (x[0] as f64, x[1] as f64, 1.0);
+            for i in 3..n {
+                for (k, c) in g.connections.iter().enumerate() {
+                    if c.to_node as usize == i {
+                        pre[i] += w[k] * post[c.from_node as usize];
+                    }
+                }
+                post[i] = match g.nodes[i].activation {
+                    Activation::ReLU => f64::max(pre[i], 0.0),
+                    Activation::Tanh => pre[i].tanh(),
+                    _ => pre[i],
+                };
+            }
+            let z = post[6].exp() + post[7].exp();
+            for o in 0..2 {
+                grad[6 + o] = post[6 + o].exp() / z - f64::from(o == *target);
+            }
+            let old = w.clone();
+            for i in (3..n).rev() {
+                grad[i] *= match g.nodes[i].activation {
+                    Activation::ReLU => f64::from(pre[i] > 0.0),
+                    Activation::Tanh => 1.0 - post[i] * post[i],
+                    _ => 1.0,
+                };
+                for (k, c) in g.connections.iter().enumerate() {
+                    if c.to_node as usize == i {
+                        grad[c.from_node as usize] += grad[i] * old[k];
+                        w[k] -= lr * grad[i] * post[c.from_node as usize];
+                    }
+                }
+            }
+        }
+
+        let mut trained = g.clone();
+        net.write_weights_to_genome(&mut trained);
+        for (k, c) in trained.connections.iter().enumerate() {
+            assert!(
+                (c.weight as f64 - w[k]).abs() < 1e-4,
+                "edge {}->{}: network {} vs reference {}",
+                c.from_node,
+                c.to_node,
+                c.weight,
+                w[k]
             );
         }
     }
