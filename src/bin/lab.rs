@@ -2,7 +2,7 @@
 //! A-G lacked. One JSON object per line on stdout; progress on stderr.
 //!
 //! ```text
-//! cargo run --release --bin lab -- frontier  [steps] [seeds] [dataset] [arm]
+//! cargo run --release --bin lab -- frontier  [steps] [seeds] [dataset] [arm] [rates]
 //! cargo run --release --bin lab -- ablation  [steps] [seeds] [pop] [layers]
 //! cargo run --release --bin lab -- growth    [steps] [budget] [dataset] [arm] [lr]
 //! ```
@@ -39,6 +39,12 @@ struct Data {
     train: Dataset,
     val: Dataset,
     test: Dataset,
+}
+
+impl Arm {
+    fn is_pooled(self) -> bool {
+        matches!(self, Arm::DensePooled | Arm::PooledRewired)
+    }
 }
 
 impl Data {
@@ -139,6 +145,9 @@ enum Arm {
     SparseFixed,
     /// Same start; weakest edges replaced at random (SET).
     SparseRandom,
+    /// SparseRandom on the 14x14 image: does rewiring still help once the
+    /// rectangle's best trick is available to both?
+    PooledRewired,
     /// Same start; input edges move to where the gradient points (RigL).
     SparseGuided,
     /// Same start; no layers. Any forward edge can be grown, by gradient.
@@ -147,11 +156,12 @@ enum Arm {
     FreeRandom,
 }
 
-const ARMS: [(Arm, &str); 7] = [
+const ARMS: [(Arm, &str); 8] = [
     (Arm::Dense, "dense"),
     (Arm::DensePooled, "dense_pooled"),
     (Arm::SparseFixed, "sparse_fixed"),
     (Arm::SparseRandom, "sparse_random_rewire"),
+    (Arm::PooledRewired, "pooled_rewired"),
     (Arm::SparseGuided, "sparse_guided"),
     (Arm::FreeForm, "free_form"),
     (Arm::FreeRandom, "free_random"),
@@ -159,11 +169,7 @@ const ARMS: [(Arm, &str); 7] = [
 
 /// Build a genome with (almost) exactly `budget` trainable parameters.
 fn build(arm: Arm, budget: usize, rng: &mut StdRng) -> (Genome, InnovationTracker) {
-    let inputs: usize = if arm == Arm::DensePooled {
-        14 * 14
-    } else {
-        28 * 28
-    };
+    let inputs: usize = if arm.is_pooled() { 14 * 14 } else { 28 * 28 };
     let (hidden, fraction) = if matches!(arm, Arm::Dense | Arm::DensePooled) {
         let per_hidden = (inputs + 1 + 10) as f64;
         (
@@ -226,7 +232,7 @@ fn train_single(
         let progress = (step + 1) as f32 / (0.75 * steps as f32);
         let rule = match arm {
             Arm::Dense | Arm::DensePooled | Arm::SparseFixed => None,
-            Arm::SparseRandom => Some((Growth::Random, Scope::InputToHidden)),
+            Arm::SparseRandom | Arm::PooledRewired => Some((Growth::Random, Scope::InputToHidden)),
             Arm::SparseGuided => Some((Growth::Gradient, Scope::InputToHidden)),
             Arm::FreeForm => Some((Growth::Gradient, Scope::AnyForward)),
             Arm::FreeRandom => Some((Growth::Random, Scope::AnyForward)),
@@ -267,11 +273,15 @@ fn frontier() {
     let seeds: u64 = arg(3, 5);
     let data = load(&arg::<String>(4, "mnist".into()));
     let only: String = arg(5, "all".into());
+    let rates: Vec<f32> = arg::<String>(6, "0.003,0.01,0.03,0.1".into())
+        .split(',')
+        .map(|s| s.parse().expect("bad learning rate"))
+        .collect();
     let pooled = data.pooled();
     let mut jobs = Vec::new();
     for &budget in &[1_500, 3_000, 6_000, 12_000, 24_000] {
         for &(arm, name) in ARMS.iter().filter(|a| only == "all" || only == a.1) {
-            for &lr in &[0.003f32, 0.01, 0.03, 0.1] {
+            for &lr in &rates {
                 for seed in 0..seeds {
                     jobs.push((budget, arm, name, lr, seed));
                 }
@@ -281,7 +291,7 @@ fn frontier() {
     let total = jobs.len();
     let done = std::sync::atomic::AtomicUsize::new(0);
     jobs.into_par_iter().for_each(|(budget, arm, name, lr, seed)| {
-        let input = if arm == Arm::DensePooled { &pooled } else { &data };
+        let input = if arm.is_pooled() { &pooled } else { &data };
         let r = train_single(arm, budget, lr, steps, seed, input, |_, _, _| {});
         println!(
             "{{\"exp\":\"frontier\",\"data\":\"{}\",\"steps\":{steps},\"arm\":\"{name}\",\"budget\":{budget},\"lr\":{lr},\"seed\":{seed},\"params\":{},\"depth\":{},\"val\":{:.4},\"test\":{:.4}}}",
