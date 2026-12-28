@@ -14,11 +14,11 @@
 //!   28x28 input -> 32 frozen random patches (5x5, ReLU) -> 10 logits
 //!   linear classifier W (10x32) + b (10), softmax + CE, SGD.
 
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
-use rand::{Rng, RngExt};
 use synth::data::mnist::MnistDataset;
 
 /// Box-Muller transform: sample one N(0, std).

@@ -20,9 +20,9 @@ use std::fs::{File, create_dir_all};
 use std::io::Write;
 use std::sync::Arc;
 
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
-use rand::{Rng, RngExt};
 
 use synth::data::mixed::{self, DatasetKind};
 use synth::data::stream::{DataStream, Dataset};

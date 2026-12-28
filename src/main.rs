@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use rand::rngs::StdRng;
-use rand::{Rng, RngExt, SeedableRng};
+use rand::{RngExt, SeedableRng};
 
 use synth::config::Config;
 use synth::data::mnist::MnistDataset;
@@ -158,10 +158,17 @@ fn run_single_task(
         best.genome.nodes.len(),
     );
 
-    // Cross-evaluation
-    println!("\n=== Evaluation (full 60K MNIST) ===");
-    let mnist_images = &datasets[0].images;
-    let mnist_labels = &datasets[0].labels;
+    // The training images say how well the network fits, not how well it
+    // generalizes, so report both.
+    println!("\n=== Evaluation ===");
+    let train_images = &datasets[0].images;
+    let train_labels = &datasets[0].labels;
+    let test = MnistDataset::load(
+        &config.mnist_test_images_path,
+        &config.mnist_test_labels_path,
+    )
+    .map_err(|e| println!("  (no held-out score: {e}; run scripts/fetch_data.sh)"))
+    .ok();
 
     let mut indices: Vec<usize> = (0..niche.population.individuals.len()).collect();
     indices.sort_by(|&a, &b| {
@@ -173,14 +180,16 @@ fn run_single_task(
 
     for &idx in indices.iter().take(5) {
         let ind = &mut niche.population.individuals[idx];
-        let acc = ind.evaluate(mnist_images, mnist_labels, 0);
+        let train = ind.evaluate(train_images, train_labels, 0);
+        let held_out = test.as_ref().map_or("n/a".to_string(), |t| {
+            format!("{:.4}", ind.evaluate(&t.images, &t.labels, 0))
+        });
         println!(
-            "  id={:>5} fitness={:.4} MNIST={:.4} ({}/{}) connections={} nodes={}",
+            "  id={:>5} fitness={:.4} test={} train={:.4} connections={} nodes={}",
             ind.id,
             ind.fitness_score(),
-            acc,
-            (acc * mnist_images.len() as f32) as usize,
-            mnist_images.len(),
+            held_out,
+            train,
             ind.network.connection_count,
             ind.genome.nodes.len(),
         );
@@ -372,7 +381,7 @@ fn run_multi_task(
     }
 
     // Cross-evaluation
-    println!("\n=== Cross-Evaluation (best individual from each niche on full datasets) ===");
+    println!("\n=== Cross-Evaluation (best individual from each niche, on TRAINING images) ===");
     let mnist_images = &datasets[0].images;
     let mnist_labels = &datasets[0].labels;
     let fashion_images = &datasets[1].images;

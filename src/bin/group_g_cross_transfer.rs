@@ -26,9 +26,9 @@
 
 use std::sync::Arc;
 
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
-use rand::{Rng, RngExt};
 
 use synth::data::mixed::{self, DatasetKind};
 use synth::data::stream::{DataStream, Dataset};

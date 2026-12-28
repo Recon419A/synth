@@ -26,10 +26,10 @@
 //! Run:
 //!   cargo run --release --bin group_f_online_offline
 
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
-use rand::{Rng, RngExt};
 
 use synth::data::mixed::{self, DatasetKind};
 use synth::genome::genome::Genome;

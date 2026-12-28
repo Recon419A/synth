@@ -33,14 +33,32 @@ a{color:inherit}
 </style></head><body>
 <section class="band" id="top"><div class="in">
 <h1>A network with no layers</h1>
-<p>Nobody drew this wiring. The network started as a random sparse tangle and kept moving its weakest connections to wherever the error said they would help. Draw a digit on the dark square, then drag the time slider to see it learn.</p>
+<p>Nobody drew this wiring. The network started as a random sparse tangle and then kept cutting its weakest connections and trying new ones at random, keeping whatever proved useful. Draw a digit on the dark square, then drag the time slider to see it learn.</p>
 <canvas id="net" aria-label="Drawing pad connected to the live network and its ten digit outputs"></canvas>
 <div class="bar"><button id="clear">Clear</button><span>Try a test digit:</span><span id="samples" style="display:flex;flex-wrap:wrap;gap:6px"></span></div>
 <div class="bar"><button id="play">Replay growth</button><label class="time"><span id="when" style="min-width:11ch">Loading…</span><input id="t" type="range" min="0" max="1" value="1" aria-label="Training time"></label></div>
 <ul class="stats"><li><b id="acc">–</b>on unseen digits</li><li><b id="edges">–</b>connections</li><li><b id="depth">–</b>steps deep at its deepest</li><li><b id="px">–</b>of 784 pixels watched</li></ul>
 <p style="margin-top:12px"><span class="k" style="background:var(--exc)"></span>signals that argue for the answer &nbsp; <span class="k" style="background:var(--inh)"></span>signals that argue against it. Outlined pixels are the only ones it looks at.</p>
 </div></section>
-<!--RESULTS-->
+<section class="band"><div class="in">
+<h2>Small and rewired beats small and rectangular</h2>
+<p>A standard dense network connects everything to everything. With few connections to spend, that is a waste: most of them watch blank corners. Rewiring lets a network spend them where they count. The advantage shrinks as networks grow.</p>
+<div class="bar" id="sets" style="margin:0 0 14px"></div>
+<svg id="fr" role="img" aria-label="Test errors against network size for five kinds of network"></svg>
+<p class="mute" style="margin-top:14px">Mistakes per 100 held-out test images, average of 5 runs. Lower is better. Each point uses the learning rate that did best on separate validation images.</p>
+<details><summary>All the numbers</summary><div class="scroll"><table id="tab"></table></div></details>
+</div></section>
+<section class="band alt"><div class="in two">
+<div><h2>Evolution works on connections, not on whole networks</h2>
+<p>Synth began by breeding whole networks: keep the best, cross them, mutate, repeat. Here is that evolution switched on and off, beside the same try-and-keep idea applied to single connections.</p>
+<svg id="ev" role="img" aria-label="Accuracy gained from each kind of evolution"></svg>
+<p class="mute" style="margin-top:12px">Points of test accuracy gained over the same networks without it, all near 3,000 parameters. Lines show the standard error. A score on 1,000 images is too noisy to show which of 3,000 connections helped; a connection's own weight is not.</p></div>
+<div><h2>What the rewiring does</h2>
+<p>Every 5,000 digits the network drops the connections that carry the least signal and adds the same number at random, starting at zero strength so nothing breaks. Training strengthens the useful ones. The rest are cut next time.</p>
+<p>Any forward connection is allowed: pixel to neuron, neuron to neuron, pixel straight to answer. Depth is not chosen by anyone.</p>
+<p>Two things did not work. Picking new connections by error gradient, the clever option, lost to picking at random. And removing layers did not improve accuracy: a rewired network that keeps its single layer scores slightly higher than the one above.</p>
+<p>This drop-and-regrow rule is known as sparse evolutionary training (<a href="https://arxiv.org/abs/1707.04780">Mocanu et al., 2018</a>), and the gradient version as RigL (<a href="https://arxiv.org/abs/1911.11134">Evci et al., 2020</a>). The code is in <a href="https://github.com/Recon419A/synth">Synth</a>.</p></div>
+</div></section>
 <div id="tip" role="status"></div>
 <script>
 {
@@ -115,6 +133,21 @@ Promise.all(['growth.json','digits.json'].map(u=>fetch(u).then(r=>{if(!r.ok)thro
   $('samples').innerHTML=S.map((d,i)=>`<button class="d" data-i="${i}">${+d.y}</button>`).join('');$('samples').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)};
   const ro=new ResizeObserver(()=>{if(cv.clientWidth!==W){size();kick()}});ro.observe(cv);document.fonts?.ready.then(kick)}).catch(e=>{$('when').textContent='Could not load the network ('+e.message+')'});
 const mo=new MutationObserver(()=>{colours();kick()});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{colours();kick()});
-/*CHARTS*/
+// ---- charts
+const ARM={dense:['Dense','rect',''],dense_pooled:['Dense, half-size image','rect','6 5'],sparse_fixed:['Sparse, fixed wiring','spa','6 5'],sparse_random_rewire:['Sparse, rewired','spa',''],free_random:['Rewired, no layers','fre',''],sparse_guided:['Sparse, gradient rewired','spa',''],free_form:['No layers, gradient rewired','fre','']},SHOW=Object.keys(ARM).slice(0,5),NAME={mnist:'Digits',fashion:'Clothing',kmnist:'Japanese characters'};
+let set='mnist';const tip=$('tip');
+function frontier(){const s=$('fr'),w=s.clientWidth,small=w<620,h=small?400:440,L=44,Rr=small?14:200,T=10,B=44;s.setAttribute('height',h);
+  const D=R.frontier.filter(r=>r.data===set&&SHOW.includes(r.arm)),err=r=>100-r.test,lo=Math.min(...D.map(err))*.9,hi=Math.max(...D.map(err))*1.08,X=p=>L+(w-L-Rr)*Math.log(p/1400)/Math.log(25000/1400),Y=e=>T+(h-T-B)*(1-Math.log(e/lo)/Math.log(hi/lo));
+  let o='';for(const t of[1,2,3,5,10,20,30,50])if(t>=lo&&t<=hi)o+=`<line x1="${L}" x2="${w-Rr}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text class="m" x="${L-8}" y="${Y(t)+4}" text-anchor="end">${t}</text>`;
+  for(const p of[1500,3000,6000,12000,24000])o+=`<text class="m" x="${X(p)}" y="${h-20}" text-anchor="middle">${p/1000}K</text>`;o+=`<text class="m" x="${(L+w-Rr)/2}" y="${h-2}" text-anchor="middle">connections and biases</text>`;
+  const ends=[];for(const a of SHOW){const d=D.filter(r=>r.arm===a).sort((x,y)=>x.params-y.params);if(!d.length)continue;const c=`var(--${ARM[a][1]})`;
+    o+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="${ARM[a][2]}" points="${d.map(r=>X(r.params)+','+Y(err(r)))}"/>`+d.map(r=>`<circle cx="${X(r.params)}" cy="${Y(err(r))}" r="5" fill="${c}" stroke="var(--bg)" stroke-width="2"/><circle cx="${X(r.params)}" cy="${Y(err(r))}" r="16" fill="transparent" data-t="${ARM[a][0]}: ${r.test.toFixed(1)}% right with ${r.params.toLocaleString()} parameters (±${r.sd} between runs)"/>`).join('');ends.push([Y(err(d.at(-1))),a])}
+  if(!small){ends.sort((a,b)=>a[0]-b[0]);for(let i=1;i<ends.length;i++)ends[i][0]=Math.max(ends[i][0],ends[i-1][0]+20);const over=Math.max(0,ends.at(-1)[0]-(h-B));ends.forEach(e=>e[0]-=over);ends.forEach(([y,a])=>o+=`<line x1="${w-Rr+12}" x2="${w-Rr+34}" y1="${y}" y2="${y}" stroke="var(--${ARM[a][1]})" stroke-width="3" stroke-dasharray="${ARM[a][2]&&'5 4'}"/><text x="${w-Rr+40}" y="${y+5}">${ARM[a][0]}</text>`)}
+  s.innerHTML=o;let k=$('key');if(small){if(!k){k=document.createElement('div');k.id='key';k.className='bar';k.style.fontSize='14px';s.before(k)}k.innerHTML=SHOW.map(a=>`<span><svg style="display:inline-block;width:26px;height:8px" ><line x1="0" x2="26" y1="4" y2="4" stroke="var(--${ARM[a][1]})" stroke-width="3" stroke-dasharray="${ARM[a][2]}"/></svg> ${ARM[a][0]}</span>`).join('')}else k?.remove();
+  const bs=[1500,3000,6000,12000,24000];$('tab').innerHTML=`<thead><tr><th>Test accuracy, %</th>${bs.map(b=>`<th>${b/1000}K</th>`).join('')}</tr></thead><tbody>${Object.keys(ARM).map(a=>`<tr><td>${ARM[a][0]}</td>${bs.map(b=>{const r=R.frontier.find(r=>r.data===set&&r.arm===a&&r.budget===b);return`<td>${r?r.test.toFixed(1)+' ± '+r.sd.toFixed(1):'–'}</td>`}).join('')}</tr>`).join('')}</tbody>`}
+function evo(){const s=$('ev'),w=s.clientWidth,f=(a)=>R.frontier.find(r=>r.data==='mnist'&&r.budget===3000&&r.arm===a),fx=f('sparse_fixed'),rw=f('sparse_random_rewire'),A=R.ablation.filter(r=>r.arm==='evolution'&&r.init==='he'),D=[...A.map(r=>[`Breeding ${r.pop} whole networks`,r.gain,r.se,'rect',r.n]),['Rewiring one network’s connections',rw.test-fx.test,Math.sqrt((rw.sd**2+fx.sd**2)/5),'fre',5]],m=2.6,X=v=>6+(w-70)*Math.max(0,v)/m,h=D.length*62;s.setAttribute('height',h);
+  s.innerHTML=D.map(([n,v,e,c,k],i)=>`<text x="6" y="${i*62+16}">${n}</text><rect x="6" y="${i*62+25}" width="${Math.max(2,X(v)-6)}" height="20" rx="4" fill="var(--${c})"/><line x1="${X(v-e)}" x2="${X(v+e)}" y1="${i*62+35}" y2="${i*62+35}" stroke="var(--ink)" stroke-width="2"/><text x="${X(v+e)+8}" y="${i*62+40}" font-weight="700">${v>=0?'+':'−'}${Math.abs(v).toFixed(1)}</text>`).join('')}
+fetch('results.json').then(r=>r.json()).then(r=>{R=r;const have=[...new Set(R.frontier.map(r=>r.data))].sort((a,b)=>a==='mnist'?-1:b==='mnist'?1:a<b?-1:1);const btn=()=>$('sets').innerHTML=have.map(d=>`<button data-d="${d}" aria-pressed="${d===set}">${NAME[d]||''}</button>`).join('');btn();$('sets').onclick=e=>{const b=e.target.closest('button');if(b){set=b.dataset.d;btn();frontier()}};const all=()=>{frontier();evo()};all();const rc=new ResizeObserver(all);rc.observe($('fr'))});
+const hov=e=>{const t=e.target.dataset?.t;tip.style.opacity=t?1:0;if(t){tip.textContent=t;tip.style.left=Math.min(innerWidth-270,e.clientX+12)+'px';tip.style.top=e.clientY+14+'px'}};$('fr').addEventListener('pointermove',hov);$('fr').addEventListener('pointerdown',hov);$('fr').addEventListener('pointerleave',()=>tip.style.opacity=0);
 }
 </script></body></html>

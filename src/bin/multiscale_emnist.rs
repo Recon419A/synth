@@ -9,11 +9,11 @@
 //! it should replicate here. If it doesn't, the MNIST B14 result was
 //! genuinely MNIST-only.
 
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
-use rand::{Rng, RngExt};
 use synth::data::mixed::{DatasetKind, DatasetSplit};
 
 const IMG_W: usize = 28;

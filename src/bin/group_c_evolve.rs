@@ -372,7 +372,7 @@ trait RngExt {
 }
 impl RngExt for StdRng {
     fn gen_u64(&mut self) -> u64 {
-        use rand::{Rng, RngExt};
+        use rand::RngExt;
         self.random::<u64>()
     }
 }

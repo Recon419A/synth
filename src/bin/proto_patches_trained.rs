@@ -13,11 +13,11 @@
 //!   28x28 input -> N learnable 5x5 patches (ReLU) -> 10 logits
 //!   Both layers trained jointly with backprop, online SGD.
 
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
-use rand::{Rng, RngExt};
 use synth::data::mnist::MnistDataset;
 
 const TRAIN_IMAGES: &str = "data/train-images-idx3-ubyte";

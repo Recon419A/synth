@@ -5,11 +5,11 @@
 //! on KMNIST. This is the same test on MNIST — does B15's negative
 //! result also reverse with proper schedule?
 
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
-use rand::{Rng, RngExt};
 use synth::data::mixed::{DatasetKind, DatasetSplit};
 
 const IMG_W: usize = 28;

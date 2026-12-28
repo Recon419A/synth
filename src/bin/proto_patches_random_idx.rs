@@ -14,11 +14,11 @@
 //! Compared head-to-head against contiguous 5x5 trained patches in the
 //! same binary so per-seed noise cancels in the difference.
 
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
-use rand::{Rng, RngExt};
 use synth::data::mnist::MnistDataset;
 
 const TRAIN_IMAGES: &str = "data/train-images-idx3-ubyte";

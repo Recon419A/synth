@@ -14,8 +14,12 @@ An online-learning neuroevolution system that evolves neural network topologies 
 ## Running
 
 ```bash
-# Place MNIST train-images-idx3-ubyte and train-labels-idx1-ubyte in data/
-cargo run --release
+./scripts/fetch_data.sh          # MNIST, Fashion-MNIST, KMNIST into data/
+cargo run --release              # the original neuroevolution run
+
+# Group H: held-out comparisons at equal parameter counts
+cargo run --release --bin lab -- frontier 60000 1    # quick look, under a minute
+cargo run --release --bin lab -- frontier 600000 5   # the published version
 ```
 
 ## Architecture
@@ -61,8 +65,7 @@ docs/                  GitHub Pages site
 
 ## Dependencies
 
-- `rand 0.9` — random number generation
-- `rayon 1.10` — parallel training
-- `byteorder 1.5` — MNIST IDX binary format parsing
+- `rand 0.10` — random number generation
+- `rayon 1.12` — parallel training
 
 Everything else built from scratch. No tensor libraries — arbitrary DAG topologies don't map to regular matrix operations.

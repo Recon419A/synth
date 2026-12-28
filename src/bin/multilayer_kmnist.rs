@@ -10,11 +10,11 @@
 //! the hidden layer should help here. If it still hurts, the
 //! "under-training" hypothesis from A2's writeup needs revisiting.
 
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
-use rand::{Rng, RngExt};
 use synth::data::mixed::{DatasetKind, DatasetSplit};
 
 const IMG_W: usize = 28;

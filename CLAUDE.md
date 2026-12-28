@@ -12,7 +12,7 @@ cargo run --release
 ## Tests, lint, fmt
 
 ```bash
-cargo test --release --lib       # 30 unit tests across sanitize, warm-patch, crossover, fitness, network
+cargo test --release --lib       # unit tests, a few seconds
 cargo clippy --lib -- -D warnings # lib must be warning-free
 cargo fmt --check                # all source under src/ must be formatted
 ```
@@ -29,16 +29,25 @@ the change. See `src/genome/genome.rs` (sanitize), `src/genome/mutation.rs`
 hand-built genomes (`skeleton`/`skeleton_with` helpers) plus seeded RNGs
 to stay deterministic.
 
-## Rust Edition 2024 / Rand 0.9 Notes
-- `choose()`, `choose_multiple()` require `use rand::seq::IndexedRandom` (NOT `SliceRandom`)
-- `shuffle()` still uses `use rand::seq::SliceRandom`
-- `rng.random::<usize>()` does NOT work — use `rng.random_range(0..n)`
-- `rng.random::<f32>()` works fine (returns [0,1))
-- Method names: `random()` not `gen()`, `random_range()` not `gen_range()`
+## Data
+`./scripts/fetch_data.sh` downloads MNIST, Fashion-MNIST and KMNIST (train and
+official test) into `data/`.
+
+**Never quote accuracy on training images as a result.** Choose on validation
+images, report on the official test set, over several seeds, next to a control.
+`src/bin/lab.rs` is the template.
+
+## Rust Edition 2024 / Rand 0.10 Notes
+- `random()`, `random_range()` come from `rand::RngExt`; `rand::Rng` is the trait
+  bound for `&mut impl Rng` parameters. Most files need both.
+- `choose()` and `sample()` (formerly `choose_multiple()`) require
+  `use rand::seq::IndexedRandom`; `shuffle()` requires `use rand::seq::SliceRandom`
+- `rng.random::<f32>()` returns [0,1); for integers use `rng.random_range(0..n)`
 
 ## Key Design Invariants
 - Genome is source of truth for topology. Network is rebuilt from Genome after every structural change.
 - `write_weights_to_genome()` must be called before crossover/mutation so trained weights are preserved.
+- In the compiled network, edges leaving inputs are grouped by source and all others by target. Zero pixels and inactive ReLUs are skipped, which is exact, not an approximation (`matches_naive_reference_with_zero_inputs`).
 - Connections are sorted by innovation number in the genome (required for O(n+m) crossover).
 - Output nodes use Identity activation — softmax is applied collectively in forward pass.
 - Datasets shared via `Arc<Vec<Dataset>>` for thread-safe sharing across rayon parallel iterators.
@@ -53,6 +62,7 @@ This is a research project. When running experiments or observing behaviors, ALW
 
 ## Architecture Quick Reference
 - `genome/` — genetic representation (nodes, connections, innovation tracking, mutation, crossover)
+- `genome/rewire.rs` — drop weak edges, regrow new ones (random or gradient-guided), with or without layers
 - `network/` — compiled phenotype (topo sort, forward pass with softmax, backward pass with CE+SGD)
 - `population/` — evolutionary dynamics (individuals, selection, population, ecological niches)
 - `data/` — MNIST/Fashion-MNIST loading, ratio-based data streaming
