@@ -74,7 +74,7 @@ function prep(f){ // incoming lists, levels, layout
   const all=[...f.h,...Array.from({length:10},(_,i)=>out0+i)];all.forEach(n=>inn.set(n,[]));
   for(let i=0;i<f.e.length;i+=3){inn.get(f.e[i+1]).push(i);if(f.e[i]<784)f.px.add(f.e[i])}
   f.order=all;f.inn=inn;let mx=1;
-  for(const n of f.h){let l=1,sy=0,sx=0,sw=0;for(const i of inn.get(n)){const a=f.e[i],w=Math.abs(f.e[i+2]);if(a>785)l=Math.max(l,(lev.get(a)||0)+1);if(a<784){sy+=w*Math.floor(a/28);sx+=w*(a%28);sw+=w}}
+  for(const n of f.h){let l=1,sy=0,sx=0,sw=0;for(const i of inn.get(n)){const a=f.e[i],w=Math.abs(f.e[i+2]);if(a>=785)l=Math.max(l,(lev.get(a)||0)+1);if(a<784){sy+=w*Math.floor(a/28);sx+=w*(a%28);sw+=w}}
     lev.set(n,l);mx=Math.max(mx,l);f.c=f.c||{};f.c[n]=[sw?sx/sw/27:.5,sw?sy/sw/27:.5]}
   const srt=[...f.h].sort((a,b)=>lev.get(a)-lev.get(b)||a-b);f.p={};
   srt.forEach((n,i)=>{f.p[n]=[.5*i/(srt.length-1)+.5*(lev.get(n)-1)/Math.max(1,mx-1),0]});
@@ -86,7 +86,7 @@ function run(){const f=F[cur];act={};for(let i=0;i<784;i++)act[i]=x[i];act[784]=
   const z=f.order.slice(-10).map(n=>act[n]),m=Math.max(...z),e=z.map(v=>Math.exp(v-m)),t=e.reduce((a,b)=>a+b);f.prob=e.map(v=>v/t);
   // How each signal moved the winning score: its size times the winner's gradient at the neuron it feeds.
   const best=f.out0+f.prob.indexOf(Math.max(...f.prob)),gr={};f.order.forEach(n=>gr[n]=n===best?1:0);
-  for(const n of[...f.order].reverse()){if(!gr[n])continue;const on=n>=f.out0||act[n]>0;for(const i of f.inn.get(n)){f.con[i/3]*=on?gr[n]:0;if(on&&f.e[i]>785)gr[f.e[i]]+=gr[n]*f.e[i+2]}}
+  for(const n of[...f.order].reverse()){if(!gr[n])continue;const on=n>=f.out0||act[n]>0;for(const i of f.inn.get(n)){f.con[i/3]*=on?gr[n]:0;if(on&&f.e[i]>=785)gr[f.e[i]]+=gr[n]*f.e[i+2]}}
   for(const n of f.order)if(!gr[n])for(const i of f.inn.get(n))f.con[i/3]=0;f.rel={};for(const n of f.h)f.rel[n]=act[n]*gr[n]}
 function size(){W=cv.clientWidth;vert=W<640;H=vert?Math.round(W*1.75):Math.min(600,Math.round(W*.5));cv.style.height=H+'px';const d=devicePixelRatio||1;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
   const s=vert?W*.62:H*.78;pad=vert?[(W-s)/2,2,s]:[2,(H-s)/2,s];F.forEach(f=>f.q=null);pos=null}
