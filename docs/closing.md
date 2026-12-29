@@ -14,9 +14,9 @@ It half held up. Small networks that rewire themselves beat rectangles of the sa
 
 ## What was tried
 
-Synth is a Rust program that starts with sparse, randomly wired networks, trains them one example at a time, and breeds the best. Hunter set the thesis and direction; Claude, an AI model, designed and ran the experiments, with a lab notebook as its memory between sessions.
+Synth is a Rust program that starts with sparse, randomly wired networks, trains them one example at a time, and breeds the best. The thesis and direction came from a person. Claude, an AI model, designed and ran the experiments, with a lab notebook as its memory between sessions.
 
-Six rounds of experiments varied the evolution but never switched it off. The last round, in December 2026, did. It also compared networks with rectangles of equal size, over repeated runs, on test images they had never seen.
+The early rounds varied the evolution, or set it aside to test parts by hand. The last round, in December 2026, compared evolved networks with the same networks simply trained. It also compared networks with rectangles of equal size, over repeated runs, on test images they had never seen.
 
 ## What happened
 
@@ -49,7 +49,7 @@ Trial and error worked on single connections and not on whole networks. A likely
 
 ## What it leaves open
 
-Synth also assumed that a network should learn continuously, one example at a time, without forgetting. Its own experiments had already weakened that. Learning in batches of up to 64 did as well as learning one by one (3 runs). And when a network learned eight tasks in a row, breeding did little to stop it forgetting. Keeping old examples and rehearsing them did: with 100 saved per task it lost 28 points on earlier tasks, and with 3,000 it lost 6 (one run each). The price is storage: 3,000 per task is a lot to keep.
+Synth also assumed that a network should learn continuously, one example at a time, without forgetting. Its own experiments had already weakened that. Learning in batches of up to 64 did as well as learning one by one (3 runs). And when a network learned eight tasks in a row (the same digits, with the pixels in a different order each time), breeding did little to stop it forgetting. Keeping old examples and rehearsing them did: with 100 saved per task it lost 28 points on earlier tasks, and with 3,000 it lost 6 (one run each). The price is storage: 3,000 per task is a lot to keep.
 
 What helped was a record kept outside the network. The lab notebook did the same job for the AI running the project, although that was never tested against working without one.
 
