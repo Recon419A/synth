@@ -8,7 +8,7 @@ nav_order: 22
 
 Most neural networks are built the same way: neurons in rows, every neuron wired to everything in the next row. On a diagram that is a rectangle. Synth was built on a hunch that the rectangle is wasteful, and that a network should be allowed to find its own shape.
 
-It half held up. Small networks that rewire themselves beat rectangles of the same size. The part Synth was named for, evolving whole networks, added nothing measurable once it was tested against a fair control.
+It half held up. Small networks that rewire themselves beat rectangles of the same size. The part Synth was built around, evolving whole networks, added nothing measurable once it was tested against a fair control.
 
 **[Draw a digit and watch it run through a network with no layers](free-form/)**
 
