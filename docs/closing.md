@@ -14,7 +14,7 @@ It half held up. Small networks that rewire themselves beat rectangles of the sa
 
 ## What was tried
 
-Synth is a Rust program that starts with sparse, randomly wired networks, trains them one example at a time, and breeds the best. The thesis and direction came from a person. Claude, an AI model, designed and ran the experiments, with a lab notebook as its memory between sessions.
+Synth is a Rust program that starts with sparse, randomly wired networks, trains them one example at a time, and breeds the best. The thesis came from a person, who also steered the research directions and the order of experiments. Claude, an AI model, designed and ran the experiments, often several in a row and choosing the next step itself, with a lab notebook as its memory between sessions.
 
 The early rounds varied the evolution, or set it aside to test parts by hand. The last round, in December 2026, compared evolved networks with the same networks simply trained. It also compared networks with rectangles of equal size, over repeated runs, on test images they had never seen.
 
