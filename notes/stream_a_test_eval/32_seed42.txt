@@ -1,0 +1,26 @@
+hidden=[32] interlayer=1 seed=42 steps=1800000 pop=200 lr 0.01->0.001
+step  100000 | gen   9 | best_fit=0.9283 avg_fit=0.8980 | conn=2935 | 29s
+step  200000 | gen  19 | best_fit=0.9535 avg_fit=0.9265 | conn=2853 | 58s
+step  300000 | gen  29 | best_fit=0.9488 avg_fit=0.9240 | conn=2907 | 87s
+step  400000 | gen  39 | best_fit=0.9564 avg_fit=0.9443 | conn=2889 | 117s
+step  500000 | gen  49 | best_fit=0.9483 avg_fit=0.9373 | conn=2891 | 146s
+step  600000 | gen  59 | best_fit=0.9551 avg_fit=0.9469 | conn=2895 | 175s
+step  700000 | gen  69 | best_fit=0.9538 avg_fit=0.9443 | conn=2890 | 205s
+step  800000 | gen  79 | best_fit=0.9424 avg_fit=0.9330 | conn=2893 | 234s
+step  900000 | gen  89 | best_fit=0.9529 avg_fit=0.9436 | conn=2894 | 263s
+step 1000000 | gen  99 | best_fit=0.9516 avg_fit=0.9425 | conn=2897 | 293s
+step 1100000 | gen 109 | best_fit=0.9493 avg_fit=0.9433 | conn=2894 | 322s
+step 1200000 | gen 119 | best_fit=0.9646 avg_fit=0.9567 | conn=2891 | 352s
+step 1300000 | gen 129 | best_fit=0.9564 avg_fit=0.9499 | conn=2898 | 382s
+step 1400000 | gen 139 | best_fit=0.9554 avg_fit=0.9490 | conn=2898 | 413s
+step 1500000 | gen 149 | best_fit=0.9499 avg_fit=0.9422 | conn=2892 | 443s
+step 1600000 | gen 159 | best_fit=0.9523 avg_fit=0.9438 | conn=2894 | 472s
+step 1700000 | gen 169 | best_fit=0.9607 avg_fit=0.9524 | conn=2896 | 501s
+step 1800000 | gen 179 | best_fit=0.9643 avg_fit=0.9569 | conn=2899 | 530s
+
+rank | id | fitness | train (60K) | test (10K) | connections
+1 (selected) | 10822 | 0.9643 | 95.37% | 94.64% (9464/10000) | 2899
+2 | 10637 | 0.9640 | 95.45% | 94.87% (9487/10000) | 2895
+3 | 10783 | 0.9628 | 95.42% | 94.87% (9487/10000) | 2900
+4 | 10626 | 0.9627 | 95.55% | 94.89% (9489/10000) | 2895
+5 | 10651 | 0.9626 | 95.47% | 94.88% (9488/10000) | 2896

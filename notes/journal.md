@@ -718,3 +718,9 @@ Reverted to the AoS baseline. Full investigation in [performance.md](performance
 Phase 1-3 were each "the profile said X is hot, restructure X." Phase 4 was "the profile said random loads are hot, restructure access patterns to be sequential" — which sounds correct but trades one bottleneck for a worse one. The diagnosis was right; the prescription was wrong because it ignored which level of the memory hierarchy the working set was sitting in.
 
 For a network of this shape and size on this CPU, 1,667 steps/sec is the practical optimum without leaving Rust + scalar + rayon. Further gains would require either GPU offload (overhead probably swamps the win at this network size) or a fundamentally different algorithm.
+
+---
+
+## 2026-12-28: Stream A was scored on its own training data
+
+`main.rs` loads only the 60,000-image training file and evaluates on it, so every Stream A accuracy is a training-set figure. The write-up never said so. Rerunning the Experiment 21 configuration with the test set held out gives 96.35% test against 99.71% train. For [32] it is 94.64% against 95.37%. The "depth breaks the 99% ceiling" reading holds for training fit only. See the rerun record in `experiments.md`.

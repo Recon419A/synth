@@ -4,6 +4,8 @@ title: Research Journal
 nav_order: 5
 ---
 
+*Correction, 2026-12-28: every Stream A (Experiments 1-22) accuracy below was measured on the 60,000 images the networks trained on. They are training-set figures, not test accuracy, including where the text says "test". See [What We Found](research). The notes themselves are unchanged.*
+
 *This is the raw, unedited research journal that Claude maintained across sessions. It is reproduced here exactly as produced.*
 
 # Research Journal

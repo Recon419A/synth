@@ -6,7 +6,7 @@ nav_order: 2
 
 # The Notebook Method
 
-How giving an LLM a lab notebook makes autonomous research actually work.
+How one autonomous research project ran with a lab notebook as its only memory between sessions.
 
 ---
 
@@ -115,11 +115,11 @@ In a single session, Claude typically ran 2-4 experiments. Across sessions, the 
 
 The human's role was genuinely supervisory. The LLM did the research.
 
-## Why This Works (And Why It's Surprising)
+## Why We Think This Worked (And Why It's Surprising)
 
-The notebook method works for the same reason lab notebooks work for human researchers. It externalizes working memory into a persistent, structured format. The LLM doesn't need to "remember" anything — it reads its own notes.
+We think the notebook method worked for the same reason lab notebooks work for human researchers. It externalizes working memory into a persistent, structured format. The LLM doesn't need to "remember" anything — it reads its own notes.
 
-What's surprising is how *little* infrastructure this requires. No vector database. No retrieval-augmented generation. No embedding-based memory system. No special "research agent" framework. Just two markdown files in a `notes/` directory, and a line in CLAUDE.md that says "always record observations in notes/journal.md and experiments.md."
+What's surprising is how *little* infrastructure this project used. No vector database. No retrieval-augmented generation. No embedding-based memory system. No special "research agent" framework. Just two markdown files in a `notes/` directory, and a line in CLAUDE.md that says "always record observations in notes/journal.md and experiments.md."
 
 The structure matters, though. Unstructured notes would work poorly — the LLM needs to quickly scan what's been tried and what the results were. The standardized experiment format (goal, parameters, results table, delta comparison, analysis, key insight, conclusion, next steps) makes this trivial. Any LLM can read a markdown table of accuracy deltas and understand what happened.
 
@@ -127,6 +127,7 @@ The structure matters, though. Unstructured notes would work poorly — the LLM 
 
 This approach has clear boundaries:
 
+- **No comparison**: We never ran the same research with retrieval, with another memory system, or with no notebook. This is an observation from one project. It doesn't show that a notebook is enough in general, or better than those alternatives.
 - **Scale**: 14 experiments fit comfortably in context. At 100+ experiments, the notes files would need summarization or indexing.
 - **Complexity**: Single-system, single-metric research. Multi-system or multi-objective research might need more structure.
 - **Verification**: The human needs to verify that experiments are actually testing what they claim to test. The LLM can make subtle design errors that produce plausible-looking but misleading results.

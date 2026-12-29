@@ -6,7 +6,18 @@ nav_order: 3
 
 # What We Found
 
-22 experiments on a NEAT-style neuroevolution system, from first working prototype to 99.7% MNIST accuracy.
+22 experiments on a NEAT-style neuroevolution system, from first working prototype to 99.7% training-set accuracy on MNIST.
+
+> **How to read the accuracy figures.** Every figure on this page was measured on the 60,000 images the networks trained on (for Fashion-MNIST, its 60,000 training images). They are training-set accuracies, not test accuracies. Comparisons between experiments are comparisons of how well each network fit its training data.
+>
+> **Test-set rerun, 2026-12-28.** Two configurations were trained again with the same settings and one seed, then scored on the standard 10,000-image MNIST test set, which played no part in training or in choosing the network:
+>
+> | Architecture | Training set (60K) | Test set (10K) | Connections |
+> |---|---|---|---|
+> | [32] (as Exp 14) | 95.37% | **94.64%** | 2,899 |
+> | [128, 64] (as Exp 21) | 99.71% | **96.35%** | 19,173 |
+>
+> Most of the deep network's advantage is fit to the training images: it leads by 4.3 points there and by 1.7 points on the test set. The other configurations have not been rerun, so the comparisons below are untested on held-out data. Reproduce with `cargo run --release --bin stream_a_test_eval 128,64`.
 
 ---
 
@@ -81,7 +92,7 @@ Pushing the architecture further — deeper networks, wider multi-task, and spar
 
 - **Multi-task scales with width.** 128 hidden nodes in multi-task mode: 50/50 niche hits **97.5% MNIST + 87.5% Fashion** (92.5% total). Up from 94%+84% with 32 nodes. Width scaling transfers cleanly from single-task to multi-task. (Experiment 20)
 
-- **Depth breaks the 99% ceiling.** Two-layer [128, 64] achieves **99.73% MNIST** — only 160 errors on 60,000 images. The single-layer [128] plateaued at 98.70%. The second layer provides compositional features (combinations of first-layer detectors) that single layers can't express. (Experiment 21)
+- **Depth breaks the 99% ceiling.** Two-layer [128, 64] achieves **99.73% training-set accuracy on MNIST** — only 160 errors on the 60,000 training images. The single-layer [128] plateaued at 98.70%. The second layer provides compositional features (combinations of first-layer detectors) that single layers can't express. (Experiment 21)
 
 - **Inter-layer sparsity is free.** Halving the connections between hidden layers (50% instead of 100%) costs only -0.05pp (99.68% vs 99.73%) while saving 20% of total parameters. The dense inter-layer connections were massively over-parameterized. (Experiment 22)
 
@@ -97,7 +108,7 @@ This echoes a broader lesson in machine learning: model capacity and architectur
 
 With the seeded hidden layer, NEAT's role shifted from "evolve a network from scratch" to "discover the optimal sparse subnetwork." Across all widths tested, the system converges to roughly **11% of the equivalent dense network's parameters**:
 
-| Hidden Nodes | Dense Weights | Synth Connections | Compression | Accuracy |
+| Hidden Nodes | Dense Weights | Synth Connections | Compression | Training-set accuracy |
 |-------------|--------------|-------------------|-------------|----------|
 | 32 | 25,760 | 2,943 | 11.4% | 95.87% |
 | 64 | 50,880 | 5,673 | 11.1% | 97.23% |
@@ -120,7 +131,7 @@ Each negative result constrained the design space and clarified why the positive
 
 At a given parameter budget, depth (more layers) is more efficient than width (more nodes in one layer), which is more efficient than density (more connections per node):
 
-| Architecture | Connections | MNIST | Extra conn per +1pp |
+| Architecture | Connections | MNIST (training set) | Extra conn per +1pp |
 |-------------|-----------|-------|---------------------|
 | [64] single layer | 5,673 | 97.23% | 2,007 |
 | [32] @20% inputs | 5,409 | 97.06% | 2,283 |
@@ -158,11 +169,11 @@ Diminishing returns, but always positive. Larger populations improve evolutionar
 
 ### Best Single-Task Result (Experiment 21)
 
-Best individual on full 60,000-image MNIST evaluation:
+Best individual on the full 60,000-image MNIST training set:
 
 | Metric | Value |
 |--------|-------|
-| MNIST accuracy | 99.73% (59,840 / 60,000) |
+| MNIST training-set accuracy | 99.73% (59,840 / 60,000) |
 | Connections | 18,924 |
 | Architecture | 784→128→64→10 (sparse input, full inter-layer) |
 | Parameters as % of dense equivalent | 17.3% (13.9% with sparse inter-layer) |
@@ -172,7 +183,7 @@ Best individual on full 60,000-image MNIST evaluation:
 
 ### Best Multi-Task Result (Experiment 20)
 
-Best individuals from each niche on full 60K×2 datasets:
+Best individuals from each niche on the full 60K×2 training sets:
 
 | Niche | MNIST | Fashion | Total | Connections |
 |-------|-------|---------|-------|-------------|
@@ -183,7 +194,7 @@ Best individuals from each niche on full 60K×2 datasets:
 
 ### Accuracy Progression Across All 22 Experiments
 
-| Experiment | Key Change | Best MNIST | Connections |
+| Experiment | Key Change | Best MNIST (training set) | Connections |
 |-----------|-----------|-----------|-------------|
 | 1-3 | Initial system (50 pop, 10 outputs) | ~72% | ~400 |
 | 4 | 20 outputs, 4 niches | ~70% | ~785 |
