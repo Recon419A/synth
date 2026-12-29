@@ -41,24 +41,26 @@ a{color:inherit}
 <p style="margin-top:12px"><span class="k" style="background:var(--exc)"></span>signals that argue for the answer &nbsp; <span class="k" style="background:var(--inh)"></span>signals that argue against it. Outlined pixels are the only ones it looks at.</p>
 </div></section>
 <section class="band"><div class="in">
-<h2>Small and rewired beats small and rectangular</h2>
-<p>A standard dense network connects everything to everything. With few connections to spend, that is a waste: most of them watch blank corners. Rewiring lets a network spend them where they count. The advantage shrinks as networks grow.</p>
+<h2>Given the same image, rewired beats rectangular at every size tried</h2>
+<p>A standard dense network, the rectangle, connects everything to everything. With few connections to spend, many end up watching blank corners. A rewired network spends them where they count: on digits, 1,500 parameters outscored a dense network with 12,000.</p>
+<p>The fairest rectangle gets a trick: shrink the image to half size and it can afford more neurons. That closes most of the gap, and on Japanese characters it overtakes full-image rewiring from 12,000 parameters up. Give both the small image and rewiring wins at every size on all three datasets, by less as networks grow.</p>
 <div class="bar" id="sets" style="margin:0 0 14px"></div>
 <svg id="fr" role="img" aria-label="Test errors against network size for five kinds of network"></svg>
-<p class="mute" style="margin-top:14px">Mistakes per 100 held-out test images, average of 5 runs. Lower is better. Each point uses the learning rate that did best on separate validation images.</p>
+<p class="mute" style="margin-top:14px">Mistakes per 100 held-out test images, average of 5 runs. Lower is better, and both axes are logarithmic. Each point uses the learning rate that did best on separate validation images.</p>
 <details><summary>All the numbers</summary><div class="scroll"><table id="tab"></table></div></details>
 </div></section>
 <section class="band alt"><div class="in two">
-<div><h2>Evolution works on connections, not on whole networks</h2>
-<p>Synth began by breeding whole networks: keep the best, cross them, mutate, repeat. Here is that evolution switched on and off, beside the same try-and-keep idea applied to single connections.</p>
+<div><h2>Here, evolution worked on connections, not on whole networks</h2>
+<p>Synth began by breeding whole networks: keep the best, cross them, mutate, repeat. Against the same networks simply trained, that breeding gained nothing measurable. The same try-and-keep idea applied to single connections did.</p>
 <svg id="ev" role="img" aria-label="Accuracy gained from each kind of evolution"></svg>
-<p class="mute" style="margin-top:12px">Points of test accuracy gained over the same networks without it, all near 3,000 parameters. Lines show the standard error. A score on 1,000 images is too noisy to show which of 3,000 connections helped; a connection's own weight is not.</p></div>
+<p class="mute" style="margin-top:12px">Points of test accuracy gained over the same networks without it, all near 3,000 parameters, on digits. Lines show the standard error over 3 to 5 runs. A score on 1,000 images is too noisy to show which of 3,000 connections helped; a connection's own weight is not.</p></div>
 <div><h2>What the rewiring does</h2>
 <p>Every 5,000 digits the network drops the connections that carry the least signal and adds the same number at random, starting at zero strength so nothing breaks. Training strengthens the useful ones. The rest are cut next time.</p>
 <p>Any forward connection is allowed: pixel to neuron, neuron to neuron, pixel straight to answer. Depth is not chosen by anyone.</p>
-<p>Two things did not work. Picking new connections by error gradient, the clever option, lost to picking at random. And removing layers did not improve accuracy: a rewired network that keeps its single layer scores slightly higher than the one above.</p>
+<p>Two ideas did not pay off. Picking new connections by error gradient, the clever option, lost to picking at random. And removing layers bought freedom, not accuracy: rewired networks that keep a single layer score slightly higher than the kind drawn above.</p>
 <p>This drop-and-regrow rule is known as sparse evolutionary training (<a href="https://arxiv.org/abs/1707.04780">Mocanu et al., 2018</a>), and the gradient version as RigL (<a href="https://arxiv.org/abs/1911.11134">Evci et al., 2020</a>). The code is in <a href="https://github.com/Recon419A/synth">Synth</a>.</p></div>
 </div></section>
+<noscript><p class="band">The drawing and charts need scripts. The short version: on digits, a rewired network with 1,500 parameters scored 95.8% on held-out images, against 66.8% for a dense network of that size and 95.5% for one with 12,000.</p></noscript>
 <div id="tip" role="status"></div>
 <script>
 {
@@ -134,7 +136,7 @@ Promise.all(['growth.json','digits.json'].map(u=>fetch(u).then(r=>{if(!r.ok)thro
   const ro=new ResizeObserver(()=>{if(cv.clientWidth!==W){size();kick()}});ro.observe(cv);document.fonts?.ready.then(kick)}).catch(e=>{$('when').textContent='Could not load the network ('+e.message+')'});
 const mo=new MutationObserver(()=>{colours();kick()});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{colours();kick()});
 // ---- charts
-const ARM={dense:['Dense','rect',''],dense_pooled:['Dense, half-size image','rect','6 5'],sparse_fixed:['Sparse, fixed wiring','spa','6 5'],sparse_random_rewire:['Sparse, rewired','spa',''],free_random:['Rewired, no layers','fre',''],sparse_guided:['Sparse, gradient rewired','spa',''],free_form:['No layers, gradient rewired','fre','']},SHOW=Object.keys(ARM).slice(0,5),NAME={mnist:'Digits',fashion:'Clothing',kmnist:'Japanese characters'};
+const ARM={dense:['Dense','rect',''],dense_pooled:['Dense, half-size image','rect','6 5'],sparse_random_rewire:['Rewired','fre',''],pooled_rewired:['Rewired, half-size image','fre','6 5'],free_random:['Rewired, no layers','spa',''],sparse_fixed:['Sparse, never rewired','spa',''],sparse_guided:['Rewired by gradient','fre',''],free_form:['No layers, by gradient','spa','']},SHOW=Object.keys(ARM).slice(0,5),NAME={mnist:'Digits',fashion:'Clothing',kmnist:'Japanese characters'};
 let set='mnist';const tip=$('tip');
 function frontier(){const s=$('fr'),w=s.clientWidth,small=w<620,h=small?400:440,L=44,Rr=small?14:200,T=10,B=44;s.setAttribute('height',h);
   const D=R.frontier.filter(r=>r.data===set&&SHOW.includes(r.arm)),err=r=>100-r.test,lo=Math.min(...D.map(err))*.9,hi=Math.max(...D.map(err))*1.08,X=p=>L+(w-L-Rr)*Math.log(p/1400)/Math.log(25000/1400),Y=e=>T+(h-T-B)*(1-Math.log(e/lo)/Math.log(hi/lo));

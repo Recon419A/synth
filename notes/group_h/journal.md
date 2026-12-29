@@ -76,3 +76,16 @@ A niche that never sees Fashion scores 0% on it whether or not anything evolves,
 and that alone produces the headline ratio. The ratio is also unstable because
 its denominator is a very small spread among five runs. What evolution does
 produce is the modest geometric divergence, 1.7x to 3.6x here on a single seed.
+
+## The rectangle's best trick, and taking it away
+
+A dense network on a 14x14 image was the baseline I expected to be annoying, and
+it was: it ties full-image rewiring on MNIST at 24K parameters and beats it on
+KMNIST from 12K up. Shrinking the image is available to everyone, so I gave it to
+the rewired network too. That combination beat the small-image rectangle at every
+size on all three datasets, by 11 points at the smallest KMNIST size and 0.15 to
+0.6 points at 24K.
+
+Next, if picked up: several seeds of G1 geometry without the accuracy metric;
+rewiring as the mutation operator inside a population; a population that evolves
+distortions against the networks.
