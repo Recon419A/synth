@@ -1343,3 +1343,21 @@ Warm-up stabilized at 430K steps — earlier than the old system's 600K. The hid
 **Key insight**: Dense inter-layer connectivity is wasteful. Half the connections can be removed with virtually no accuracy loss. This confirms that NEAT's lottery ticket discovery extends to inter-layer connections — only ~50% of the possible 128×64 connections are needed. The optimal inter-layer density is probably somewhere between 25-50%.
 
 **Conclusion**: Sparse inter-layer connections are a free parameter savings. The `interlayer_fraction` parameter should be < 1.0 for deep architectures. Next experiment: try 25% inter-layer to see if the savings continue.
+
+---
+
+## Stream A test-set rerun
+
+**Date**: 2026-12-28
+**Goal**: Every accuracy in Experiments 1-22 was measured on the 60,000 training images. Find out what two of those configurations score on the standard 10,000-image test set.
+
+**Method**: `src/bin/stream_a_test_eval.rs` repeats the single-task loop from `main.rs` on current code, seed 42, pop 200, 1.8M steps, LR 0.01→0.001. The reported network is the one with the highest rolling training fitness, so the test set plays no part in selection.
+
+| Architecture | Training set (60K) | Test set (10K) | Gap | Connections |
+|---|---|---|---|---|
+| [32] (as Exp 14) | 95.37% | 94.64% | 0.73pp | 2,899 |
+| [128, 64] (as Exp 21) | 99.71% | 96.35% | 3.36pp | 19,173 |
+
+**Analysis**: Training-set accuracy is close to the original runs (95.87% and 99.73%). The deep network's lead is 4.3pp on training images and 1.7pp on test images, so most of it is fit to the training set.
+
+**Limits**: One seed per configuration. The other Stream A configurations have not been rerun. Logs: `notes/stream_a_test_eval/`.

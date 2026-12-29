@@ -4,6 +4,8 @@ title: Group C Experiments
 nav_order: 12
 ---
 
+*Correction, 2026-12-28: connection counts for patch networks leave out the 26 values stored in each patch (25 weights and a bias). Counting them, "11× fewer" is about 8× fewer parameters (6,669 against 55,245 for 64 patches, 13,261 against 110,413 for 128). The notes themselves are unchanged.*
+
 *Raw structured experiment records for the typed-species NEAT integration (Group C) stream. Reproduced exactly as produced.*
 
 

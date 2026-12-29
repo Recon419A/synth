@@ -1,14 +1,14 @@
 # Synth
 
-An online-learning neuroevolution system that evolves neural network topologies using NEAT-style genetic algorithms while training connection weights via per-example stochastic gradient descent. 14 experiments, from 78% to 96% MNIST accuracy, all designed and run by Claude Code.
+An online-learning neuroevolution system that evolves neural network topologies using NEAT-style genetic algorithms while training connection weights via per-example stochastic gradient descent. 14 experiments, from 78% to 96% training-set accuracy on MNIST, all designed and run by Claude Code.
 
-**[Read the full write-up](https://recon419a.github.io/synth/)** — how the research worked, what we found, and why a lab notebook is all you need for LLM-driven research.
+**[Read the full write-up](https://recon419a.github.io/synth/)** — how the research worked, what we found, and how a plain lab notebook carried the research from session to session.
 
 ## Highlights
 
-- **95.87% MNIST accuracy** with 2,943 connections (11.4% of a dense equivalent)
+- **95.87% training-set accuracy on MNIST** (measured on the 60,000 images it trained on) with 2,943 connections (11.4% of a dense equivalent). A rerun with the same settings scored **94.64% on the 10,000-image test set**
 - **14 experiments** autonomously designed, run, and analyzed by Claude Code
-- **The notebook method**: a `journal.md` + `experiments.md` is enough to maintain research coherence across LLM sessions — no vector databases, no RAG, no special memory systems
+- **The notebook method**: a `journal.md` + `experiments.md` was the only memory carried between LLM sessions in this project. We didn't compare it with retrieval (RAG), a vector database, or no notebook at all, so this is an observation from one project
 - **Architecture >> hyperparameters**: one structural change (+18pp) outweighed 12 experiments of tuning (+8pp combined)
 
 ## Running
@@ -16,6 +16,9 @@ An online-learning neuroevolution system that evolves neural network topologies 
 ```bash
 # Place MNIST train-images-idx3-ubyte and train-labels-idx1-ubyte in data/
 cargo run --release
+
+# Same training loop, also scored on the test set (needs the t10k files in data/)
+cargo run --release --bin stream_a_test_eval 128,64
 ```
 
 ## Architecture

@@ -80,7 +80,7 @@ This is a *positive practical finding*. The research narrative becomes more hone
 
 ## Still open
 
-- **F4 — replicate a representative Group B/C/E experiment with batched SGD.** Confirm that the F1+F2+F3 equivalence extends to a previously-published result (e.g. Group B Experiment 21 [128, 64] → 99.73%, or Group C C5d 4-way joint task at 87%).
+- **F4 — replicate a representative Group B/C/E experiment with batched SGD.** Confirm that the F1+F2+F3 equivalence extends to a previously-published result (e.g. Stream A Experiment 21 [128, 64] → 99.73% training-set accuracy, or Group C C5d 4-way joint task at 87%).
 - **F5 — Adam / RMSProp / momentum variants.** Now that batched SGD is established as equivalent to online, the standard modern optimizers should also be tested. Adam in particular may interact differently with structural mutations than vanilla SGD.
 
 ## Compute and methodology
