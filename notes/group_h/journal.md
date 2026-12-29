@@ -6,8 +6,11 @@
 60,000 images it trained on. Streams B, C, E, F and G do hold data out. `main.rs`
 now prints the official test score first and labels the training score.
 
-**The population was never compared with itself minus evolution.** Every stream
-varied something about evolution. None switched it off.
+**The population was never compared with itself minus evolution.** Group B
+set evolution aside to test parts by hand, and Groups E and F ran some single
+networks, but no stream compared an evolved population with the same founders
+simply trained. (Corrected 2026-12-29: this first said that no stream had switched
+evolution off, which was wrong.)
 
 **The engine did a lot of work on zeros.** 81% of MNIST pixels are zero, and an
 edge from a zero pixel adds nothing forward and has zero gradient. Grouping
