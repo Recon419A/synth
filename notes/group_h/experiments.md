@@ -113,7 +113,11 @@ evolution, and needs more seeds.
 
 ## Raw rows
 
-`runs/` has the population-40 ablation, the G1 outputs, the MNIST `free_random` rows
-and the low-rate dense rows. The rows from the Rasputin runs are committed there
-(bfbefd7) and still have to be pushed; `results.json` was built from the per-seed
-scores of those runs at the chosen learning rates.
+`runs/` has every row behind these tables. `python3 scripts/make_results.py` rebuilds
+`docs/free-form/results.json` from them. Results were first published from the
+per-seed scores before the Rasputin rows were in the repository; the rebuild gave
+the same test scores.
+
+Validation tied exactly once: gradient rewiring without layers, KMNIST at 24K, at
+rates 0.01 (87.78% test) and 0.03 (87.00%). Ties go to the lower rate. No conclusion
+depends on it.

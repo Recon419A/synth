@@ -12,8 +12,9 @@ for r in rows:
     if r["exp"] == "frontier":
         cells[r["data"], r["budget"], r["arm"], r["lr"]].append(r)
 best = {}
-for (d, b, a, lr), rs in cells.items():
-    v = st.mean(r["val"] for r in rs)
+# Lowest rate first, so an exact tie on validation goes to the lower rate.
+for (d, b, a, lr), rs in sorted(cells.items()):
+    v = round(st.mean(r["val"] for r in rs), 6)
     if (d, b, a) not in best or v > best[d, b, a][0]:
         best[d, b, a] = v, lr, rs
 frontier = [
