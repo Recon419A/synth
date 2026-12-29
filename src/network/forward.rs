@@ -6,50 +6,68 @@ impl Network {
     pub fn forward(&mut self, input: &[f32]) -> &[f32] {
         debug_assert_eq!(input.len(), self.input_count);
 
-        // Set input node activations (contiguous at start of topo order)
-        unsafe {
-            for i in 0..self.input_count {
-                let val = *input.get_unchecked(i);
-                *self.pre_activations.get_unchecked_mut(i) = val;
-                *self.post_activations.get_unchecked_mut(i) = val;
+        let n_in = self.input_count;
+        self.pre_activations[..n_in].copy_from_slice(input);
+        self.post_activations[..n_in].copy_from_slice(input);
+        // Bias node is always at index input_count.
+        self.pre_activations[n_in] = 1.0;
+        self.post_activations[n_in] = 1.0;
+
+        // Push from live inputs only. Zero inputs contribute nothing here and
+        // get zero gradient in backward(), so skipping them is exact.
+        self.pre_activations[self.input_bias_count..].fill(0.0);
+        self.active_inputs.clear();
+        let mut i = 0;
+        while i < self.input_bias_count {
+            // Images have long runs of blank pixels; step over them 8 at a time.
+            if let Some(chunk) = self.post_activations[..n_in].get(i..i + 8)
+                && chunk.iter().fold(0u32, |a, x| a | x.to_bits()) == 0
+            {
+                i += 8;
+                continue;
             }
-            // Bias node is always at index input_count
-            *self.pre_activations.get_unchecked_mut(self.input_count) = 1.0;
-            *self.post_activations.get_unchecked_mut(self.input_count) = 1.0;
+            let x = self.post_activations[i];
+            let (start, end) = self.input_edge_ranges[i];
+            if x != 0.0 && start != end {
+                self.active_inputs.push(i as u32);
+                for conn in &self.connections[start as usize..end as usize] {
+                    // SAFETY: peer_idx is a topo index assigned in from_genome.
+                    unsafe {
+                        *self
+                            .pre_activations
+                            .get_unchecked_mut(conn.peer_idx as usize) += x * conn.weight;
+                    }
+                }
+            }
+            i += 1;
         }
 
-        // Hidden + output nodes: weighted-sum computation
+        // Hidden + output nodes: add contributions from upstream hidden nodes.
         for i in self.input_bias_count..self.node_count {
-            let mut sum = 0.0f32;
-            if unsafe { *self.is_patch_node.get_unchecked(i) } {
+            let mut sum = self.pre_activations[i];
+            if self.is_patch_node[i] {
                 // Patch matcher: fan-in is by pixel index, weights inline in PatchTopo.
-                let slot = unsafe { *self.patch_slot.get_unchecked(i) } as usize;
-                let (start, end) = unsafe { *self.patches.ranges.get_unchecked(slot) };
-                sum = unsafe { *self.patches.biases.get_unchecked(slot) };
-                for j in start as usize..end as usize {
-                    unsafe {
-                        let entry = self.patches.entries.get_unchecked(j);
-                        sum += *self
+                let slot = self.patch_slot[i] as usize;
+                let (start, end) = self.patches.ranges[slot];
+                sum = self.patches.biases[slot];
+                for entry in &self.patches.entries[start as usize..end as usize] {
+                    // SAFETY: input_topo_idx is a topo index assigned in from_genome.
+                    sum += unsafe {
+                        *self
                             .post_activations
                             .get_unchecked(entry.input_topo_idx as usize)
-                            * entry.weight;
-                    }
+                    } * entry.weight;
                 }
             } else {
-                let (start, end) = unsafe { *self.conn_ranges.get_unchecked(i) };
-                for j in start..end {
-                    unsafe {
-                        let conn = self.connections.get_unchecked(j);
-                        sum += *self.post_activations.get_unchecked(conn.from_idx as usize)
-                            * conn.weight;
-                    }
+                let (start, end) = self.conn_ranges[i];
+                for conn in &self.connections[start..end] {
+                    // SAFETY: peer_idx is a topo index assigned in from_genome.
+                    sum += unsafe { *self.post_activations.get_unchecked(conn.peer_idx as usize) }
+                        * conn.weight;
                 }
             }
-            unsafe {
-                *self.pre_activations.get_unchecked_mut(i) = sum;
-                *self.post_activations.get_unchecked_mut(i) =
-                    self.activations.get_unchecked(i).apply(sum);
-            }
+            self.pre_activations[i] = sum;
+            self.post_activations[i] = self.activations[i].apply(sum);
         }
 
         // Softmax over output nodes

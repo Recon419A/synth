@@ -4,7 +4,7 @@
 //! covered N ∈ {80, 320}, this completes the canonical curve. Useful
 //! baseline for future architectural experiments on the new workhorses.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

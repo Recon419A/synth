@@ -14,7 +14,7 @@
 //!   28x28 input -> 32 frozen random patches (5x5, ReLU) -> 10 logits
 //!   linear classifier W (10x32) + b (10), softmax + CE, SGD.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

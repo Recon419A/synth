@@ -1,4 +1,4 @@
-use rand::Rng;
+use rand::{Rng, RngExt};
 use std::sync::Arc;
 
 /// A loaded dataset: images (as f32 pixel vectors) and their labels.

@@ -9,7 +9,7 @@
 //! it should replicate here. If it doesn't, the MNIST B14 result was
 //! genuinely MNIST-only.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

@@ -7,7 +7,7 @@
 //!
 //! Architecture and training identical to B13.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

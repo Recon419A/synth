@@ -37,7 +37,7 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::IndexedRandom;
@@ -180,7 +180,7 @@ impl Species {
         }
         let bs = DEAD_TIME_TRAIN_BATCH.min(self.failure_buffer.len());
         let buf_vec: Vec<&(Vec<f32>, usize)> = self.failure_buffer.iter().collect();
-        let sampled: Vec<&(Vec<f32>, usize)> = buf_vec.choose_multiple(rng, bs).cloned().collect();
+        let sampled: Vec<&(Vec<f32>, usize)> = buf_vec.sample(rng, bs).cloned().collect();
         let examples: Vec<(&[f32], usize, usize)> =
             sampled.iter().map(|(x, y)| (x.as_slice(), *y, 0)).collect();
         self.pop.train_batch(&examples, lr);

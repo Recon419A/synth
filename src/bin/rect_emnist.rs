@@ -5,7 +5,7 @@
 //! follow the MNIST pattern (wide wins) or KMNIST's flip? Completes
 //! the 4-task picture for rectangular wide-preference transferability.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

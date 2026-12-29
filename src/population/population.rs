@@ -1,4 +1,4 @@
-use rand::Rng;
+use rand::{Rng, RngExt};
 use rayon::prelude::*;
 
 use super::individual::Individual;
@@ -21,6 +21,9 @@ pub struct EvolutionConfig {
     /// generations instead of being undone by the lesser parent's
     /// `enabled = true` half the time. Default 0.0 keeps prior behavior.
     pub disable_inheritance_prob: f32,
+    /// Probability that a child is bred by crossover; otherwise it is a mutated
+    /// copy of a single tournament winner. Default 1.0 keeps prior behavior.
+    pub crossover_prob: f32,
 }
 
 impl Default for EvolutionConfig {
@@ -32,6 +35,7 @@ impl Default for EvolutionConfig {
             mutation: MutationConfig::default(),
             fitness_window: 1000,
             disable_inheritance_prob: 0.0,
+            crossover_prob: 1.0,
         }
     }
 }
@@ -174,21 +178,38 @@ impl Population {
 
             let (fitter, lesser) =
                 if new_pop[idx_a].fitness_score() >= new_pop[idx_b].fitness_score() {
-                    (&new_pop[idx_a].genome, &new_pop[idx_b].genome)
+                    (&new_pop[idx_a], &new_pop[idx_b])
                 } else {
-                    (&new_pop[idx_b].genome, &new_pop[idx_a].genome)
+                    (&new_pop[idx_b], &new_pop[idx_a])
                 };
 
-            let mut child_genome = crossover(fitter, lesser, config.disable_inheritance_prob, rng);
+            // Short-circuit so the default draws no extra random number and
+            // seeded runs from before this option existed stay comparable.
+            let sexual =
+                config.crossover_prob >= 1.0 || rng.random::<f32>() < config.crossover_prob;
+            let (mut child_genome, parents) = if sexual {
+                (
+                    crossover(
+                        &fitter.genome,
+                        &lesser.genome,
+                        config.disable_inheritance_prob,
+                        rng,
+                    ),
+                    (fitter.id, lesser.id),
+                )
+            } else {
+                (fitter.genome.clone(), (fitter.id, fitter.id))
+            };
             mutate(&mut child_genome, tracker, &config.mutation, rng);
 
             let num_datasets = new_pop[0].fitness.num_datasets();
-            let child = Individual::from_genome(
+            let mut child = Individual::from_genome(
                 child_genome,
                 self.next_individual_id,
                 config.fitness_window,
                 num_datasets,
             );
+            child.parents = Some(parents);
             self.next_individual_id += 1;
             new_pop.push(child);
         }

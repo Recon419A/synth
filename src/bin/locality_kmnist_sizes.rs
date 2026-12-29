@@ -6,7 +6,7 @@
 //! −1.21pp ***. This experiment tests whether the flip is size-robust
 //! or specific to 5×5.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

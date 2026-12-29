@@ -11,7 +11,7 @@
 //! schedule artifact and depth IS useful with proper care. If still
 //! hurts, depth in this minimal Group B framework is genuinely dead.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

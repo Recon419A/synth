@@ -8,7 +8,7 @@
 //! are stronger), or whether KMNIST's pattern dominates. The combined
 //! task happens to land at ~92% with N=320 — our target zone.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

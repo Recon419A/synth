@@ -1,0 +1,104 @@
+=== Group G / G1: Speciation null test ===
+POP_SIZE=30 N_SEED_PATCHES=64 NICHE_STEPS=150000 (× 5 niches × 2 conditions)
+
+Loading MNIST + Fashion...
+  train: mnist=50000 fashion=50000 | test: mnist=10000 fashion=10000
+
+Shared seed population: 30 individuals
+
+========== Condition A (varied mix): 5 niches ==========
+
+  --- niche 100/0 (ratios [1.0, 0.0]) ---
+    step   50000 gen   5 best=0.9093 avg=0.6322
+    step  100000 gen  10 best=0.9254 avg=0.6442
+    step  150000 gen  14 best=0.9160 avg=0.9114
+    > best: mnist=0.9317 fashion=0.0000 conn=1400 patches=69 edge_frac=0.677
+
+  --- niche 75/25 (ratios [0.75, 0.25]) ---
+    step   50000 gen   5 best=0.8678 avg=0.6058
+    step  100000 gen  10 best=0.8809 avg=0.6143
+    step  150000 gen  14 best=0.9063 avg=0.8994
+    > best: mnist=0.9216 fashion=0.8000 conn=1360 patches=67 edge_frac=0.788
+
+  --- niche 50/50 (ratios [0.5, 0.5]) ---
+    step   50000 gen   5 best=0.8672 avg=0.6014
+    step  100000 gen  10 best=0.8402 avg=0.5855
+    step  150000 gen  14 best=0.8863 avg=0.8752
+    > best: mnist=0.9146 fashion=0.8170 conn=1300 patches=64 edge_frac=0.677
+
+  --- niche 25/75 (ratios [0.25, 0.75]) ---
+    step   50000 gen   5 best=0.8273 avg=0.5741
+    step  100000 gen  10 best=0.8571 avg=0.5952
+    step  150000 gen  14 best=0.8491 avg=0.8447
+    > best: mnist=0.8966 fashion=0.8312 conn=1380 patches=68 edge_frac=0.914
+
+  --- niche 0/100 (ratios [0.0, 1.0]) ---
+    step   50000 gen   5 best=0.8234 avg=0.5717
+    step  100000 gen  10 best=0.8360 avg=0.5790
+    step  150000 gen  14 best=0.8792 avg=0.8695
+    > best: mnist=0.0000 fashion=0.8357 conn=1300 patches=64 edge_frac=1.000
+
+========== Condition B (uniform 50/50 control): 5 niches ==========
+
+  --- niche u50/50-0 (ratios [0.5, 0.5]) ---
+    step   50000 gen   5 best=0.8180 avg=0.5645
+    step  100000 gen  10 best=0.8576 avg=0.5952
+    step  150000 gen  14 best=0.8610 avg=0.8562
+    > best: mnist=0.9015 fashion=0.8191 conn=1300 patches=64 edge_frac=0.845
+
+  --- niche u50/50-1 (ratios [0.5, 0.5]) ---
+    step   50000 gen   5 best=0.8606 avg=0.5915
+    step  100000 gen  10 best=0.8738 avg=0.6066
+    step  150000 gen  14 best=0.8428 avg=0.8368
+    > best: mnist=0.9149 fashion=0.8111 conn=1320 patches=65 edge_frac=0.685
+
+  --- niche u50/50-2 (ratios [0.5, 0.5]) ---
+    step   50000 gen   5 best=0.8397 avg=0.5749
+    step  100000 gen  10 best=0.8630 avg=0.5989
+    step  150000 gen  14 best=0.8687 avg=0.8625
+    > best: mnist=0.9150 fashion=0.8121 conn=1320 patches=65 edge_frac=0.643
+
+  --- niche u50/50-3 (ratios [0.5, 0.5]) ---
+    step   50000 gen   5 best=0.8477 avg=0.5891
+    step  100000 gen  10 best=0.8547 avg=0.5888
+    step  150000 gen  14 best=0.8716 avg=0.8655
+    > best: mnist=0.9155 fashion=0.8133 conn=1320 patches=65 edge_frac=0.771
+
+  --- niche u50/50-4 (ratios [0.5, 0.5]) ---
+    step   50000 gen   5 best=0.8285 avg=0.5731
+    step  100000 gen  10 best=0.8641 avg=0.5972
+    step  150000 gen  14 best=0.8560 avg=0.8504
+    > best: mnist=0.9154 fashion=0.8198 conn=1300 patches=64 edge_frac=0.650
+
+--- Condition A (varied) summary ---
+niche     mnist       fashion     conn      patches   edge    row_std col_std   
+100/0     0.9317      0.0000      1374      67.7      0.677   6.28    7.03      
+75/25     0.9216      0.8000      1321      65.1      0.788   6.93    7.23      
+50/50     0.9146      0.8170      1319      64.9      0.677   7.01    7.13      
+25/75     0.8966      0.8312      1309      64.5      0.914   7.51    7.52      
+0/100     0.0000      0.8357      1305      64.3      1.000   8.08    8.00      
+  cross-niche std: mnist=0.3666 fashion=0.3286 conn=25.0 patches=1.24 edge=0.1289 row_std=0.603
+
+--- Condition B (uniform 50/50) summary ---
+niche     mnist       fashion     conn      patches   edge    row_std col_std   
+u50/50-0  0.9015      0.8191      1303      64.2      0.845   7.40    7.47      
+u50/50-1  0.9149      0.8111      1312      64.6      0.685   6.97    7.13      
+u50/50-2  0.9150      0.8121      1320      65.6      0.643   7.17    7.06      
+u50/50-3  0.9155      0.8133      1349      66.4      0.771   7.01    7.18      
+u50/50-4  0.9154      0.8198      1307      64.3      0.650   6.96    7.14      
+  cross-niche std: mnist=0.0055 fashion=0.0036 conn=16.3 patches=0.86 edge=0.0777 row_std=0.167
+
+=== VARIANCE RATIO TABLE (σ_A / σ_B) ===
+metric         σ_A         σ_B         σ_A/σ_B     
+mnist_acc      0.3666      0.0055      66.85       
+fashion_acc    0.3286      0.0036      90.23       
+avg_connections24.98       16.25       1.54        
+avg_patches    1.242       0.863       1.44        
+edge_frac      0.1289      0.0777      1.66        
+row_std        0.6030      0.1666      3.62        
+
+Interpretation:
+  σ_A/σ_B >> 1 → mix-pressure drives speciation in that metric beyond isolated drift.
+  σ_A/σ_B ≈ 1   → the metric's apparent divergence is mostly drift, not task-driven.
+
+sanitize stats: dangling_drops=0 cycle_breaks=660 late=0

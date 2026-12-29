@@ -1,5 +1,5 @@
-use rand::Rng;
 use rand::seq::IndexedRandom;
+use rand::{Rng, RngExt};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::connection::ConnectionGene;

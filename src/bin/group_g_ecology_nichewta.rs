@@ -65,7 +65,7 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::IndexedRandom;
@@ -423,8 +423,7 @@ fn train_non_frozen_on_failures(
         return;
     }
     let bs = NEW_SPECIES_TRAIN_BATCH.min(niche_filtered.len());
-    let sampled: Vec<&(Vec<f32>, usize)> =
-        niche_filtered.choose_multiple(rng, bs).cloned().collect();
+    let sampled: Vec<&(Vec<f32>, usize)> = niche_filtered.sample(rng, bs).cloned().collect();
     for (_x, y) in &sampled {
         s.note_diet(*y);
     }

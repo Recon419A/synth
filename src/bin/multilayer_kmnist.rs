@@ -10,7 +10,7 @@
 //! the hidden layer should help here. If it still hurts, the
 //! "under-training" hypothesis from A2's writeup needs revisiting.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

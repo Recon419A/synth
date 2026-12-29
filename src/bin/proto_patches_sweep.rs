@@ -8,7 +8,7 @@
 //! parameter count. If it stays in the 70s, meaningful content is
 //! doing the real work.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

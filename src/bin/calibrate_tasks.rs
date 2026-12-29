@@ -8,7 +8,7 @@
 //! Goal: identify the task(s) where ~few hundred patches give ~92%
 //! accuracy, leaving headroom to detect architectural differences.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

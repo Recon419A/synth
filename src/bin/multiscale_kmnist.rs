@@ -9,7 +9,7 @@
 //! KMNIST naively gives ~82% at N=80 and ~90% at N=320 with single-scale
 //! 5x5 — much more spread to work with than MNIST.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

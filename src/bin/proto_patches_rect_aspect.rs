@@ -14,7 +14,7 @@
 //!
 //! All statistics are constant-time given the running sample sums.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

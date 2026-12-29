@@ -6,7 +6,7 @@
 //! ratio is 64:47=1.36 on EMNIST vs 64:10=6.4 on KMNIST. Tests M ∈
 //! {0, 128, 256} — plenty of room above 47 classes.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

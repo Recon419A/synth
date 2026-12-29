@@ -20,7 +20,7 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::IndexedRandom;
@@ -366,10 +366,8 @@ fn main() {
             if !failure_buffer.is_empty() {
                 let bs = REPLAY_BATCH_SIZE.min(failure_buffer.len());
                 let buf_vec: Vec<&(Vec<f32>, usize)> = failure_buffer.iter().collect();
-                let sampled: Vec<&(Vec<f32>, usize)> = buf_vec
-                    .choose_multiple(&mut train_rng, bs)
-                    .cloned()
-                    .collect();
+                let sampled: Vec<&(Vec<f32>, usize)> =
+                    buf_vec.sample(&mut train_rng, bs).cloned().collect();
                 let replay_examples: Vec<(&[f32], usize, usize)> = sampled
                     .iter()
                     .map(|(xx, yy)| (xx.as_slice(), *yy, 0))

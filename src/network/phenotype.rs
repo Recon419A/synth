@@ -5,10 +5,15 @@ use crate::genome::node::{Activation, NodeKind};
 
 /// Hot-path connection data: 8 bytes, cache-friendly.
 /// Weight is stored inline to avoid a separate random access.
+///
+/// `peer_idx` is the end of the edge that isn't implied by the range the
+/// connection sits in: the *target* for input edges (grouped by source, see
+/// `Network::input_edge_ranges`), the *source* for all others (grouped by
+/// target, see `Network::conn_ranges`).
 #[derive(Clone, Debug)]
 #[repr(C)]
 pub struct HotConnection {
-    pub from_idx: u32,
+    pub peer_idx: u32,
     pub weight: f32,
 }
 
@@ -61,12 +66,25 @@ pub struct Network {
     pub node_count: usize,
     /// Number of input + bias nodes (contiguous at start of topo order).
     pub input_bias_count: usize,
+    /// Genome node id at each topo index.
+    pub topo_ids: Vec<u32>,
     pub activations: Vec<Activation>,
     pub node_kinds: Vec<NodeKind>,
-    /// Hot-path connection data (from_idx + inline weight), sorted by target node.
+    /// Hot-path connection data. Edges leaving an input or bias node come first,
+    /// grouped by source; all other edges follow, grouped by target.
+    ///
+    /// The split is what makes training cheap: about 80% of MNIST pixels are
+    /// zero, and an edge from a zero input contributes nothing to the forward
+    /// sum *and* has a zero gradient, so whole source groups can be skipped in
+    /// both directions with no approximation.
     pub connections: Vec<HotConnection>,
-    /// For each topo index, the range [start, end) into `connections` that feed into it.
+    /// For each input/bias topo index, the range of `connections` leaving it.
+    pub input_edge_ranges: Vec<(u32, u32)>,
+    /// For each topo index, the range of non-input `connections` that feed it.
     pub conn_ranges: Vec<(usize, usize)>,
+    /// Scratch: input/bias topo indices with a non-zero value in the last
+    /// forward pass and at least one outgoing edge.
+    pub active_inputs: Vec<u32>,
     /// Cold-path: maps each compiled connection back to its genome connection index.
     /// Same length and order as `connections`. Only used in write_weights_to_genome().
     pub genome_conn_indices: Vec<u32>,
@@ -218,22 +236,43 @@ impl Network {
                 genome_idx: genome_idx as u32,
             })
             .collect();
-        temp.sort_by_key(|c| c.to_idx);
+        // Input edges first (by source), then the rest (by target).
+        temp.sort_by_key(|c| {
+            let from_input = (c.from_idx as usize) < input_bias_count;
+            (!from_input, if from_input { c.from_idx } else { c.to_idx })
+        });
+        let input_edge_count = temp
+            .iter()
+            .take_while(|c| (c.from_idx as usize) < input_bias_count)
+            .count();
 
         let mut connections = Vec::with_capacity(temp.len());
         let mut genome_conn_indices = Vec::with_capacity(temp.len());
-        for tc in &temp {
+        for (k, tc) in temp.iter().enumerate() {
             connections.push(HotConnection {
-                from_idx: tc.from_idx,
+                peer_idx: if k < input_edge_count {
+                    tc.to_idx
+                } else {
+                    tc.from_idx
+                },
                 weight: tc.weight,
             });
             genome_conn_indices.push(tc.genome_idx);
         }
 
+        let mut input_edge_ranges = vec![(0u32, 0u32); input_bias_count];
+        for (k, tc) in temp[..input_edge_count].iter().enumerate() {
+            let r = &mut input_edge_ranges[tc.from_idx as usize];
+            if r.1 == 0 {
+                r.0 = k as u32;
+            }
+            r.1 = k as u32 + 1;
+        }
+
         // Build per-node connection ranges
         let node_count = topo_order.len();
         let mut conn_ranges = vec![(0usize, 0usize); node_count];
-        let mut i = 0;
+        let mut i = input_edge_count;
         while i < temp.len() {
             let to = temp[i].to_idx as usize;
             let start = i;
@@ -310,10 +349,13 @@ impl Network {
             output_count,
             node_count,
             input_bias_count,
+            topo_ids: topo_order,
             activations,
             node_kinds,
             connections,
+            input_edge_ranges,
             conn_ranges,
+            active_inputs: Vec::with_capacity(input_bias_count),
             genome_conn_indices,
             patches,
             is_patch_node,

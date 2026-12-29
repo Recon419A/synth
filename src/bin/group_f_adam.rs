@@ -15,7 +15,7 @@
 //! Run:
 //!   cargo run --release --bin group_f_adam
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;

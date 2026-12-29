@@ -3,7 +3,6 @@
 //! disjoint label spaces (each dataset's classes get offset so combined
 //! tasks have a higher class count). Used by Group B as a complexity dial.
 
-use byteorder::{BigEndian, ReadBytesExt};
 use std::fs::File;
 use std::io::{BufReader, Read};
 
@@ -113,11 +112,11 @@ impl DatasetSplit {
 
 pub fn load_idx_images(path: &str, transpose: bool) -> std::io::Result<Vec<Vec<f32>>> {
     let mut r = BufReader::new(File::open(path)?);
-    let magic = r.read_u32::<BigEndian>()?;
+    let magic = read_u32(&mut r)?;
     assert_eq!(magic, 2051, "bad image magic in {}: {}", path, magic);
-    let count = r.read_u32::<BigEndian>()? as usize;
-    let rows = r.read_u32::<BigEndian>()? as usize;
-    let cols = r.read_u32::<BigEndian>()? as usize;
+    let count = read_u32(&mut r)? as usize;
+    let rows = read_u32(&mut r)? as usize;
+    let cols = read_u32(&mut r)? as usize;
     assert_eq!(rows, IMG_W);
     assert_eq!(cols, IMG_W);
     let mut buf = vec![0u8; IMG_SIZE];
@@ -143,10 +142,16 @@ pub fn load_idx_images(path: &str, transpose: bool) -> std::io::Result<Vec<Vec<f
 
 pub fn load_idx_labels(path: &str) -> std::io::Result<Vec<u8>> {
     let mut r = BufReader::new(File::open(path)?);
-    let magic = r.read_u32::<BigEndian>()?;
+    let magic = read_u32(&mut r)?;
     assert_eq!(magic, 2049, "bad label magic in {}: {}", path, magic);
-    let count = r.read_u32::<BigEndian>()? as usize;
+    let count = read_u32(&mut r)? as usize;
     let mut labels = vec![0u8; count];
     r.read_exact(&mut labels)?;
     Ok(labels)
+}
+
+fn read_u32(r: &mut impl Read) -> std::io::Result<u32> {
+    let mut b = [0u8; 4];
+    r.read_exact(&mut b)?;
+    Ok(u32::from_be_bytes(b))
 }

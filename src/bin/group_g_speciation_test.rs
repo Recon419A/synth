@@ -28,10 +28,11 @@
 //!
 //! Run:
 //!   cargo run --release --bin group_g_speciation_test
+//!   NO_EVOLUTION=1 cargo run --release --bin group_g_speciation_test  # control: SGD only
 
 use std::sync::Arc;
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
@@ -196,7 +197,10 @@ fn run_niche_with_ratios(
         niche.train_batch(lr, BATCH_SIZE as usize);
         step += BATCH_SIZE;
 
-        if step % EVOLVE_INTERVAL == 0 && step < NICHE_STEPS {
+        if step % EVOLVE_INTERVAL == 0
+            && step < NICHE_STEPS
+            && std::env::var_os("NO_EVOLUTION").is_none()
+        {
             niche.evolve(tracker, evolution);
         }
         if step >= next_log {

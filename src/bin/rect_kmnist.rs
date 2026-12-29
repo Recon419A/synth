@@ -10,7 +10,7 @@
 //! the wide-vs-tall preference could differ. Same shapes, same seeds,
 //! same N as B9-stats — only data changes.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

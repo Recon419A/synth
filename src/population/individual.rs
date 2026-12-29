@@ -7,6 +7,8 @@ pub struct Individual {
     pub network: Network,
     pub fitness: FitnessTracker,
     pub id: u32,
+    /// (fitter parent, other parent); `None` for founders.
+    pub parents: Option<(u32, u32)>,
 }
 
 impl Individual {
@@ -30,6 +32,7 @@ impl Individual {
             network,
             fitness: FitnessTracker::new(fitness_window, num_datasets),
             id,
+            parents: None,
         }
     }
 

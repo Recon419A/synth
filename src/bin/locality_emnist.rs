@@ -8,7 +8,7 @@
 //! structure. If spatial wins on EMNIST, "stroke data → spatial wins" is
 //! supported.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

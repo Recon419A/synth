@@ -20,7 +20,7 @@ use std::fs::{File, create_dir_all};
 use std::io::Write;
 use std::sync::Arc;
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 

@@ -26,7 +26,7 @@
 //! Run:
 //!   cargo run --release --bin group_f_online_offline
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;

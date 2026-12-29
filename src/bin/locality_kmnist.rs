@@ -9,7 +9,7 @@
 //! Hypothesis: KMNIST has stroke-like local structure similar to MNIST,
 //! so spatial should still win.
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::distr::{Distribution, Uniform};
 use rand::rngs::StdRng;

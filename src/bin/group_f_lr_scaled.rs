@@ -25,7 +25,7 @@
 //! Run:
 //!   cargo run --release --bin group_f_lr_scaled
 
-use rand::Rng;
+use rand::RngExt;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
