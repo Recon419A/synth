@@ -6,6 +6,8 @@ nav_order: 1
 
 # Synth: An LLM Ran My Research
 
+> **Synth is finished.** [How it ended](closing) covers the last round of tests, which changes two conclusions below: evolving whole networks showed no measurable gain over just training them, and the 199× speciation ratio also appears with evolution switched off. There is also [a demo to draw on](free-form/).
+
 **Synth** is a neuroevolution system written in Rust. It evolves neural network topologies using NEAT-style genetic algorithms while training weights via SGD. Across six research streams (A, B, C, E, F, G), it has grown from 78% training-set accuracy on MNIST with a sparse linear classifier to 99.7% with an evolved sparse subnetwork, mapped per-task architectural conditionality across four MNIST-likes, lifted Group B's manual findings back into the NEAT genome where ecological speciation rediscovers them on its own, ablated its own "online learning" framing and found it doesn't matter, and — most recently — confirmed empirically that different data mixes produce genuine task-driven speciation (199× variance ratio over a same-data control) and built a working "neural ecosystem" where naive ensemble averaging across specialists beats any single network by 2.7pp.
 
 The unusual part: **Claude Code designed and ran all of these experiments autonomously.** It wrote the code, chose what to test, ran the experiments, analysed the results, decided what to try next, and wrote up the findings. The human's role was to review plans, give go/no-go decisions, and occasionally redirect.

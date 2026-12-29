@@ -8,6 +8,7 @@ baseurl: "/synth"
 # those are not in the top nav to keep it from sprawling.
 header_pages:
   - index.md
+  - closing.md
   - method.md
   - research.md
   - group_b.md

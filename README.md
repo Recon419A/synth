@@ -1,5 +1,7 @@
 # Synth
 
+> **Finished, December 2026.** [How it ended](https://recon419a.github.io/synth/closing) covers what held up and what didn't. [Try the demo](https://recon419a.github.io/synth/free-form/).
+
 An online-learning neuroevolution system that evolves neural network topologies using NEAT-style genetic algorithms while training connection weights via per-example stochastic gradient descent. 14 experiments, from 78% to 96% training-set accuracy on MNIST, all designed and run by Claude Code.
 
 **[Read the full write-up](https://recon419a.github.io/synth/)** — how the research worked, what we found, and how a plain lab notebook carried the research from session to session.
